@@ -1,7 +1,7 @@
 // Interactive 3D preview (three.js, loaded only when a preview is on screen).
 // Shows the REAL model: a quick low-detail mesh first, then the full preview mesh swaps in.
 let THREE;
-async function lib() { return (THREE ||= await import('/vendor/three.module.js')); }
+async function lib() { return (THREE ||= await import('./vendor/three.module.js')); }
 
 // Compact welded mesh (see lib/previewmesh.js) -> smooth-shaded indexed geometry, Z-up -> Y-up.
 function binGeometry(T, buf) {

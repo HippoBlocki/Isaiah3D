@@ -1,10 +1,10 @@
 /* Look inspired by the owner's reference design: near-black grid background, cyan accent, Space Grotesk headings. */
-@font-face{font-family:"Space Grotesk";font-weight:500;font-display:swap;src:url(/fonts/space-grotesk-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(/fonts/space-grotesk-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(/fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:500;font-display:swap;src:url(fonts/space-grotesk-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(fonts/space-grotesk-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
 :root{--bg:#04070f;--bg2:#070c1a;--panel:#0e1730;--panel2:#111c3a;--line:#18264a;--text:#eaf1ff;--muted:#8da2c8;--neon:#22d9ff;--neon2:#22d9ff;--radius:22px;--head:"Space Grotesk",Inter,system-ui,sans-serif}
 html{font-size:100%}
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(rgba(34,217,255,.035) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(34,217,255,.035) 1px,transparent 1px) 0 0/48px 48px,var(--bg);color:var(--text)}

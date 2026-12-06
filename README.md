@@ -1,4 +1,4 @@
-> Easiest way to run this without Node or a server: see CLOUDFLARE.md (GitHub + Cloudflare, free).
+> Free hosting with GitHub Pages (recommended): see GITHUB.md. Other option: CLOUDFLARE.md.
 
 # Isaiah 3D
 

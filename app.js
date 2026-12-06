@@ -1,5 +1,5 @@
-import { $, $$, esc, money, mins, fmtDate, api, store as ls, toast, silhouette, shrinkImage } from '/util.js';
-import * as fx from '/sitefx.js';
+import { $, $$, esc, money, mins, fmtDate, api, store as ls, toast, silhouette, shrinkImage } from './util.js';
+import * as fx from './sitefx.js';
 
 const app = $('#app');
 let S = null; // store info: settings, state, announcements, categories
@@ -61,7 +61,7 @@ async function joinPage(page) {
 async function route() {
   if (viewer) { viewer.destroy(); viewer = null; }
   const { path, q } = parseHash(); const seg = path.split('/').filter(Boolean);
-  if (seg[0] === 'admin') { const m = await import('/admin.js'); $('#page').className = 'wrap fade'; return m.mountAdmin($('#page'), seg.slice(1), { S, esc }); }
+  if (seg[0] === 'admin') { const m = await import('./admin.js'); $('#page').className = 'wrap fade'; return m.mountAdmin($('#page'), seg.slice(1), { S, esc }); }
   document.title = `${S.settings.store_name} | 3D-printed models, custom designs and an AI Design Studio`;
   const page = $('#page'); page.className = 'wrap fade'; page.innerHTML = '<div class="skeleton" style="min-height:300px" aria-label="Loading"></div>';
   $$('nav.main a').forEach((a) => a.removeAttribute('aria-current'));
@@ -268,7 +268,7 @@ async function product(page, [slug]) {
   const showMedia = async (k) => {
     sel.tab = k; if (mv) { mv.destroy(); mv = null; viewer = null; }
     $$('#thumbs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k)); $$('.mtabs button').forEach((b) => b.classList.toggle('on', (b.dataset.mt === '3d') === (k === '3d')));
-    if (k === '3d') { mv = await (await import('/viewer.js')).mountViewer(mediaEl, p.preview, { color: p.colors.find((c) => c.name === sel.color)?.hex || av[0]?.hex || '#2f6bff', meshUrl: `/api/products/${p.slug}/preview.bin` }); viewer = mv; $('#mcap').textContent = 'Drag to rotate · scroll to zoom. This is a computer preview — see real photos below the main image.'; }
+    if (k === '3d') { mv = await (await import('./viewer.js')).mountViewer(mediaEl, p.preview, { color: p.colors.find((c) => c.name === sel.color)?.hex || av[0]?.hex || '#2f6bff', meshUrl: `/api/products/${p.slug}/preview.bin` }); viewer = mv; $('#mcap').textContent = 'Drag to rotate · scroll to zoom. This is a computer preview — see real photos below the main image.'; }
     else { const m = media[+k.slice(3)]; mediaEl.innerHTML = m.t === 'img' ? `<img src="${esc(m.u)}" alt="${esc(m.cap || p.name)}" style="width:100%;height:100%;object-fit:cover">` : `<video controls src="${esc(m.u)}" style="width:100%;height:100%"></video>`; $('#mcap').textContent = m.cap || ''; }
   };
   $('#thumbs').innerHTML = media.map((m, i) => `<button type="button" data-k="img${i}" aria-label="Show ${m.cap || (m.t === 'vid' ? 'video' : 'photo')} ${i + 1}">${m.t === 'img' ? `<img loading="lazy" src="${esc(m.u)}" alt="">` : '▶'}</button>`).join('') + `<button type="button" data-k="3d" aria-label="Show 3D preview">3D</button>`;
@@ -345,7 +345,7 @@ async function studio(page, _s, q) {
       <h2>4. Can I actually print this?</h2><div id="chk"></div><div id="ord"></div></div>`; vw = null;
     }
     const hex = (colors.find((c) => c.name === st.color) || {}).hex || '#2f6bff';
-    const mount = async () => { const ms = () => ({ shape: res.spec.shape, size_mm: res.spec.size_mm, material: res.spec.material }); if (vw) { vw.update(e.parts, hex); } else { const el = $('#sv'); if (!el) return; vw = await (await import('/viewer.js')).mountViewer(el, e.parts, { color: hex, meshSpec: ms }); viewer = vw; } };
+    const mount = async () => { const ms = () => ({ shape: res.spec.shape, size_mm: res.spec.size_mm, material: res.spec.material }); if (vw) { vw.update(e.parts, hex); } else { const el = $('#sv'); if (!el) return; vw = await (await import('./viewer.js')).mountViewer(el, e.parts, { color: hex, meshSpec: ms }); viewer = vw; } };
     mount();
     const ic = { ok: '✓', warn: '!', bad: '✕' };
     $('#chk').innerHTML = `${e.checks.map((c) => `<div class="check ${c.level}"><div class="ic">${ic[c.level]}</div><div><b>${esc(c.label)}: ${esc(c.value)}</b>${c.hint ? `<span>${esc(c.hint)}</span>` : ''}</div></div>`).join('')}
@@ -581,7 +581,7 @@ async function assistantPage(page) {
 async function boot() {
   try { S = await api('/store'); } catch { app.innerHTML = '<div class="wrap pad"><h1>Isaiah 3D</h1><p>The store is temporarily unavailable. Please try again soon.</p></div>'; return; }
   shell(); await route(); fx.start();
-  if (sessionStorage.getItem('i3d_edit')) import('/editor.js').then((m) => m.mountEditor());
+  if (sessionStorage.getItem('i3d_edit')) import('./editor.js').then((m) => m.mountEditor());
   window.addEventListener('hashchange', route);
   setInterval(async () => { try { const s = await api('/store'); S.state = s.state; S.announcements = s.announcements; renderNotices(); } catch { /* offline */ } }, 120000);
 }

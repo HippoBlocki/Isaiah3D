@@ -1,4 +1,4 @@
-import { $, $$, esc, money, mins, fmtDate, api, apiPage, toast, shrinkImage, fileToB64 } from '/util.js';
+import { $, $$, esc, money, mins, fmtDate, api, apiPage, toast, shrinkImage, fileToB64 } from './util.js';
 
 let me = null, allPerms = [], root = null, S = null;
 const STATUSES = ['received', 'approved', 'printing', 'ready', 'completed', 'cancelled'];

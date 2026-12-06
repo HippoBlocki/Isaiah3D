@@ -1,7 +1,7 @@
 // Live site editor: shown only to a signed-in admin who opened it from Admin → Site editor.
 // Lets the owner view every page, change colors/sizes/fonts/background, edit any text, reorder or hide sections, then Save (with undo history).
-import { api, toast, esc, shrinkImage } from '/util.js';
-import * as fx from '/sitefx.js';
+import { api, toast, esc, shrinkImage } from './util.js';
+import * as fx from './sitefx.js';
 const T = window.I3DTheme; let draft, saved, host, tab = 'pages', textMode = false, dirty = false, hist = [], presets = [], pop = null;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const LABELS = { bg: 'Page background', bg2: 'Inputs / dark areas', panel: 'Cards', panel2: 'Cards (lighter)', line: 'Borders', text: 'Text', muted: 'Soft text', neon: 'Accent', neon2: 'Accent 2' };

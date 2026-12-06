@@ -27,6 +27,14 @@ const started = Date.now();
 const SECURE = BASE_URL().startsWith('https');
 
 /* ---------- middleware ---------- */
+/* CORS: lets the GitHub Pages site (a different address) talk to this server. Sign-in uses a token header, not cookies, so this is safe. */
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
+app.use((req, res, next) => {
+  const ip = req.headers['cf-connecting-ip']; if (ip) Object.defineProperty(req, 'ip', { value: ip }); /* real visitor address on Cloudflare (for the sign-in lockout and rate limits) */
+  res.set({ 'Access-Control-Allow-Origin': ALLOWED_ORIGIN, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS', 'Access-Control-Expose-Headers': 'X-Total-Count', 'Access-Control-Max-Age': '86400' });
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  next();
+});
 app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "frame-ancestors 'self' https://sites.google.com https://*.google.com https://*.googleusercontent.com", /* lets a Google Sites page embed the store; other sites still cannot frame it */ 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' });
   next();
@@ -58,8 +66,9 @@ const hashPw = (pw) => { const salt = crypto.randomBytes(16).toString('hex'); re
 const checkPw = (pw, stored) => { const [salt, h] = String(stored).split(':'); if (!salt || !h) return false; const x = KDF(pw, salt); const y = Buffer.from(h, 'hex'); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const cookie = (req, n) => { const m = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(n + '=')); return m ? decodeURIComponent(m.slice(n.length + 1)) : ''; };
+const bearer = (req) => { const m = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || ''); return m ? m[1] : ''; };
 function currentAdmin(req) {
-  const t = cookie(req, 'i3d_admin'); if (!t) return null;
+  const t = cookie(req, 'i3d_admin') || bearer(req); if (!t) return null;
   const s = q.get('SELECT * FROM sessions WHERE token=? AND expires>?', sha(t), Date.now()); if (!s) return null;
   if (s.expires - Date.now() > 13 * 3600000 && s.expires - Date.now() < 330 * 86400000) q.run('UPDATE sessions SET expires=? WHERE token=?', Date.now() + 365 * 86400000, s.token); /* trusted device: slide the year forward on use */
   const a = q.get('SELECT * FROM admins WHERE id=? AND active=1', s.admin_id); return a || null;
@@ -105,10 +114,10 @@ app.post('/api/admin/login', wrap((req, res) => {
   q.run('INSERT INTO sessions(token,admin_id,expires) VALUES(?,?,?)', sha(t), a.id, Date.now() + life);
   q.run('DELETE FROM sessions WHERE expires<?', Date.now());
   res.set('Set-Cookie', `i3d_admin=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.round(Math.max(life, 365 * 86400000 * (life > 4e7 ? 1.05 : 0)) / 1000)}${SECURE ? '; Secure' : ''}`);
-  logActivity(a.email, 'Signed in'); res.json({ ok: true });
+  logActivity(a.email, 'Signed in'); res.json({ ok: true, token: t });
 }));
 app.post('/api/admin/logout', wrap((req, res) => {
-  const t = cookie(req, 'i3d_admin'); if (t) q.run('DELETE FROM sessions WHERE token=?', sha(t));
+  const t = cookie(req, 'i3d_admin') || bearer(req); if (t) q.run('DELETE FROM sessions WHERE token=?', sha(t));
   res.set('Set-Cookie', 'i3d_admin=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); res.json({ ok: true });
 }));
 
@@ -554,7 +563,7 @@ app.post('/api/worker/join', wrap((req, res) => {
   let id; tx(() => { const r = q.run("UPDATE worker_codes SET uses_left=uses_left-1 WHERE id=? AND uses_left>0", w.id); if (!r.changes) throw bad('That code was just used up.', 403); id = q.run("INSERT INTO admins(email,name,pass,role,perms,created) VALUES(?,?,?,'staff',?,?)", email, str(b.name, 60), hashPw(b.password), w.perms, nowIso()).lastInsertRowid; });
   const t = crypto.randomBytes(32).toString('hex'); const life = b.shared ? 12 * 3600000 : 365 * 86400000; q.run('INSERT INTO sessions(token,admin_id,expires) VALUES(?,?,?)', sha(t), Number(id), Date.now() + life);
   res.set('Set-Cookie', `i3d_admin=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.round(life / 1000)}${SECURE ? '; Secure' : ''}`);
-  logActivity(email, 'Worker account created from a code', w.label || ''); res.json({ ok: true });
+  logActivity(email, 'Worker account created from a code', w.label || ''); res.json({ ok: true, token: t });
 }));
 app.get('/api/admin/worker-codes', adminRoute('owner', (req, res) => res.json(q.all('SELECT * FROM worker_codes ORDER BY id DESC').map((w) => ({ ...w, perms: J(w.perms) })))));
 app.post('/api/admin/worker-codes', adminRoute('owner', (req, res) => {
@@ -873,7 +882,7 @@ const PUBLIC = path.join(__dirname, 'public');
 const indexHtml = () => globalThis.__INDEX || require('fs').readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
 const siteJson = () => { const c = siteconfig.publicConfig(); const a = aikb.getCfg(); return JSON.stringify({ edits: c.edits, layout: c.layout, ai: { enabled: a.enabled, name: a.name, greeting: a.greeting } }).replace(/</g, '\\u003c'); };
 function sendIndex(res, { status = 200, route = '', head = '', body = '' } = {}) {
-  let h = indexHtml(); if (head) h = h.replace(/<!--DEFAULT-->[\s\S]*?<!--\/DEFAULT-->/, ''); h = h.replace('<!--SEO-->', head).replace('<!--NOSCRIPT-->', body).replace('/*ROUTE*/', (route ? `window.__ROUTE=${JSON.stringify(route)};` : '') + `window.__SITE=${siteJson()};`).replace('<!--SEO-->', '<!--SEO--><style id="site-theme">' + siteconfig.publicConfig().css + '</style>');
+  let h = indexHtml(); if (head) h = h.replace(/<!--DEFAULT-->[\s\S]*?<!--\/DEFAULT-->/, ''); h = h.replace('<!--BASE-->', '<base href="/">').replace('<!--SEO-->', head).replace('<!--NOSCRIPT-->', body).replace('/*ROUTE*/', (route ? `window.__ROUTE=${JSON.stringify(route)};` : '') + `window.__SITE=${siteJson()};`).replace('<!--SEO-->', '<!--SEO--><style id="site-theme">' + siteconfig.publicConfig().css + '</style>');
   res.status(status).type('html').send(h);
 }
 app.get('/p/:slug', wrap((req, res) => {
