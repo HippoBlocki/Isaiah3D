@@ -1,0 +1,39 @@
+{
+  "name": "isaiah3d",
+  "version": "1.0.0",
+  "description": "Isaiah 3D - 3D-printing marketplace with AI Design Studio and Admin Panel",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "postinstall": "node scripts/postinstall.js",
+    "cf:dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build:gen": "node scripts/build-gen.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0",
+    "compression": "^1.8.2",
+    "express": "^4.19.2",
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "assert": "^2.1.0",
+    "browserify-zlib": "^0.2.0",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.2",
+    "esbuild-plugin-polyfill-node": "^0.3.0",
+    "events": "^3.3.0",
+    "process": "^0.11.10",
+    "stream-browserify": "^3.0.0",
+    "string_decoder": "^1.4.0",
+    "util": "^0.12.5",
+    "wrangler": "^4.171.0"
+  }
+}
