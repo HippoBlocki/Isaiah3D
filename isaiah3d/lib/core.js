@@ -113,7 +113,7 @@ function localDate(d = new Date()) {
 const dow = (ds) => new Date(ds + 'T12:00:00Z').getUTCDay(); // 0 Sun .. 6 Sat
 const addDays = (ds, n) => new Date(new Date(ds + 'T12:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const isProcessingDay = (ds) => { const d = dow(ds); return d >= 2 && d <= 6; }; // Tuesday-Saturday; timer pauses Sunday and Monday
+const isProcessingDay = (ds) => { const d = dow(ds); return d >= 1 && d <= 5; }; // Monday-Friday; timer pauses Saturday and Sunday
 const isOrderingDay = (ds) => dow(ds) !== 0; // Mon-Sat
 
 function activeDaysSlow(startDate, throughDate, periods = pausePeriods()) {
@@ -126,9 +126,9 @@ function isPausedOn(ds, periods, today) {
   for (const p of periods) { const end = p.end_date || today; if (ds >= p.start_date && ds <= end) return true; }
   return false;
 }
-// Active business days elapsed: Tuesday-Saturday days from order date through `through`, excluding paused days.
+// Active business days elapsed: Monday-Friday days from order date through `through`, excluding Saturday and Sunday.
 const dayNum = (ds) => Math.floor(Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) / 86400000);
-const procBefore = (n) => { const w = Math.floor(n / 7), r = n - w * 7; return 5 * w + [0, 1, 2, 3, 3, 3, 4][r]; }; // Tue-Sat processing days in [0, n)
+const procBefore = (n) => { const w = Math.floor(n / 7), r = n - w * 7; return 5 * w + [0, 1, 2, 2, 2, 3, 4][r]; }; // Mon-Fri processing days in [0, n)
 const procBetween = (a, b) => (b < a ? 0 : procBefore(b + 1) - procBefore(a));
 function activeDays(startDate, throughDate, periods = pausePeriods()) {
   if (!startDate) return 0; const today = localDate(); let a = dayNum(startDate), b = Math.min(dayNum(throughDate), a + 799); if (b < a) return 0;
