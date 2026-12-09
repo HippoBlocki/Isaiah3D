@@ -1,4 +1,4 @@
-// Cloudflare entry: one Durable Object owns the store's SQLite database and HTTP app.
+// Cloudflare entry: a Durable Object owns the store's SQLite database and HTTP app.
 import { DurableObject } from 'cloudflare:workers';
 import { httpServerHandler } from 'cloudflare:node';
 import indexHtml from '../public/index.html';
@@ -9,21 +9,36 @@ export class Store extends DurableObject {
     globalThis.__CF = { sql: ctx.storage.sql, storage: ctx.storage };
     globalThis.__INDEX = indexHtml;
 
-    // Keep the real initialization promise separately. blockConcurrencyWhile()
-    // establishes the DO startup barrier but does not return that promise.
+    this.startupError = null;
     this.ready = (async () => {
       const mod = await import('../server.js');
       const app = mod.default || mod;
-      app.listen(3000);
-      this.handleHttp = httpServerHandler({ port: 3000 });
-    })();
+      const server = app.listen(3000);
+      // Passing the actual server uses Cloudflare's documented direct-server
+      // integration and avoids a separate port registry lookup per request.
+      this.handleHttp = httpServerHandler(server);
+    })().catch((error) => {
+      this.startupError = error;
+      console.error('Isaiah 3D startup failed:', error?.stack || error);
+    });
 
     ctx.blockConcurrencyWhile(() => this.ready);
   }
 
   async fetch(request) {
     await this.ready;
-    return this.handleHttp(request, this.env, this.ctx);
+    if (this.startupError) {
+      return Response.json({
+        error: 'Isaiah 3D server failed to start.',
+        detail: String(this.startupError?.message || this.startupError).slice(0, 500)
+      }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+    try {
+      return await this.handleHttp(request);
+    } catch (error) {
+      console.error('Isaiah 3D request failed:', error?.stack || error);
+      return Response.json({ error: 'Isaiah 3D request failed.' }, { status: 500 });
+    }
   }
 }
 
