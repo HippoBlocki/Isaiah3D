@@ -3,21 +3,38 @@ import { DurableObject } from 'cloudflare:workers';
 import { httpServerHandler } from 'cloudflare:node';
 import indexHtml from '../public/index.html';
 
-let handler = null;
 export class Store extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     globalThis.__CF = { sql: ctx.storage.sql, storage: ctx.storage };
     globalThis.__INDEX = indexHtml;
-    ctx.blockConcurrencyWhile(async () => {
+
+    // Keep startup inside the DO's initialization barrier so no request can
+    // reach the HTTP bridge before Express has finished listening.
+    this.ready = ctx.blockConcurrencyWhile(async () => {
       const mod = await import('../server.js');
       const app = mod.default || mod;
-      app.listen(3000);
-      handler = httpServerHandler({ port: 3000 });
+      const server = app.listen(3000);
+
+      await new Promise((resolve, reject) => {
+        if (server.listening) return resolve();
+        server.once('listening', resolve);
+        server.once('error', reject);
+      });
+
+      // Bind the bridge to this exact server rather than a shared port/global.
+      this.handleHttp = httpServerHandler(server);
     });
   }
-  fetch(request) { return handler.fetch(request, this.env, this.ctx); }
+
+  async fetch(request) {
+    await this.ready;
+    return this.handleHttp(request, this.env, this.ctx);
+  }
 }
+
 export default {
-  fetch(request, env) { return env.STORE.get(env.STORE.idFromName('main')).fetch(request); },
+  fetch(request, env) {
+    return env.STORE.get(env.STORE.idFromName('main')).fetch(request);
+  },
 };
