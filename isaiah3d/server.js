@@ -387,9 +387,10 @@ function buildQueueRaw(vendor = 0) {
 }
 function checkRed() {
   const periods = core.pausePeriods();
-  const cutoff = addDays(localDate(), -7);
-  for (const o of q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready') AND red_alerted=0 AND placed_date<=?", cutoff)) {
-    if (core.orderTimer(o, periods).color === 'red') { q.run('UPDATE orders SET red_alerted=1 WHERE id=?', o.id); notifyAdmin(`Order ${o.number} needs immediate attention`, `Order ${o.number} (${o.name}) has been processing for 6+ active business days (Tue–Fri) and is approaching or past due. Please finish it or contact the customer.`); logActivity('system', 'Red alert sent', o.number); }
+  // Do not filter by calendar age: paused days and the Sunday/Monday timer pause
+  // mean an order can reach six active days later than a fixed calendar cutoff.
+  for (const o of q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready') AND red_alerted=0")) {
+    if (core.orderTimer(o, periods).color === 'red') { q.run('UPDATE orders SET red_alerted=1 WHERE id=?', o.id); notifyAdmin(`Order ${o.number} needs immediate attention`, `Order ${o.number} (${o.name}) has been processing for 6+ active business days (Tuesday–Saturday, excluding Sunday and Monday). Please finish it or contact the customer.`); logActivity('system', 'Red alert sent', o.number); }
   }
 }
 
