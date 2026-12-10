@@ -37,7 +37,7 @@ export class Store extends DurableObject {
       return await this.handleHttp(request);
     } catch (error) {
       console.error('Isaiah 3D request failed:', error?.stack || error);
-      return Response.json({ error: 'Isaiah 3D request failed.' }, { status: 500 });
+      return Response.json({ error: 'Isaiah 3D request failed.', detail: String(error?.message || error).slice(0, 500) }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
     }
   }
 }
