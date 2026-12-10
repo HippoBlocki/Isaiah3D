@@ -393,6 +393,7 @@ function checkRed() {
     if (core.orderTimer(o, periods).color === 'red') { q.run('UPDATE orders SET red_alerted=1 WHERE id=?', o.id); notifyAdmin(`Order ${o.number} needs immediate attention`, `Order ${o.number} (${o.name}) has been processing for 6+ active business days (Monday–Friday, excluding Saturday and Sunday). Please finish it or contact the customer.`); logActivity('system', 'Red alert sent', o.number); }
   }
 }
+app.locals.runScheduledChecks = checkRed;
 
 /* ---------- admin: dashboard, health, settings ---------- */
 app.get('/api/admin/dashboard', adminRoute('dashboard', (req, res) => {
@@ -438,7 +439,7 @@ app.get('/api/admin/health', adminRoute('health', (req, res) => {
   add('Inventory', neg ? 'warn' : lowS ? 'warn' : 'ok', neg ? `${neg} filament spool(s) are empty, so those colors are hidden from customers.` : lowS ? `${lowS} spool(s) are running low.` : 'Inventory looks healthy.');
   const red = q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready')").filter((o) => core.orderTimer(o).color === 'red').length;
   add('Orders', red ? 'warn' : 'ok', red ? `${red} order(s) are in the red zone and need attention.` : 'Orders are flowing and nothing is overdue.');
-  if (CF) add('Backups', 'ok', 'Cloudflare stores your data safely and keeps it between restarts.'); else { const fs = require('fs'); const bk = fs.readdirSync(path.join(core.DATA_DIR, 'backups')).filter((f) => f.endsWith('.db')).sort(); const last = bk.length ? fs.statSync(path.join(core.DATA_DIR, 'backups', bk[bk.length - 1])).mtimeMs : 0;
+  if (CF) add('Backups', 'warn', 'Cloudflare Durable Object SQLite keeps data persistent, but a separate automated backup/export is not configured. Keep an independent backup before major changes.'); else { const fs = require('fs'); const bk = fs.readdirSync(path.join(core.DATA_DIR, 'backups')).filter((f) => f.endsWith('.db')).sort(); const last = bk.length ? fs.statSync(path.join(core.DATA_DIR, 'backups', bk[bk.length - 1])).mtimeMs : 0;
   add('Backups', last && Date.now() - last < 8 * 3600000 ? 'ok' : 'warn', last ? `Last automatic backup: ${Math.round((Date.now() - last) / 3600000)} hour(s) ago (${bk.length} kept).` : 'No backup has been made yet.'); }
   const s = storeState(); add('Ordering', s.canOrder ? 'ok' : 'warn', s.canOrder ? 'Customers can place orders right now.' : `New orders are off: ${s.reason}`);
   res.json({ checks, ok: checks.every((c) => c.level === 'ok') });
