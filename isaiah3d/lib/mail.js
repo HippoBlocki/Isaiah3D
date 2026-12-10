@@ -32,7 +32,7 @@ function summary(o) {
 const statusLink = (o) => `<p><a style="color:#7df9ff" href="${BASE_URL()}/#/order-status?n=${encodeURIComponent(o.number)}">Check your order status</a> (you will need your order number and this email address).</p>`;
 
 const TEMPLATES = {
-  order_received: (o) => ['We received your order ' + o.number, `Hi ${esc(o.name)}, thanks for your order! Your order number is <b>${o.number}</b>.${summary(o)}<p>We will review it and email you when it is approved. Our processing clock counts Tuesday–Friday only, so weekend and Monday orders start on Tuesday.</p>${getSetting('pause_active') === '1' ? `<p><b>Notice:</b> ${esc(getSetting('pause_message'))}</p>` : ''}${statusLink(o)}`],
+  order_received: (o) => ['We received your order ' + o.number, `Hi ${esc(o.name)}, thanks for your order! Your order number is <b>${o.number}</b>.${summary(o)}<p>We will review it and email you when it is approved. Our processing clock runs Monday through Friday. It pauses on Saturday and Sunday, while the store remains open for orders on Saturday.</p>${getSetting('pause_active') === '1' ? `<p><b>Notice:</b> ${esc(getSetting('pause_message'))}</p>` : ''}${statusLink(o)}`],
   order_approved: (o) => ['Your order ' + o.number + ' is approved', `Hi ${esc(o.name)}, good news — your order was approved and is in our print queue.${summary(o)}${statusLink(o)}`],
   printing_started: (o) => ['Printing started for ' + o.number, `Hi ${esc(o.name)}, we started printing your order.${statusLink(o)}`],
   order_ready: (o) => ['Your order ' + o.number + ' is ready', `Hi ${esc(o.name)}, your order is ready! We will email pickup details next. Payment is in person at pickup: <b>$${(o.total_cents / 100).toFixed(2)}</b>.${statusLink(o)}`],
