@@ -13,6 +13,7 @@ export class Store extends DurableObject {
     this.ready = (async () => {
       const mod = await import('../server.js');
       const app = mod.default || mod;
+      this.app = app;
       const server = app.listen(3000);
       // Register this server on a Worker-local port. Durable Object fetch()
       // forwards requests with handleAsNodeRequest below.
@@ -21,7 +22,22 @@ export class Store extends DurableObject {
       console.error('Isaiah 3D startup failed:', error?.stack || error);
     });
 
-    ctx.blockConcurrencyWhile(() => this.ready);
+    ctx.blockConcurrencyWhile(async () => {
+      await this.ready;
+      if (await ctx.storage.getAlarm() === null) await ctx.storage.setAlarm(Date.now() + 10 * 60 * 1000);
+    });
+  }
+
+  async alarm() {
+    try {
+      await this.ready;
+      this.app?.locals?.runScheduledChecks?.();
+    } catch (error) {
+      console.error('Isaiah 3D scheduled check failed:', error?.stack || error);
+    } finally {
+      // Durable Object alarms are one-shot; schedule the next check explicitly.
+      await this.ctx.storage.setAlarm(Date.now() + 10 * 60 * 1000);
+    }
   }
 
   async fetch(request) {
