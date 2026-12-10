@@ -3,28 +3,51 @@ import { DurableObject } from 'cloudflare:workers';
 import { handleAsNodeRequest } from 'cloudflare:node';
 import indexHtml from '../public/index.html';
 
+// The Node-compatible HTTP listener belongs to the Worker isolate, not to an
+// individual Durable Object instance. Reuse one startup promise so a DO
+// reconstruction cannot attempt to bind the same port a second time.
+let sharedStartup = null;
+
+function startServerOnce(ctx) {
+  if (!sharedStartup) {
+    sharedStartup = (async () => {
+      globalThis.__CF = { sql: ctx.storage.sql, storage: ctx.storage };
+      globalThis.__INDEX = indexHtml;
+
+      const mod = await import('../server.js');
+      const app = mod.default || mod;
+
+      await new Promise((resolve, reject) => {
+        const server = app.listen(3000, () => resolve(server));
+        server.once('error', reject);
+      });
+
+      return app;
+    })().catch((error) => {
+      // Allow a later attempt if startup failed for a transient reason.
+      sharedStartup = null;
+      throw error;
+    });
+  }
+  return sharedStartup;
+}
+
 export class Store extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    globalThis.__CF = { sql: ctx.storage.sql, storage: ctx.storage };
-    globalThis.__INDEX = indexHtml;
-
     this.startupError = null;
-    this.ready = (async () => {
-      const mod = await import('../server.js');
-      const app = mod.default || mod;
+    this.ready = startServerOnce(ctx).then((app) => {
       this.app = app;
-      const server = app.listen(3000);
-      // Register this server on a Worker-local port. Durable Object fetch()
-      // forwards requests with handleAsNodeRequest below.
-    })().catch((error) => {
+    }).catch((error) => {
       this.startupError = error;
       console.error('Isaiah 3D startup failed:', error?.stack || error);
     });
 
     ctx.blockConcurrencyWhile(async () => {
       await this.ready;
-      if (await ctx.storage.getAlarm() === null) await ctx.storage.setAlarm(Date.now() + 10 * 60 * 1000);
+      if (await ctx.storage.getAlarm() === null) {
+        await ctx.storage.setAlarm(Date.now() + 10 * 60 * 1000);
+      }
     });
   }
 
