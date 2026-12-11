@@ -397,9 +397,16 @@ function buildQueueRaw(vendor = 0) {
 }
 function checkRed() {
   const periods = core.pausePeriods();
-  const cutoff = addDays(localDate(), -7);
-  for (const o of q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready') AND red_alerted=0 AND placed_date<=?", cutoff)) {
-    if (core.orderTimer(o, periods).color === 'red') { q.run('UPDATE orders SET red_alerted=1 WHERE id=?', o.id); notifyAdmin(`Order ${o.number} needs immediate attention`, `Order ${o.number} (${o.name}) has been processing for 6+ active business days (Tue–Fri) and is approaching or past due. Please finish it or contact the customer.`); logActivity('system', 'Red alert sent', o.number); }
+  // Do not use a calendar-day cutoff here: store pauses and weekends can
+  // stretch six active processing days over more than seven calendar days.
+  // orderTimer is the authority for whether an order has reached red.
+  const orders = q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready') AND red_alerted=0 ORDER BY placed_date ASC");
+  for (const o of orders) {
+    if (core.orderTimer(o, periods).color === 'red') {
+      q.run('UPDATE orders SET red_alerted=1 WHERE id=?', o.id);
+      notifyAdmin(`Order ${o.number} needs immediate attention`, `Order ${o.number} (${o.name}) has reached 6+ active Monday–Friday processing days and is approaching or past due. Please finish it or contact the customer.`);
+      logActivity('system', 'Red alert sent', o.number);
+    }
   }
 }
 
