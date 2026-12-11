@@ -1,0 +1,79 @@
+name: Install Isaiah 3D Model Creator
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/install-modelcreator.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Extract Model Creator update
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="isaiah3d-modelcreator-update (1).zip"
+          test -f "$ZIP"
+          unzip -o "$ZIP" -d isaiah3d
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("isaiah3d")
+          # Fix the UI module import to use the site's root-served utility module.
+          ui = root / "public/modelcreator-ui.js"
+          s = ui.read_text()
+          s = s.replace("from './util.js'", "from '/util.js'")
+          ui.write_text(s)
+          # Keep the site's agreed Monday-Friday processing clock (not the
+          # Tuesday-Friday setting in the supplied archive).
+          core = root / "lib/core.js"
+          s = core.read_text()
+          s = s.replace("d >= 2 && d <= 5", "d >= 1 && d <= 5")
+          core.write_text(s)
+          app = root / "public/app.js"
+          s = app.read_text()
+          s = s.replace("Only Tuesday–Friday count.", "Only Monday–Friday count.")
+          s = s.replace("Our processing clock counts only Tuesday–Friday. Orders placed on Saturday or Monday are recorded with their real date but start counting on Tuesday. Weekends and Mondays never count against your order.", "Our processing clock counts Monday–Friday. Orders placed on Saturday start counting on Monday. Saturdays and Sundays do not count against your order.")
+          s = s.replace("Processing time only counts Tuesday through Friday, so weekends and Mondays never make your order look late.", "Processing time counts Monday through Friday, so Saturdays and Sundays never make your order look late.")
+          app.write_text(s)
+          # Keep the existing Cloudflare Durable Object alarm integration.
+          server = root / "server.js"
+          s = server.read_text()
+          if "app.locals.runScheduledChecks" not in s:
+              marker = "module.exports = app;"
+              if marker not in s:
+                  raise SystemExit("Could not locate server export to preserve scheduled checks")
+              s = s.replace(marker, "app.locals.runScheduledChecks = checkRed;\n\n" + marker)
+          server.write_text(s)
+          PY
+          # Fail the install if any JavaScript file has a syntax error.
+          find isaiah3d -type f -name '*.js' -print0 | while IFS= read -r -d '' f; do node --check "$f"; done
+          # Confirm the required Model Creator entry points are present.
+          test -s isaiah3d/lib/modelcreator.js
+          test -s isaiah3d/lib/scratch.js
+          test -s isaiah3d/lib/scratch-build.js
+          test -s isaiah3d/lib/scratch-build2.js
+          test -s isaiah3d/public/modelcreator-ui.js
+          grep -q "modelcreator').install" isaiah3d/server.js
+      - name: Commit extracted feature
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add isaiah3d
+          if git diff --cached --quiet; then
+            echo "No extracted changes to commit."
+            exit 0
+          fi
+          git commit -m "Install Model Creator and preserve weekday timer"
+          git push origin HEAD:main
