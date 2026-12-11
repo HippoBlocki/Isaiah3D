@@ -5,8 +5,38 @@
   const realFetch = window.fetch.bind(window);
   const workers = []; let rr = 0, ra = 0; const waiting = new Map(); let seq = 0;
   /* three helpers: two draw the little shop pictures, one is kept free so a 3D preview you open is never stuck behind them */
-  const pool = (low) => { if (!workers.length) for (let i = 0; i < 3; i++) { const w = new Worker('/gen-worker.js'); w.onmessage = (e) => { const p = waiting.get(e.data.id); if (p) { waiting.delete(e.data.id); e.data.ok ? p.res(e.data) : p.rej(new Error(e.data.error || 'Could not build that.')); } }; workers.push(w); } return low ? workers[ra++ % 2] : workers[2]; };
-  const compute = (file, data) => new Promise((res, rej) => { const id = ++seq; waiting.set(id, { res, rej }); pool(file === 'artworker.js').postMessage({ id, file, data }); });
+  const failWorkerJobs = (w, message) => {
+    for (const [id, job] of waiting) {
+      if (job.worker === w) { waiting.delete(id); job.rej(new Error(message)); }
+    }
+  };
+  const makeWorker = (index) => {
+    const w = new Worker('/gen-worker.js');
+    w.onmessage = (e) => {
+      const job = waiting.get(e.data.id);
+      if (job) { waiting.delete(e.data.id); e.data.ok ? job.res(e.data) : job.rej(new Error(e.data.error || 'Could not build that.')); }
+    };
+    const crashed = (e) => {
+      const message = e && e.message ? e.message : 'The 3D builder stopped unexpectedly. Please try again.';
+      failWorkerJobs(w, message);
+      w.terminate();
+      if (workers[index] === w) workers[index] = makeWorker(index);
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    };
+    w.onerror = crashed;
+    w.onmessageerror = () => crashed(null);
+    return w;
+  };
+  const pool = (low) => {
+    if (!workers.length) for (let i = 0; i < 3; i++) workers.push(makeWorker(i));
+    return low ? workers[ra++ % 2] : workers[2];
+  };
+  const compute = (file, data) => new Promise((res, rej) => {
+    const id = ++seq, worker = pool(file === 'artworker.js');
+    waiting.set(id, { res, rej, worker });
+    try { worker.postMessage({ id, file, data }); }
+    catch (e) { waiting.delete(id); rej(e); }
+  });
   const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
   let cache = null; const getCache = async () => { try { return cache ||= await caches.open('i3d-gen-v1'); } catch { return null; } };
   const inflight = new Map();
