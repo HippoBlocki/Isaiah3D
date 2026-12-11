@@ -1,0 +1,151 @@
+'use strict';
+/* MODEL CREATOR add-on for Isaiah 3D.
+   Plug-in glue around lib/scratch*.js (the from-scratch generator):
+   - stores the owner's saved corrections ("lessons") and the visitors' "this was not what I wanted" reports,
+   - looks at a reference picture the owner shows ("this is what it should have made") and suggests what was missing,
+   - adds the admin and visitor routes.  Everything is optional: if this file is removed the site still runs on its built-in shapes. */
+const crypto = require('crypto');
+const scratch = require('./scratch');
+
+let Q = null, cache = null, ver = 0; const memo = new Map();
+const J = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
+const nowIso = () => new Date().toISOString();
+
+function init(db, q) {
+  Q = q;
+  db.exec(`CREATE TABLE IF NOT EXISTS model_lessons(id INTEGER PRIMARY KEY, phrase TEXT NOT NULL, fix_text TEXT DEFAULT '', arch TEXT DEFAULT 'auto', traits TEXT DEFAULT '{}', p TEXT DEFAULT '{}', image TEXT DEFAULT '', notes TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT, created_by TEXT DEFAULT '', uses INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT NULL, note TEXT DEFAULT '', ref_image TEXT DEFAULT '', status TEXT DEFAULT 'open', n INTEGER DEFAULT 1, created TEXT, lesson_id INTEGER DEFAULT 0);`);
+}
+const lessons = () => { if (cache) return cache; try { cache = Q.all('SELECT * FROM model_lessons WHERE active=1 ORDER BY id').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) })); } catch { cache = []; } return cache; };
+const reset = () => { cache = null; ver++; memo.clear(); };
+
+/** Builds the parts for a description (from scratch). `draft` lets the owner preview an unsaved lesson. */
+function build(prompt, draft) {
+  prompt = String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim();
+  const key = ver + '|' + prompt + '|' + (draft ? JSON.stringify(draft) : '');
+  if (memo.has(key)) return memo.get(key);
+  const L = draft ? [{ ...draft, id: 0 }].concat(lessons()) : lessons();
+  const g = scratch.generate(String(prompt || ''), L);
+  g.key = crypto.createHash('sha1').update(JSON.stringify([g.parts, g.cuts])).digest('hex').slice(0, 16);
+  if (!draft) for (const a of g.applied || []) { try { if (a && a.id) Q.run('UPDATE model_lessons SET uses=uses+1 WHERE id=?', a.id); } catch { /* counter only */ } }
+  memo.set(key, g); if (memo.size > 200) memo.delete(memo.keys().next().value);
+  return g;
+}
+
+/* ---------- looking at the owner's reference picture ---------- */
+/* The owner may upload a 3D model (STL) as the "what it should have shown" reference. It is only LOOKED AT (a side silhouette and its sizes);
+   the creator then builds its own model like it, from parts. The uploaded model itself is never shown to customers. */
+function stlTris(buf) {
+  if (buf.length > 84 && buf.readUInt32LE(80) * 50 + 84 === buf.length) return require('./previewmesh').stlToFlat(buf);
+  const out = []; const re = /vertex\s+(\S+)\s+(\S+)\s+(\S+)/g; const txt = buf.toString('latin1'); let m; while ((m = re.exec(txt)) && out.length < 9e6) out.push(+m[1], +m[2], +m[3]);
+  return Float32Array.from(out);
+}
+function stlImage(buf) {
+  const F = stlTris(buf); if (F.length < 27) throw new Error('empty');
+  const mn = [1e30, 1e30, 1e30], mx = [-1e30, -1e30, -1e30]; for (let i = 0; i < F.length; i++) { const a = i % 3; if (F[i] < mn[a]) mn[a] = F[i]; if (F[i] > mx[a]) mx[a] = F[i]; }
+  const ext = [0, 1, 2].map((a) => mx[a] - mn[a]); const fa = ext[0] >= ext[1] ? 0 : 1; /* forward axis = longer floor side; Z is up */
+  const L = ext[fa], Hh = ext[2], Wd = ext[fa === 0 ? 1 : 0]; const sc = 110 / Math.max(L, Hh, 1e-9); const w = Math.ceil(L * sc) + 6, h = Math.ceil(Hh * sc) + 6; const d = new Uint8ClampedArray(w * h * 4).fill(255);
+  const P = (i) => [(F[i * 3 + fa] - mn[fa]) * sc + 3, (mx[2] - F[i * 3 + 2]) * sc + 3];
+  for (let t = 0; t < F.length / 9; t++) {
+    const a = P(t * 3), b = P(t * 3 + 1), c = P(t * 3 + 2); const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), x1 = Math.min(w - 1, Math.ceil(Math.max(a[0], b[0], c[0]))), y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), y1 = Math.min(h - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+    const den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      let in2 = true; if (Math.abs(den) > 1e-9) { const u = ((b[1] - c[1]) * (x + .5 - c[0]) + (c[0] - b[0]) * (y + .5 - c[1])) / den, v = ((c[1] - a[1]) * (x + .5 - c[0]) + (a[0] - c[0]) * (y + .5 - c[1])) / den; in2 = u >= -.15 && v >= -.15 && u + v <= 1.15; }
+      if (in2) { const i = (y * w + x) * 4; d[i] = d[i + 1] = d[i + 2] = 20; d[i + 3] = 255; }
+    }
+  }
+  /* how many separate things touch the ground (legs / feet), seen from above */
+  const G = 40, grid = new Uint8Array(G * G), lim = mn[2] + Hh * .1, o2 = fa === 0 ? 1 : 0;
+  for (let t = 0; t < F.length / 9; t++) { const z = [F[t * 9 + 2], F[t * 9 + 5], F[t * 9 + 8]]; if (Math.min(...z) > lim) continue; for (let k = 0; k < 4; k++) { const v = k < 3 ? k : -1; const px = v >= 0 ? F[t * 9 + v * 3 + fa] : (F[t * 9 + fa] + F[t * 9 + 3 + fa] + F[t * 9 + 6 + fa]) / 3, py = v >= 0 ? F[t * 9 + v * 3 + o2] : (F[t * 9 + o2] + F[t * 9 + 3 + o2] + F[t * 9 + 6 + o2]) / 3; const gx = Math.min(G - 1, Math.floor((px - mn[fa]) / (L || 1) * G)), gy = Math.min(G - 1, Math.floor((py - mn[o2]) / (Wd || 1) * G)); grid[gy * G + gx] = 1; } }
+  const seen = new Uint8Array(G * G); let feet = 0; for (let i = 0; i < G * G; i++) { if (!grid[i] || seen[i]) continue; let n = 0; const st = [i]; seen[i] = 1; while (st.length) { const c = st.pop(); n++; const cx = c % G, cy = (c / G) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= G || ny >= G) continue; const j = ny * G + nx; if (grid[j] && !seen[j]) { seen[j] = 1; st.push(j); } } } if (n >= 2) feet++; }
+  return { w, h, d, feet, dims: [+L.toFixed(1), +Wd.toFixed(1), +Hh.toFixed(1)] }; /* length, width, height */
+}
+function decode(buf) {
+  if (!(buf[0] === 0x89 && buf[1] === 0x50) && !(buf[0] === 0xff && buf[1] === 0xd8)) return stlImage(buf);
+  if (buf[0] === 0x89 && buf[1] === 0x50) { const { PNG } = require('pngjs'); const p = PNG.sync.read(buf); return { w: p.width, h: p.height, d: p.data }; }
+  const jpeg = require('jpeg-js'); const j = jpeg.decode(buf, { useTArray: true, maxMemoryUsageInMB: 200 }); return { w: j.width, h: j.height, d: j.data };
+}
+function analyze(buf) {
+  const im = decode(buf); const long = Math.max(im.w, im.h), sc = Math.min(1, 110 / long), W = Math.max(8, Math.round(im.w * sc)), H = Math.max(8, Math.round(im.h * sc));
+  const px = (x, y) => { const i = ((Math.min(im.h - 1, Math.floor(y / sc))) * im.w + Math.min(im.w - 1, Math.floor(x / sc))) * 4; return [im.d[i], im.d[i + 1], im.d[i + 2], im.d[i + 3]]; };
+  const border = []; for (let x = 0; x < W; x++) { border.push(px(x, 0), px(x, H - 1)); } for (let y = 0; y < H; y++) { border.push(px(0, y), px(W - 1, y)); }
+  const med = [0, 1, 2].map((c) => border.map((b) => b[c]).sort((a, b) => a - b)[Math.floor(border.length / 2)]); const transparent = border.filter((b) => b[3] < 40).length > border.length * .4;
+  const mask = []; let minx = W, maxx = 0, miny = H, maxy = 0, on = 0;
+  for (let y = 0; y < H; y++) { const row = []; for (let x = 0; x < W; x++) { const p = px(x, y); const fg = transparent ? p[3] > 100 : Math.hypot(p[0] - med[0], p[1] - med[1], p[2] - med[2]) > 52; row.push(fg ? 1 : 0); if (fg) { on++; minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y); } } mask.push(row); }
+  if (on < W * H * .02) return { ok: false, reason: 'I could not tell the object from the background. A plain background works best.' };
+  const bw = maxx - minx + 1, bh = maxy - miny + 1, aspect = bw / bh;
+  const runs = (y0, y1) => { let best = 0; for (let y = y0; y <= y1; y++) { let r = 0, prev = 0; for (let x = minx; x <= maxx; x++) { const v = mask[y][x]; if (v && !prev) r++; prev = v; } best = Math.max(best, r); } return best; };
+  const bottom = im.feet || runs(Math.max(miny, maxy - Math.round(bh * .12)), maxy), top = runs(miny + 1, Math.min(maxy, miny + Math.round(bh * .16)));
+  const prof = []; const rows = 14; for (let i = 0; i < rows; i++) { const y = miny + Math.round((i + .5) * bh / rows); let lo = W, hi = -1; for (let x = minx; x <= maxx; x++) if (mask[Math.min(H - 1, y)][x]) { lo = Math.min(lo, x); hi = Math.max(hi, x); } prof.push(hi < 0 ? 0 : (hi - lo + 1) / bw); }
+  let asym = 0, cnt = 0; for (let y = miny; y <= maxy; y++) for (let x = 0; x < bw / 2; x++) { const a = mask[y][minx + x], b = mask[y][maxx - x]; cnt++; if (a !== b) asym++; } const symmetric = asym / cnt < .12;
+  const sideTop = (side) => { let m = 0; for (let y = miny; y < miny + bh * .4; y++) for (let x = 0; x < bw; x++) if (mask[Math.floor(y)][side ? maxx - x : minx + x]) { m = Math.max(m, bw - x); break; } return m / bw; };
+  const sugg = { arch: 'auto', traits: {}, p: {}, why: [] };
+  const why = (t) => sugg.why.push(t);
+  const smooth = prof.every((w, i) => i === 0 || Math.abs(w - prof[i - 1]) < .34) && symmetric;
+  if (smooth && bottom <= 1 && top <= 1) { sugg.arch = 'vessel2'; sugg.traits.profile = prof.slice().reverse().map((w, i) => [+(i * (50 / (rows - 1))).toFixed(1), +(w * 22 * (bw / Math.max(bw, bh * .55))).toFixed(1)]); why('The outline is a smooth, symmetrical shape, so I will turn it like a vase using this exact outline.'); }
+  else if (bottom >= 3 && aspect > 1.05) { sugg.arch = 'quad'; sugg.traits.legs = Math.min(8, bottom + (bottom % 2 && bottom < 4 ? 1 : 0)); why(`It has ${bottom} things touching the ground and is wider than tall: a walking creature with ${sugg.traits.legs} legs.`); }
+  else if (bottom === 2 && aspect < 1) { sugg.arch = 'upright'; why('It stands on two feet and is taller than wide: a standing figure.'); }
+  else if (bottom <= 1 && aspect < .75) { sugg.arch = 'upright'; why('It is tall and narrow.'); }
+  if (aspect > 1.5) { sugg.p.len = +Math.min(1.8, aspect / 1.3).toFixed(2); why(`It is long (${aspect.toFixed(1)}× wider than tall): longer body.`); }
+  if (aspect < .8) { sugg.p.hgt = +Math.min(1.8, 1 / aspect / 1.2).toFixed(2); why(`It is tall (${(1 / aspect).toFixed(1)}× taller than wide): taller body.`); }
+  if (top >= 2) { sugg.traits.horns = sugg.traits.horns || 2; why(`There are ${top} points on top: ears, horns or extra heads.`); }
+  if (Math.max(sideTop(0), sideTop(1)) > .25 && bottom >= 2) why('Something sticks out near the top at the side: maybe a neck, wings or a trunk.');
+  return { ok: true, aspect: +aspect.toFixed(2), legs: bottom, tops: top, symmetric, profile: prof.map((v) => +v.toFixed(2)), suggest: sugg, size: [im.w, im.h], dims: im.dims || null, from: im.dims ? 'model' : 'picture' };
+}
+
+/* ---------- routes ---------- */
+function install(app, d) {
+  const { adminRoute, wrap, bad, str, limited, logActivity, files, previewBin, shapeJob, cleanSpec, sendPrev, saveUpload } = d;
+  app.post('/api/admin/modelcreator/upload', adminRoute('aiteach', (req, res) => { res.json({ url: saveUpload(req.body?.data, req.body?.kind === 'model' ? 'any' : 'image', req.body?.kind === 'model' ? 30 * 1048576 : 6 * 1048576) }); }));
+  /* preview of the owner's uploaded reference model (for side-by-side comparison; admin only) */
+  app.post('/api/admin/modelcreator/refpreview', adminRoute('aiteach', wrap(async (req, res) => {
+    const m = /^\/uploads\/([\w.-]+\.stl)$/i.exec(String(req.body?.ref || '')); if (!m || !files.has(m[1])) throw bad('That model could not be found.');
+    sendPrev(res, await previewBin({ shape: 'figurine', size_mm: 80 }, req.body?.lod, m[1]));
+  })));
+  const clean = (b = {}) => {
+    const traits = {}; for (const [k, v] of Object.entries(b.traits || {})) { if (!/^[a-z]{2,14}$/.test(k)) continue; if (k === 'profile') { if (Array.isArray(v) && v.length >= 2 && v.length <= 40 && v.every((r) => Array.isArray(r) && r.length === 2 && r.every((x) => Number.isFinite(+x)))) traits.profile = v.map((r) => [Math.max(0, Math.min(200, +r[0])), Math.max(.3, Math.min(60, +r[1]))]); continue; } if (typeof v === 'number') traits[k] = Math.max(0, Math.min(30, v)); else if (typeof v === 'string' && /^[a-z]{2,12}$/.test(v)) traits[k] = v; }
+    const p = {}; for (const [k, v] of Object.entries(b.p || {})) if (/^[a-zA-Z]{2,10}$/.test(k) && Number.isFinite(+v)) p[k] = Math.max(.25, Math.min(4, +v));
+    const ARCHS = ['auto', 'quad', 'upright', 'bird', 'fish', 'serpent', 'snail', 'insect', 'ghost', 'snowman', 'vehicle', 'craft', 'vessel', 'building', 'vessel2', 'furniture', 'plant', 'food', 'object', 'tag', 'shape', 'generic'];
+    return { phrase: str(b.phrase, 80), fix_text: str(b.fix_text, 300), arch: ARCHS.includes(b.arch) ? b.arch : 'auto', traits, p, image: /^\/uploads\/[\w.-]+$/.test(b.image || '') ? b.image : '', notes: str(b.notes, 300) };
+  };
+  /* visitors: "this was not what I wanted" */
+  app.post('/api/design/report', wrap((req, res) => {
+    if (limited(req, res, 'mreport', 20, 3600000)) return;
+    const prompt = str(req.body?.prompt, 300).trim(); if (prompt.length < 2) throw bad('Please describe what you asked for.');
+    const note = str(req.body?.note, 300), ref = /^\/uploads\/[\w.-]+$/.test(req.body?.ref || '') ? req.body.ref : '';
+    const ex = Q.get("SELECT id FROM model_reports WHERE status='open' AND lower(prompt)=lower(?)", prompt);
+    if (ex) Q.run('UPDATE model_reports SET n=n+1, note=CASE WHEN ?<>\'\' THEN ? ELSE note END, ref_image=CASE WHEN ?<>\'\' THEN ? ELSE ref_image END WHERE id=?', note, note, ref, ref, ex.id);
+    else Q.run('INSERT INTO model_reports(prompt,note,ref_image,created) VALUES(?,?,?,?)', prompt, note, ref, nowIso());
+    res.json({ ok: true });
+  }));
+  const state = () => ({
+    reports: Q.all("SELECT * FROM model_reports WHERE status='open' ORDER BY n DESC, id DESC LIMIT 100"),
+    lessons: Q.all('SELECT * FROM model_lessons ORDER BY id DESC').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) })),
+    words: [...scratch.LEX.keys()].length,
+  });
+  app.get('/api/admin/modelcreator', adminRoute('aiteach', (req, res) => res.json(state())));
+  /* "what it should have made": the owner's picture is looked at, and what is missing is suggested */
+  app.post('/api/admin/modelcreator/analyze', adminRoute('aiteach', (req, res) => {
+    const u = String(req.body?.url || ''); const m = /^\/uploads\/([\w.-]+)$/.exec(u); if (!m) throw bad('Upload a picture first.');
+    const buf = files.get(m[1]); if (!buf) throw bad('That picture could not be found.');
+    let r; try { r = analyze(Buffer.from(buf)); } catch (e) { throw bad('I could not read that picture. Use a PNG or JPG.'); }
+    res.json(r);
+  }));
+  app.post('/api/admin/modelcreator/test', adminRoute('aiteach', (req, res) => { const g = build(str(req.body?.prompt, 300), req.body?.draft ? clean(req.body.draft) : null); res.json({ how: g.how, arch: g.arch, notes: g.notes, parts: g.parts.length, unknown: g.unknown }); }));
+  /* live 3D preview of a lesson that is not saved yet */
+  app.post('/api/admin/modelcreator/preview', adminRoute('aiteach', wrap(async (req, res) => {
+    const draft = clean(req.body?.draft || {}); const spec = { ...cleanSpec({ shape: 'scratch', prompt: str(req.body?.prompt, 300), size_mm: 80 }), draft };
+    sendPrev(res, await previewBin(spec, 'low'));
+  })));
+  app.post('/api/admin/modelcreator/lessons', adminRoute('aiteach', (req, res) => {
+    const c = clean(req.body); if (c.phrase.length < 2) throw bad('Write the words that should trigger this (for example: "pikachu").');
+    const r = Q.run('INSERT INTO model_lessons(phrase,fix_text,arch,traits,p,image,notes,created,created_by) VALUES(?,?,?,?,?,?,?,?,?)', c.phrase, c.fix_text, c.arch, JSON.stringify(c.traits), JSON.stringify(c.p), c.image, c.notes, nowIso(), req.admin.email);
+    if (req.body?.report_id) Q.run("UPDATE model_reports SET status='taught', lesson_id=? WHERE id=?", r.lastInsertRowid, +req.body.report_id);
+    reset(); logActivity(req.admin.email, 'Taught the model creator', c.phrase); res.json(state());
+  }));
+  app.put('/api/admin/modelcreator/lessons/:id', adminRoute('aiteach', (req, res) => { const c = clean(req.body); Q.run('UPDATE model_lessons SET phrase=?, fix_text=?, arch=?, traits=?, p=?, image=?, notes=?, active=? WHERE id=?', c.phrase, c.fix_text, c.arch, JSON.stringify(c.traits), JSON.stringify(c.p), c.image, c.notes, req.body?.active === 0 || req.body?.active === false ? 0 : 1, +req.params.id); reset(); res.json(state()); }));
+  app.delete('/api/admin/modelcreator/lessons/:id', adminRoute('aiteach', (req, res) => { Q.run('DELETE FROM model_lessons WHERE id=?', +req.params.id); reset(); res.json(state()); }));
+  app.delete('/api/admin/modelcreator/reports/:id', adminRoute('aiteach', (req, res) => { if (req.params.id === 'all') Q.run("UPDATE model_reports SET status='dismissed' WHERE status='open'"); else Q.run("UPDATE model_reports SET status='dismissed' WHERE id=?", +req.params.id); res.json(state()); }));
+}
+
+module.exports = { init, build, lessons, reset, analyze, install, scratch };

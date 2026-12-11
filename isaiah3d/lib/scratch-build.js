@@ -1,0 +1,240 @@
+'use strict';
+/* Body-plan builders for the from-scratch model creator. Each builder places primitives for ONE description:
+   y is up (ground = 0), +x is "forward", z is sideways.   part formats (same as the shape engine):
+   ['s',x,y,z,rx,ry,rz] ellipsoid   ['b',x,y,z,w,h,d] box   ['c',x,y,z,r,h] cylinder (upright)   ['n',x,y,z,r,h] cone (tip up)
+   ['k',ax,ay,az,bx,by,bz,r1,r2] tapered tube between two points   ['w',a(3),b(3),c(3),thickness] flat triangle plate */
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const TAU = Math.PI * 2;
+
+function makeCtx(boxy) {
+  const P = [], C = [];
+  const o = {
+    P, C, boxy, A: {},
+    s: (x, y, z, a, b = a, c = a) => P.push(boxy ? ['b', x, y, z, 2 * a, 2 * b, 2 * c] : ['s', x, y, z, a, b, c]),   /* body mass: round, or a block for robots / pixel looks */
+    e: (x, y, z, a, b = a, c = a) => P.push(['s', x, y, z, a, b, c]),
+    b: (x, y, z, w, h, d) => P.push(['b', x, y, z, w, h, d]),
+    c: (x, y, z, r, h) => P.push(['c', x, y, z, r, h]),
+    n: (x, y, z, r, h) => P.push(['n', x, y, z, r, h]),
+    k: (a, b, r1, r2 = r1) => P.push(['k', a[0], a[1], a[2], b[0], b[1], b[2], r1, r2]),
+    w: (a, b, c, t = 1.6) => P.push(['w', a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], t]),
+    cut: (type, ...p) => C.push([type, ...p]),
+    /* limb: a round tube (or a block when the look is blocky and the limb is upright) */
+    limb: (a, b, r1, r2 = r1) => { if (boxy && Math.abs(a[0] - b[0]) < 0.5 && Math.abs(a[2] - b[2]) < 0.5) { const r = (r1 + r2) / 2; P.push(['b', a[0], (a[1] + b[1]) / 2, a[2], 2 * r, Math.abs(a[1] - b[1]) + r, 2 * r]); } else P.push(['k', a[0], a[1], a[2], b[0], b[1], b[2], r1, r2]); },
+    chain: (pts) => { for (let i = 0; i + 1 < pts.length; i++) o.k(pts[i], pts[i + 1], pts[i][3], pts[i + 1][3]); },
+    pair: (fn) => { fn(1); fn(-1); },
+    ring: (x, y, z, R, r, n, plane = 'xz', ry = r) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU, ca = Math.cos(a) * R, sa = Math.sin(a) * R; if (plane === 'xz') o.e(x + ca, y, z + sa, r, ry, r); else if (plane === 'xy') o.e(x + ca, y + sa, z, r, r, ry); else o.e(x, y + ca, z + sa, ry, r, r); } },
+    /* stack of discs following a profile [[y,r],...] (vases, cups, domes, towers): blended into one smooth round body */
+    lathe: (x, z, prof, step = 2.2) => { const L = []; for (let i = 0; i + 1 < prof.length; i++) { const [y0, r0] = prof[i], [y1, r1] = prof[i + 1]; const n = Math.max(1, Math.ceil(Math.abs(y1 - y0) / step)); for (let j = 0; j < n; j++) { const t0 = j / n, t1 = (j + 1) / n; const ya = y0 + (y1 - y0) * t0, yb = y0 + (y1 - y0) * t1, r = r0 + (r1 - r0) * (t0 + t1) / 2; L.push([x, (ya + yb) / 2, z, Math.max(0.4, r), Math.abs(yb - ya) * 1.15 + .2]); } } for (const l of L) o.c(...l); return L; },
+    foot: (r) => o.c(0, 1, 0, r, 2),
+    wingPlate: (root, tips, th = 1.6) => { for (let i = 0; i + 1 < tips.length; i++) o.w(root, tips[i], tips[i + 1], th); },
+  };
+  return o;
+}
+
+/* ---------- shared pieces ---------- */
+function wings(o, root, n, span, side = 1, sweepBack = 1, lift = 1) {
+  const pairs = Math.max(1, Math.round(n / 2)); const L = [];
+  for (let i = 0; i < pairs; i++) {
+    const sc = span * (1 - i * 0.22), dx = -i * 9 * sc; const S = [root[0] + dx, root[1] - i * 3, root[2] * 1];
+    for (const z of [1, -1]) {
+      const zz = (v) => v * z; const sz = Math.abs(S[2]);
+      const E = [S[0] - 3 * sweepBack, S[1] + 9 * sc * lift, zz(sz + 12 * sc)], W = [S[0] - 6 * sweepBack, E[1] + 6 * sc * lift, zz(sz + 27 * sc)];
+      const t1 = [W[0] - 2, W[1] + 3 * sc * lift, zz(sz + 40 * sc)], t2 = [W[0] - 20 * sc * sweepBack, W[1] - 4, zz(sz + 34 * sc)], t3 = [S[0] - 26 * sc * sweepBack, S[1] + 2, zz(sz + 17 * sc)];
+      o.k([S[0], S[1], S[2]], E, 2.6, 1.9); o.k(E, W, 1.9, 1.5); for (const t of [t1, t2, t3]) o.k(W, t, 1.2, .5);
+      o.wingPlate(W, [t1, t2, t3, S, E], 1.5); o.w(S, E, W, 1.5);
+    }
+  }
+}
+function crownTop(o, x, y, z, r, nPts = 6, h = 8) { o.c(x, y + 2, z, r, 5); for (let i = 0; i < nPts; i++) { const a = (i / nPts) * TAU; o.n(x + Math.cos(a) * r * .9, y + 6 + h / 2, z + Math.sin(a) * r * .9, r * .28 + .6, h); } o.cut('c', x, y + 3, z, r - 1.6, 12); }
+
+/* ---------- animals on four (or any number of) legs ---------- */
+function quad(o, bp, M) {
+  const { cnt, str, pr } = M; const T = M.T;
+  const len = pr('len'), hgt = pr('hgt'), bulk = pr('bulk'), legP = pr('leg'), headP = pr('head'), neckP = pr('neck'), earP = pr('ear'), tailP = pr('tail'), eyeP = pr('eye'), snoutP = pr('snout'), hornP = pr('horn');
+  const RX = 24 * len, RY = 12.5 * hgt * Math.sqrt(bulk), RZ = 11.5 * bulk, nLegs = cnt('legs', 4);
+  const legH = nLegs ? 15 * legP * Math.pow(hgt, .3) : 2, by = legH + RY * .85, thick = bulk > 1.2 ? 1.2 : 1;
+  const shell = cnt('shell', 0);
+  o.s(0, by, 0, RX, RY, RZ); o.s(RX * .45, by + RY * .12, 0, RX * .55, RY * 1.05, RZ * 1.04); o.s(-RX * .45, by, 0, RX * .55, RY * .98, RZ);
+  /* legs */
+  if (nLegs) {
+    const pairs = Math.floor(nLegs / 2), odd = nLegs % 2; const xs = pairs === 1 ? [odd ? RX * .5 : RX * .1] : pairs === 0 ? [] : Array.from({ length: pairs }, (_, i) => RX * (.6 - (1.2 * i) / (pairs - 1)));
+    const lr = RZ * .36 * thick * (pr('legT'));
+    const mk = (x, zz) => { const top = [x, by - RY * .2, zz], bot = [x + 1.2, 2.4, zz]; o.limb(top, bot, lr * 1.25, lr * .85); o.e(x + 2, 2.2, zz, lr * 1.3, 2.3, lr * 1.1); };
+    for (const x of xs) for (const z of [1, -1]) mk(x, z * RZ * .62);
+    if (odd) mk(-RX * .55, 0);
+  }
+  /* heads and necks */
+  const nHeads = clamp(cnt('heads', 1), 1, 7); const head0 = [];
+  const neckLen = 9 * neckP, hR = 7.5 * headP, up = clamp(.42 + .13 * neckP, .5, .92), noHead = cnt('heads', 1) === 0;
+  for (let i = 0; i < (noHead ? 0 : nHeads); i++) {
+    const zz = nHeads === 1 ? 0 : (i - (nHeads - 1) / 2) * Math.max(hR * 2.2, 9);
+    const base = [RX * .7, by + RY * .45, zz * .45], end = [base[0] + neckLen * (1 - up) + 2, base[1] + neckLen * up + 2, zz * 1.5];
+    o.k(base, end, RZ * .66, RZ * .5 * Math.max(.7, Math.min(1.1, headP)));
+    const H = [end[0] + hR * .55, end[1] + hR * .35, end[2]]; head0.push(H);
+    o.e(H[0], H[1], H[2], hR * 1.12, hR * .95, hR * .95);
+    const sl = 2.2 + 5.2 * snoutP;
+    if (snoutP > .05) { o.e(H[0] + hR * .8 + sl * .5, H[1] - hR * .2, H[2], sl, hR * .62, hR * .6); o.e(H[0] + hR * .8 + sl * 1.15, H[1] - hR * .08, H[2], hR * .2, hR * .18, hR * .24); }
+    for (const z of [1, -1]) o.e(H[0] + hR * .62, H[1] + hR * .32, H[2] + z * hR * .66, 1.5 * eyeP + .2, 1.7 * eyeP + .2, 1.2 * eyeP + .2);
+    const ears = str('ears', 'none'), eN = Math.max(0, cnt('earsN', 2)), eR = earP;
+    if (ears !== 'none' && eN) for (const z of (eN === 1 ? [0] : [1, -1])) { const ez = z * hR * .55;
+      if (ears === 'pointy') o.n(H[0] - hR * .15, H[1] + hR * .95 + 2.2 * eR, H[2] + ez, 3.3 * eR, 7.5 * eR);
+      else if (ears === 'floppy') o.e(H[0] - hR * .1, H[1] + hR * .05, H[2] + z * (hR * .95), 3.2 * eR, 6.4 * eR, 1.6);
+      else if (ears === 'round') o.e(H[0] - hR * .2, H[1] + hR * .9, H[2] + ez, 3.7 * eR, 3.7 * eR, 2);
+      else if (ears === 'long') o.k([H[0] - hR * .2, H[1] + hR * .6, H[2] + z * hR * .35], [H[0] - 4, H[1] + hR * .6 + 17 * eR, H[2] + z * (hR * .45 + 1.2)], 2.8, 1.5);
+      else if (ears === 'big') o.e(H[0] - hR * .3, H[1] + hR * .1, H[2] + z * (hR + 4.5 * eR), 5.5 * eR, 8 * eR, 1.5);
+      else if (ears === 'tufts') { o.n(H[0] - 1, H[1] + hR + 2.5, H[2] + ez, 2.2, 5.5); }
+    }
+    const hornS = str('horns', 'none'), hN = cnt('hornsN', hornS === 'unicorn' ? 1 : 2);
+    if (hornS !== 'none') {
+      if (hornS === 'unicorn') o.k([H[0] + hR * .45, H[1] + hR * .75, H[2]], [H[0] + hR * .45 + 8 * hornP, H[1] + hR * .75 + 17 * hornP, H[2]], 2.6, .25);
+      else for (const z of (hN === 1 ? [0] : [1, -1])) { const hz = z * hR * .5;
+        if (hornS === 'small' || hornS === 'knobs') o.n(H[0] - hR * .1, H[1] + hR * .95 + 2 * hornP, H[2] + hz, 1.8 * hornP + .4, 5 * hornP);
+        else if (hornS === 'antlers') { const b = [H[0] - hR * .2, H[1] + hR * .85, H[2] + z * hR * .4], m = [b[0] - 3, b[1] + 9 * hornP, b[2] + z * 5 * hornP], t = [m[0] - 2, m[1] + 9 * hornP, m[2] + z * 4 * hornP]; o.k(b, m, 1.5, 1.2); o.k(m, t, 1.2, .3); o.k([m[0], m[1] - 2, m[2]], [m[0] + 5 * hornP, m[1] + 5 * hornP, m[2] + z * 2], 1, .25); o.k([t[0], t[1] - 3, t[2]], [t[0] - 5 * hornP, t[1] + 3 * hornP, t[2] + z * 3], .9, .25); }
+        else if (hornS === 'trike') { o.k([H[0] + hR * .8, H[1] + hR * .6, H[2] + z * hR * .5], [H[0] + hR * .8 + 11 * hornP, H[1] + hR * .6 + 3 * hornP, H[2] + z * hR * .7], 1.9, .25); }
+        else { const b = [H[0] - hR * .1, H[1] + hR * .8, H[2] + z * hR * .5], m = [b[0] - 4 * hornP, b[1] + 6 * hornP, b[2] + z * 5 * hornP], t = [m[0] - 9 * hornP, m[1] + 6 * hornP, m[2] + z * 4 * hornP * (hornS === 'spiral' ? -.4 : 1)]; o.k(b, m, 2.2 * Math.min(hornP, 1.4), 1.6); o.k(m, t, 1.6, .25); }
+      }
+      if (hornS === 'trike') { o.k([H[0] + hR * 1.3, H[1] + hR * .15, H[2]], [H[0] + hR * 1.3 + 7, H[1] + hR * .15 + 6, H[2]], 2, .25); o.e(H[0] - hR * .7, H[1] + hR * .45, H[2], 1.8, hR * 1.5, hR * 1.7); }
+    }
+    if (cnt('mane', 0)) { const lion = (bp.subject && /lion/.test(bp.subject.word || '')) || neckP < 1.3; if (lion && i === 0) for (let m = 0; m < 9; m++) { const a = (m / 9) * TAU; o.e(H[0] - hR * .5, H[1] + Math.cos(a) * (hR * 1.05), H[2] + Math.sin(a) * (hR * 1.15), 4.6, 4.6, 4.6); } else for (let m = 0; m < 5; m++) { const t = m / 4; o.e(base[0] + (end[0] - base[0]) * t - 3.2, base[1] + (end[1] - base[1]) * t + RZ * .55, 0, 2.8, 3.6, 1.8); } }
+    const tk = cnt('trunk', 0); if (tk && i === 0) { const S = [H[0] + hR * .9, H[1] - hR * .35, 0], tr = 3.6 * hR / 7.5; o.chain([[S[0], S[1], 0, tr], [S[0] + 4, S[1] - 5, 0, tr * .88], [S[0] + 5, S[1] - 12, 0, tr * .72], [S[0] + 2, S[1] - 19 * tk * pr('trunk'), 0, tr * .58]]); }
+    if (cnt('tusks', 0) && i === 0) for (const z of [1, -1]) o.k([H[0] + hR * .45, H[1] - hR * .65, z * hR * .62], [H[0] + hR * 1.1 + 7, H[1] - hR * .8 - 1.5, z * hR * .95], 1.5, .3);
+  }
+  const top = head0.length ? Math.max(...head0.map((h) => h[1] + hR)) : by + RY;
+  /* tail */
+  const tl = str('tail', 'none'), T0 = [-RX * .95, by + RY * .12, 0];
+  if (tl === 'long') o.chain([[...T0, 3], [T0[0] - 8 * tailP, T0[1] + 1, 0, 2.5], [T0[0] - 15 * tailP, T0[1] + 6 * tailP, 0, 2], [T0[0] - 18 * tailP, T0[1] + 14 * tailP, 0, 1.5]]);
+  else if (tl === 'short') o.e(T0[0] - 3, T0[1] + 1, 0, 3.2 * tailP, 3 * tailP, 3 * tailP);
+  else if (tl === 'pom') o.e(T0[0] - 3, T0[1] + 2, 0, 4.6 * tailP, 4.6 * tailP, 4.6 * tailP);
+  else if (tl === 'curl') { o.e(T0[0] - 3, T0[1] + 2, 0, 2.2, 2.2, 2.2); o.e(T0[0] - 5, T0[1] + 5, 1.6, 2, 2, 2); o.e(T0[0] - 3, T0[1] + 7, 1.2, 1.8, 1.8, 1.8); }
+  else if (tl === 'fluffy') { for (let m = 0; m < 4; m++) o.e(T0[0] - 6 - m * 5 * tailP, T0[1] + 2 + m * 4 * tailP, 0, (3 + m * 1.6) * 1, (3.6 + m * 1.8) * 1, 3 + m * 1.6); }
+  else if (tl === 'spade' || tl === 'forked') { const tp = [[...T0, 5], [T0[0] - 14 * tailP, T0[1] - 2, 0, 4.2], [T0[0] - 28 * tailP, T0[1] - 5, 0, 3], [T0[0] - 40 * tailP, T0[1] - 4, 0, 1.8]]; o.chain(tp); const e = tp[3]; if (tl === 'spade') { o.w([e[0] + 2, e[1], 0], [e[0] - 7, e[1], 7], [e[0] - 13, e[1], 0], 1.8); o.w([e[0] + 2, e[1], 0], [e[0] - 7, e[1], -7], [e[0] - 13, e[1], 0], 1.8); } else { o.k(e, [e[0] - 9, e[1] + 1, 7], 1.6, .4); o.k(e, [e[0] - 9, e[1] + 1, -7], 1.6, .4); } }
+  /* wings, hump, shell, spikes, stripes of plates */
+  const nW = cnt('wings', 0); if (nW) wings(o, [RX * .12, by + RY * .8, RZ * .45], nW, pr('wing'), 1, 1, 1);
+  if (cnt('hump', 0)) o.e(-RX * .05, by + RY * 1.05, 0, RX * .32, RY * .85, RZ * .7);
+  if (shell) { o.e(0, by + RY * .45, 0, RX * 1.05, RY * 1.55, RZ * 1.2); o.e(0, by - RY * .15, 0, RX * 1.12, RY * .5, RZ * 1.28); }
+  const sp = cnt('spikes', 0); for (let i = 0; i < sp; i++) { const x = RX * .62 - (i / Math.max(1, sp - 1)) * RX * 1.5; const yy = by + RY * Math.sqrt(Math.max(.1, 1 - (x / RX) ** 2)); o.n(x, yy + 1.6, 0, 2.1, 6.2); }
+  if (cnt('fins', 0) || cnt('dorsal', 0)) o.w([RX * .3, by + RY * .7, 0], [-RX * .3, by + RY * .9, 0], [-RX * .1, by + RY + 12, 0], 1.6);
+  o.A = { head: head0[0] || [RX * .9, by + RY, 0], hr: hR, headTop: head0[0] ? [head0[0][0] - hR * .2, head0[0][1] + hR * .9, 0] : [0, by + RY, 0], back: [0, by + RY, 0], side: RZ + 3, hand: [RX * 1.15, by, RZ * 1.6], top, front: RX * 1.1, backX: -RX, backY: by, rx: RX, rz: RZ, mouth: head0[0] ? [head0[0][0] + hR * 1.8, head0[0][1] - hR * .5, 0] : [RX, by, 0], radius: Math.max(RX * 1.1, 16), neck: head0[0] ? [(RX * .7 + head0[0][0]) / 2, (by + head0[0][1]) / 2, 0] : [0, by, 0], needsBase: nLegs < 3 };
+}
+
+/* ---------- people and upright creatures ---------- */
+function upright(o, bp, M) {
+  const { cnt, str, pr } = M; const T = M.T;
+  const bulk = pr('bulk'), hgt = pr('hgt'), headP = pr('head'), legP = pr('leg'), armP = pr('arm'), eyeP = pr('eye');
+  const dino = (M.PRE.snout || 0) >= 1.3 && str('tail', 'none') !== 'none', fishtail = cnt('fishtail', 0);
+  const TW = 9.5 * bulk, TD = 7 * bulk, TY = 13.5 * hgt, legH = fishtail ? 6 : 17 * legP * Math.pow(hgt, .4);
+  const ty = legH + TY * .95;
+  const lean = dino ? 1 : 0;
+  if (dino) { o.s(4, ty + 2, 0, TW * 1.5, TY * .95, TD * 1.25); o.s(-8, ty - 1, 0, TW * 1.3, TY * .9, TD * 1.2); } else { o.s(0, ty, 0, TW, TY, TD); o.s(0, ty - TY * .35, 0, TW * 1.06, TY * .72, TD * 1.06); }
+  /* legs */
+  if (fishtail) { const pts = [[0, ty - TY * .6, 0, TW * .95], [-5, ty - TY * 1.3, 0, TW * .75], [-13, 7, 0, TW * .5], [-21, 5, 0, TW * .38]]; o.chain(pts); o.w([-21, 5, 0], [-33, 14, 11], [-29, 5, 0], 1.7); o.w([-21, 5, 0], [-33, 14, -11], [-29, 5, 0], 1.7); o.w([-21, 5, 0], [-33, -0.5, 9], [-29, 5, 0], 1.7); }
+  else for (const z of [1, -1]) { const hx = dino ? -3 : 0, lw = TD * .58 * (dino ? 1.25 : 1); o.limb([hx, ty - TY * .6, z * lw], [hx + (dino ? 1 : 0), 2.6, z * lw], TW * .38 * (dino ? 1.5 : 1), TW * .3 * (dino ? 1.1 : 1)); o.e(hx + 3.4, 2.4, z * lw, TW * .62 * (dino ? 1.1 : 1), 2.6, TW * .4); }
+  /* head */
+  const HR = 7.8 * headP; const neckTop = ty + TY * .9 + (dino ? 2 : 0);
+  const hx = dino ? TW * 1.7 : 0, hy = neckTop + HR * (dino ? 1.1 : .75);
+  if (dino) o.k([TW * 1.0, ty + TY * .5, 0], [hx - 2, hy - 2, 0], TW * .6, HR * .55);
+  o.s(hx, hy, 0, HR * (dino ? 1.2 : 1), HR * (dino ? .95 : 1.04), HR);
+  const sn = M.PRE.snout || str('snoutN', 0) || 0; if (sn > .05) { const sl = 3 + 6 * sn; o.e(hx + HR * .8 + sl * .5, hy - HR * .2, 0, sl, HR * .5, HR * .52); if (dino) for (let i = 0; i < 5; i++) for (const z of [1, -1]) o.n(hx + HR * .7 + i * 2.6, hy - HR * .52, z * HR * .38, .7, 2.2); }
+  for (const z of [1, -1]) o.e(hx + HR * (dino ? .85 : .85), hy + HR * .22, z * HR * .46, 1.6 * eyeP + .1, 1.9 * eyeP + .1, 1.3 * eyeP + .1);
+  const ears = str('ears', 'none'); if (ears !== 'none') for (const z of [1, -1]) { if (ears === 'round') o.e(hx - 1, hy + HR * .86, z * HR * .72, 3.4, 3.4, 2); else if (ears === 'pointy') o.n(hx - 1, hy + HR + 2, z * HR * .6, 3, 7); else if (ears === 'long') o.k([hx - 1, hy + HR * .7, z * HR * .4], [hx - 3, hy + HR + 14, z * HR * .5], 2.5, 1.4); else if (ears === 'floppy') o.e(hx - 1, hy, z * (HR + .8), 3, 6, 1.5); else if (ears === 'big') o.e(hx - 1, hy + HR * .2, z * (HR + 4), 5, 7, 1.5); }
+  const hornS = str('horns', 'none'); if (hornS !== 'none') for (const z of [1, -1]) o.k([hx, hy + HR * .8, z * HR * .5], [hx - 3, hy + HR + 8, z * (HR * .9 + 4)], 1.9, .3);
+  if (cnt('antenna', 0)) for (let i = 0; i < Math.min(2, cnt('antenna', 1)); i++) { const z = cnt('antenna', 1) === 1 ? 0 : i ? -1 : 1; o.k([hx - 1, hy + HR * .9, z * HR * .35], [hx - 1, hy + HR + 10, z * (HR * .35 + 2)], .9, .8); o.e(hx - 1, hy + HR + 11.5, z * (HR * .35 + 2), 1.9, 1.9, 1.9); }
+  if (cnt('beard', 0)) { o.e(hx + HR * .55, hy - HR * .85, 0, HR * .55, HR * 1.05, HR * .75); o.k([hx + HR * .5, hy - HR * 1.4, 0], [hx + HR * .5, hy - HR * 2.6, 0], HR * .55, .6); }
+  /* arms */
+  const nArms = clamp(cnt('arms', 2), 0, 8), aLen = 15 * armP * (dino ? .45 : 1);
+  const hands = []; for (let i = 0; i < nArms; i++) { const z = i % 2 ? -1 : 1, row = Math.floor(i / 2); const sy = ty + TY * .62 - row * 5, sx = dino ? TW * 1.2 : 0; const hnd = [sx + 3 + row * 2, sy - aLen * (1 - row * .1), z * (TW + 5 + row * 3)]; o.limb([sx, sy, z * (TW * .85)], hnd, 3.1, 2.5); o.e(hnd[0], hnd[1] - 1, hnd[2], 3, 3, 3); hands.push(hnd); }
+  /* tail / wings / extras */
+  const tl = str('tail', 'none'); if (tl !== 'none') { const base = [-TW * (dino ? 2.1 : .9), ty - TY * .5, 0]; const L = dino ? 3 : 1.1; o.chain([[...base, 4.2], [base[0] - 10 * L, base[1] - 1, 0, 3.4], [base[0] - 20 * L, base[1] + (dino ? -1 : 3), 0, 2.6], [base[0] - 29 * L, base[1] + (dino ? 1 : 8), 0, 1.6]]); }
+  const nW = cnt('wings', 0); if (nW) wings(o, [-1, ty + TY * .6, TD * .5], nW, pr('wing') * .85, 1, 1, 1);
+  if (cnt('hat', 0) || typeof M.PRE.hat === 'string') bp.acc.unshift({ kind: 'hat', style: typeof M.T.hat === 'string' ? M.T.hat : M.PRE.hat, cnt: 1, adj: [], at: 'top', name: 'hat', auto: true });
+  if (cnt('helmet', 0)) bp.acc.unshift({ kind: 'helmet', style: M.PRE.helmet, cnt: 1, adj: [], at: 'top', auto: true });
+  if (M.PRE.cape || cnt('cape', 0)) bp.acc.unshift({ kind: 'cape', cnt: 1, adj: [], at: 'back', auto: true });
+  if (M.PRE.sword || T.sword) bp.acc.unshift({ kind: 'sword', cnt: 1, adj: [], at: 'hand', auto: true });
+  if (M.PRE.shield || T.shield) bp.acc.unshift({ kind: 'shield', cnt: 1, adj: [], at: 'hand2', auto: true });
+  if (M.PRE.staff || T.staff) bp.acc.unshift({ kind: 'staff', cnt: 1, adj: [], at: 'hand', auto: true });
+  if (M.PRE.pack) bp.acc.unshift({ kind: 'pack', cnt: 1, adj: [], at: 'back', auto: true });
+  if (M.PRE.hood) bp.acc.unshift({ kind: 'hood', cnt: 1, adj: [], at: 'top', auto: true });
+  o.A = { head: [hx, hy, 0], hr: HR, headTop: [hx - 1, hy + HR * .95, 0], back: [-TW * .9, ty, 0], side: TW + 3, hand: hands[0] || [4, ty - 6, TW + 6], hand2: hands[1] || [4, ty - 6, -(TW + 6)], top: hy + HR, rx: TW, rz: TD, backX: -TD * 1.2, backY: ty, front: hx + HR * 1.4, radius: Math.max(TW * 2.4, 14), neck: [hx * .5, neckTop, 0], needsBase: true, torsoY: ty, torsoR: TW, torsoZ: TD, ground: 0 };
+}
+
+/* ---------- birds ---------- */
+function bird(o, bp, M) {
+  const { cnt, str, pr } = M; const stand = cnt('upright', 0), bulk = pr('bulk'), headP = pr('head'), neckP = pr('neck'), legP = pr('leg'), beakP = pr('beak'), eyeP = pr('eye');
+  const legH = 11 * legP; const RX = (stand ? 9.5 : 13) * pr('len') * bulk, RY = (stand ? 15 : 9.5) * bulk * pr('hgt'), RZ = (stand ? 9.5 : 8.5) * bulk; const by = legH + RY * .9;
+  o.s(0, by, 0, RX, RY, RZ);
+  const hr = 6.5 * headP, nl = stand ? 1.5 : 7 * neckP; let H;
+  if (stand) { H = [RX * .35, by + RY * .95 + hr * .7, 0]; o.e(RX * .15, by + RY * .65, 0, RX * .85, RY * .5, RZ * .9); } else { const base = [RX * .75, by + RY * .45, 0]; const pts = [[...base, RZ * .62]]; const n = Math.max(1, Math.round(neckP * 2)); for (let i = 1; i <= n; i++) { const t = i / n; pts.push([base[0] + 3 + Math.sin(t * Math.PI) * 4, base[1] + t * nl * 1.05, 0, RZ * (.62 - .2 * t)]); } o.chain(pts); const e = pts[pts.length - 1]; H = [e[0] + hr * .6, e[1] + hr * .5, 0]; }
+  o.e(H[0], H[1], H[2], hr * 1.1, hr, hr);
+  const bl = 5 * beakP * (M.PRE.beak || 1); o.k([H[0] + hr * .8, H[1] - hr * .1, 0], [H[0] + hr * .8 + bl, H[1] - hr * .35, 0], 2.3, .5); o.k([H[0] + hr * .8, H[1] - hr * .5, 0], [H[0] + hr * .8 + bl * .7, H[1] - hr * .5, 0], 1.5, .5);
+  for (const z of [1, -1]) o.e(H[0] + hr * .6, H[1] + hr * .3, z * hr * .78, 1.3 * eyeP, 1.5 * eyeP, 1.1 * eyeP);
+  if (cnt('crest', 0)) for (let i = 0; i < 3; i++) o.e(H[0] - 1 - i * 1.4, H[1] + hr * .9 + i * (i === 1 ? 1 : .3), 0, 1.5, 2.8 - i * .4, 1.2);
+  if (str('ears', 'none') === 'tufts') for (const z of [1, -1]) o.n(H[0] - 1, H[1] + hr + 1.8, z * hr * .6, 1.8, 5);
+  const nW = cnt('wings', 2), flying = bp.flags.wings || nW > 2 || /flying|soaring|flight/.test(bp.raw || '');
+  if (flying) wings(o, [RX * .1, by + RY * .45, RZ * .7], Math.max(2, nW), pr('wing') * .8, 1, 1.2, .7); else for (const z of [1, -1]) o.e(-RX * .1, by + (stand ? -1 : RY * .1), z * (RZ * (stand ? .93 : .78)), RX * (stand ? .5 : .72), RY * (stand ? .62 : .6), stand ? 1.5 : RZ * .36);
+  const tl = str('tail', 'fan'); if (tl === 'fan') for (let i = -2; i <= 2; i++) o.k([-RX * .85, by - RY * (stand ? .5 : 0), i * 1], [-RX - 12, by + (stand ? -RY * .6 : 2) + (2 - Math.abs(i)) * .6, i * 3.6], 2.1, .6); else o.n(-RX - 1.5, by - RY * .3, 0, 2.6, 5);
+  const nl2 = M.PRE.leg || 1; for (const z of [1, -1]) { o.limb([RX * .05, by - RY * .6, z * RZ * .4], [RX * .12, 1.6, z * RZ * .4], 1.6, 1.2); o.e(RX * .3, 1.2, z * RZ * .4, 4.2, 1.2, 2.3); }
+  o.A = { head: H, hr, headTop: [H[0] - 1, H[1] + hr * .9, 0], back: [-RX * .2, by + RY * .9, 0], side: RZ + 2, hand: [RX * .5, by - RY * .2, RZ + 8], top: H[1] + hr, front: H[0] + hr + bl, rx: RX, rz: RZ, backX: -RX, backY: by, radius: Math.max(RX * 1.25, 14), mouth: [H[0] + hr * .8 + bl, H[1] - hr * .35, 0], needsBase: true, torsoY: by, torsoR: RZ, neck: [H[0] - hr, H[1] - hr, 0] };
+}
+
+/* ---------- fish and sea creatures ---------- */
+function fish(o, bp, M) {
+  const { cnt, str, pr } = M; const RX = 21 * pr('len'), RY = 9.5 * pr('bulk') * pr('hgt'), RZ = 6.2 * pr('bulk'), by = 13 + RY;
+  o.e(0, by, 0, RX, RY, RZ); o.e(RX * .5, by - .5, 0, RX * .6, RY * .88, RZ * .9); o.e(-RX * .55, by, 0, RX * .55, RY * .7, RZ * .7);
+  const sn = pr('snout'); if (sn > 1) o.e(RX * 1.05, by - 1, 0, RX * .28 * sn, RY * .38, RZ * .45);
+  for (const z of [1, -1]) { o.e(RX * .68, by + RY * .25, z * RZ * .78, 1.8, 2, 1.4); o.w([RX * .2, by - RY * .5, z * RZ * .6], [-RX * .1, by - RY * 1.2, z * (RZ + 9)], [-RX * .1, by - RY * .35, z * RZ * .7], 1.5); }
+  const tf = str('tail', 'fin'); const tx = -RX * 1.0;
+  if (tf === 'fluke') { for (const z of [1, -1]) o.w([tx + 3, by, 0], [tx - 14, by + 3, z * 17], [tx - 6, by - 1, z * 2], 1.7); o.k([tx + RX * .4, by, 0], [tx - 6, by + 2, 0], RY * .45, 2.5); }
+  else { o.w([tx + 4, by, 0], [tx - 16, by + 16, 0], [tx - 10, by, 0], 1.7); o.w([tx + 4, by, 0], [tx - 16, by - 16, 0], [tx - 10, by, 0], 1.7); o.k([tx + 8, by, 0], [tx - 6, by, 0], 2.5, 2); }
+  const dr = pr('dorsal') || 1; o.w([RX * .35, by + RY * .8, 0], [-RX * .25, by + RY * .9, 0], [-RX * .05, by + RY + 13 * dr, 0], 1.7);
+  o.k([0, 2, 0], [0, by - RY * .5, 0], 3.2, 2.4); /* support rod to the base so it can stand */
+  o.A = { head: [RX * .8, by, 0], hr: RY, headTop: [RX * .5, by + RY, 0], back: [0, by + RY, 0], side: RZ + 1, hand: [RX * .4, by - RY, RZ + 6], top: by + RY + 13 * dr, front: RX * 1.1, rx: RX, rz: RZ, backX: tx, backY: by, radius: Math.max(RX * 1.2, 16), needsBase: true, mouth: [RX * 1.1, by - 2, 0], neck: [RX * .5, by, 0] };
+}
+
+/* ---------- snakes ---------- */
+function serpent(o, bp, M) {
+  const { cnt, str, pr } = M; const coil = bp.flags.coil || /coil|curl/.test(bp.raw || ''); const n = 15, r0 = 4.4 * pr('bulk'), pts = [];
+  for (let i = 0; i < n; i++) { const t = i / (n - 1); const rad = r0 * (1 - t * .82) + .8; if (coil) { const a = t * TAU * 2.1, R = 13 - t * 7; pts.push([Math.cos(a) * R, rad + t * 2.5 * r0 * (1 - t * .0) + (t < .1 ? 0 : 0), Math.sin(a) * R, rad]); } else pts.push([(t - .5) * 54 * pr('len'), rad, Math.sin(t * Math.PI * 2.2) * 10, rad]); }
+  /* head end is the thick end: lift it */
+  const hd = pts[0]; const hr = r0 * 1.25; const lift = coil ? 12 : 4;
+  const tip = [hd[0] + (coil ? 0 : 3), hd[1] + lift, hd[2], r0 * .95]; pts.unshift(tip);
+  o.chain(pts.map((p) => p.slice())); const H = [tip[0] + (coil ? 3 : 4), tip[1] + 1.4, tip[2]];
+  o.e(H[0], H[1], H[2], hr * 1.6, hr * .85, hr * 1.05);
+  for (const z of [1, -1]) o.e(H[0] + hr * .7, H[1] + hr * .45, H[2] + z * hr * .75, 1.2, 1.3, 1);
+  o.k([H[0] + hr * 1.5, H[1] - .2, H[2]], [H[0] + hr * 1.5 + 5, H[1] - .4, H[2]], .5, .3);
+  if (cnt('horns', 0)) for (const z of [1, -1]) o.n(H[0] - 1, H[1] + hr * .8 + 1.2, H[2] + z * hr * .5, 1.1, 4);
+  if (cnt('wings', 0)) wings(o, [H[0] - 8, H[1] - 6, 0], cnt('wings', 2), pr('wing') * .7);
+  if (bp.raw && /cobra|hood/.test(bp.raw)) o.e(H[0] - hr, H[1] - hr * 1.5, 0, 2.4, hr * 3.6, hr * 2.6);
+  o.A = { head: H, hr, headTop: [H[0], H[1] + hr, H[2]], back: [0, 6, 0], side: 8, hand: [0, 4, 14], top: H[1] + hr, front: H[0] + hr * 2, rx: 24, rz: 10, backX: -20, backY: 4, radius: coil ? 22 : 34, needsBase: false };
+}
+function snail(o, bp, M) {
+  const { pr } = M; const L = 20 * pr('len'); o.chain([[L * .9, 12, 0, 4], [L * .55, 5, 0, 5.6], [0, 3.6, 0, 6.5], [-L * .6, 3.2, 0, 6.2], [-L, 2.2, 0, 3.2]]); o.e(L * .55, 3.2, 0, L * 1.4, 3.6, 7); o.e(L * .9, 15, 0, 4, 4.2, 3.5);
+  for (const z of [1, -1]) { o.k([L * .95, 17, z * 1.6], [L * .95 + 2, 26, z * 3.6], .9, .8); o.e(L * .95 + 2, 27.2, z * 3.6, 1.7, 1.7, 1.7); }
+  o.e(-L * .15, 17, 0, 14, 14, 8.5); o.e(-L * .1, 17, 0, 9, 9, 10.5); o.e(-L * .05, 17, 0, 4.5, 4.5, 11.5);
+  o.A = { head: [L * .9, 15, 0], hr: 4, headTop: [L * .9, 20, 0], back: [-L * .1, 31, 0], side: 9, hand: [L, 5, 9], top: 32, front: L * 1.1, rx: L, rz: 8, backX: -L, backY: 10, radius: L * 1.2, needsBase: true };
+}
+
+/* ---------- insects, spiders, crabs ---------- */
+function insect(o, bp, M) {
+  const { cnt, str, pr } = M; const nL = clamp(cnt('legs', 6), 2, 12), bulk = pr('bulk'), dome = cnt('dome', 0), claws = cnt('claws', 0), ab = pr('abdomen') || 1;
+  const r = 6.5 * bulk, by = 11 + r * .7; const spider = nL >= 8 && !claws;
+  o.e(0, by, 0, r * (dome ? 1.4 : 1.1), r * (dome ? 1 : .85), r * (dome ? 1.25 : .95));
+  const hx = r * 1.4 + 3; o.e(hx, by + 1, 0, r * .75, r * .7, r * .75);
+  o.e(-r * (dome ? .2 : 2.2), by + (dome ? 2 : 1), 0, dome ? r * 1.3 : r * 1.55 * ab, dome ? r * 1.1 : r * 1.1 * ab, dome ? r * 1.35 : r * 1.2 * ab);
+  for (const z of [1, -1]) o.e(hx + r * .45, by + 2.2, z * r * .45, 1.6, 1.7, 1.4);
+  if (dome) for (let i = 0; i < 6; i++) { const a = i * 1.05; o.e(-r * .2 + Math.cos(a) * r * .8, by + r * .9 + 1.2, Math.sin(a) * r * .9, 1.5, 1.2, 1.5); }
+  const pairs = Math.ceil(nL / 2);
+  for (let i = 0; i < pairs; i++) for (const z of [1, -1]) { const x = (spider ? 4 - (i * 8) / Math.max(1, pairs - 1) : 3 - (i * 6) / Math.max(1, pairs - 1)) * 1; const out = spider ? 1.2 : 1; const fan = spider ? (i - (pairs - 1) / 2) * 3 : (i - (pairs - 1) / 2) * 2.4;
+    const S = [x, by - 1, z * r * .6], K = [x + fan, by + (spider ? 8 : 4), z * (r + 8 * out)], F = [x + fan * 1.8, 1, z * (r + 15 * out)]; o.k(S, K, 1.9, 1.5); o.k(K, F, 1.5, 1.1); o.e(F[0], 1, F[2], 1.4, 1, 1.4); }
+  if (claws) for (const z of [1, -1]) { const S = [hx, by, z * r * .7], E = [hx + 9, by + 1, z * (r + 11)], F = [hx + 18, by + 2, z * (r + 8)]; o.k(S, E, 2, 1.8); o.k(E, F, 2.4, 2); o.k(E, [F[0] - 1, F[1], F[2] + z * 6], 2, 1); }
+  const wN = cnt('wings', 0); if (wN) { const big = pr('wing'); for (let i = 0; i < Math.max(1, wN / 2); i++) for (const z of [1, -1]) { const sx = 1 - i * 4; o.w([sx, by + r * .6, z * 1], [sx - 2 - i, by + r * .6 + 14 * big, z * (11 * big)], [sx - 15 * big, by + r * .6 + 7 * big, z * (8 * big)], 1.2); o.w([sx, by + r * .6, z * 1], [sx - 15 * big, by + r * .6 + 7 * big, z * (8 * big)], [sx - 12 * big, by + r * .5, z * 2], 1.2); } }
+  if (cnt('antenna', 0)) for (const z of [1, -1]) { o.k([hx + r * .5, by + 3, z * 1.5], [hx + r * .5 + 7, by + 11, z * 5.5], .8, .6); o.e(hx + r * .5 + 7.4, by + 11.5, z * 5.7, 1.2, 1.2, 1.2); }
+  if (str('tail', 'none') === 'curl') o.chain([[-r * 3, by + 1, 0, 2.6], [-r * 3.8, by + 6, 0, 2.3], [-r * 3.2, by + 12, 0, 2], [-r * 1.8, by + 15, 0, 1.6]]);
+  o.A = { head: [hx, by, 0], hr: r * .8, headTop: [hx, by + r * .7, 0], back: [0, by + r, 0], side: r + 2, hand: [hx + 8, by, r + 8], top: by + r * 1.2, front: hx + r, rx: r * 2, rz: r, backX: -r * 3, backY: by, radius: Math.max(r * 4, 18), needsBase: true, mouth: [hx + r, by - 1, 0] };
+}
+
+/* ---------- ghost and snowman ---------- */
+function ghost(o, bp, M) { const r = 12 * M.pr('bulk'); o.e(0, 28 * M.pr('hgt'), 0, r, r * 1.15, r * .95); o.lathe(0, 0, [[1, r * 1.12], [8, r * 1.0], [18, r * .98], [26, r * 1.0]]); for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; o.e(Math.cos(a) * r * .95, 3, Math.sin(a) * r * .95, 3.4, 3.4, 3.4); } for (const z of [1, -1]) { o.cut('s', r * .88, 31, z * 4.6, 2.2, 3, 2.2); o.k([2, 20, z * (r * .95)], [6, 13, z * (r + 8)], 2.6, 2); } o.cut('s', r * .98, 24, 0, 2, 2.6, 2.4); o.A = { head: [0, 30, 0], hr: r, headTop: [0, 28 * M.pr('hgt') + r * 1.1, 0], back: [-r, 22, 0], side: r + 2, hand: [6, 13, r + 8], top: 28 * M.pr('hgt') + r * 1.15, front: r, rx: r, rz: r, radius: r * 1.2, needsBase: false, backX: -r, backY: 20 }; }
+function snowman(o, bp, M) { const k = M.pr('bulk'); o.e(0, 11 * k, 0, 11 * k, 11 * k, 11 * k); o.e(0, 28 * k, 0, 8.4 * k, 8.4 * k, 8.4 * k); o.e(0, 42 * k, 0, 6.2 * k, 6.2 * k, 6.2 * k); const hy = 42 * k, hr = 6.2 * k; o.k([hr * .8, hy - .5, 0], [hr * .8 + 8, hy - 1, 0], 1.3, .25); for (const z of [1, -1]) { o.e(hr * .7, hy + hr * .35, z * hr * .42, 1, 1, 1); o.k([0, 30 * k, z * 7.5 * k], [0, 36 * k, z * (16 * k)], .9, .5); } for (let i = 0; i < 3; i++) o.e(8.1 * k, 24 * k + i * 4.2 * k, 0, 1.1, 1.1, 1.1); o.A = { head: [0, hy, 0], hr, headTop: [0, hy + hr * .9, 0], back: [-7 * k, 28 * k, 0], side: 9 * k, hand: [0, 30 * k, 16 * k], top: hy + hr, front: 8 * k, rx: 9, rz: 9, radius: 13 * k, needsBase: false, neck: [0, 35 * k, 0], torsoY: 28 * k, torsoR: 8.4 * k, torsoZ: 8.4 * k, backX: -8 * k, backY: 28 * k }; }
+
+module.exports = { makeCtx, wings, crownTop, quad, upright, bird, fish, serpent, snail, insect, ghost, snowman, clamp, TAU };

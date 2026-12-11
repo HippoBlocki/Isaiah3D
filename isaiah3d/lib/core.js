@@ -61,6 +61,7 @@ const q = {
 for (const col of ["visibility TEXT DEFAULT 'secret'", "scope TEXT DEFAULT 'all'", "product_ids TEXT DEFAULT '[]'", "label TEXT DEFAULT ''"]) { try { db.exec('ALTER TABLE discounts ADD COLUMN ' + col); } catch { /* column already exists */ } }
 for (const col of ["photo_labels TEXT DEFAULT '{}'", "ai_gallery TEXT DEFAULT '[]'", 'auto_colors INTEGER DEFAULT 0', "model_source TEXT DEFAULT ''", "ai_images TEXT DEFAULT '[]'"]) { try { db.exec('ALTER TABLE products ADD COLUMN ' + col); } catch { /* column already exists */ } }
 for (const [t, cols] of [['admins', ["codename TEXT DEFAULT ''", "business TEXT DEFAULT ''", 'auto_publish INTEGER DEFAULT 1']], ['products', ['vendor_id INTEGER DEFAULT 0']], ['spools', ['vendor_id INTEGER DEFAULT 0']], ['orders', ['vendor_id INTEGER DEFAULT 0', "group_no TEXT DEFAULT ''"]]]) for (const col of cols) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${col}`); } catch { /* column already exists */ } }
+try { require('./modelcreator').init(db, q); } catch (e) { console.error('Model creator tables:', e.message); }
 db.exec('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, partner_id INTEGER, sender TEXT, body TEXT, at TEXT, read INTEGER DEFAULT 0); CREATE INDEX IF NOT EXISTS idx_msg_partner ON messages(partner_id)');
 let txDepth = 0;
 const tx = (fn) => { if (txDepth > 0) return fn(); if (platform.CF) { txDepth++; try { return platform.transact(db, fn); } finally { txDepth--; } } db.exec('BEGIN IMMEDIATE'); txDepth++; try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; } finally { txDepth--; } };
@@ -113,7 +114,7 @@ function localDate(d = new Date()) {
 const dow = (ds) => new Date(ds + 'T12:00:00Z').getUTCDay(); // 0 Sun .. 6 Sat
 const addDays = (ds, n) => new Date(new Date(ds + 'T12:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const isProcessingDay = (ds) => { const d = dow(ds); return d >= 1 && d <= 5; }; // Monday-Friday; timer pauses Saturday and Sunday
+const isProcessingDay = (ds) => { const d = dow(ds); return d >= 1 && d <= 5; }; // Tue-Fri only
 const isOrderingDay = (ds) => dow(ds) !== 0; // Mon-Sat
 
 function activeDaysSlow(startDate, throughDate, periods = pausePeriods()) {
@@ -126,9 +127,10 @@ function isPausedOn(ds, periods, today) {
   for (const p of periods) { const end = p.end_date || today; if (ds >= p.start_date && ds <= end) return true; }
   return false;
 }
-// Active business days elapsed: Monday-Friday days from order date through `through`, excluding Saturday and Sunday.
+// Active business days elapsed: Tue-Fri days from order date through `through`, excluding paused days.
 const dayNum = (ds) => Math.floor(Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) / 86400000);
-const procBefore = (n) => { const w = Math.floor(n / 7), r = n - w * 7; return 5 * w + [0, 1, 2, 2, 2, 3, 4][r]; }; // Mon-Fri processing days in [0, n)
+const PAT = [0, 1, 2, 2, 2, 2, 3, 4]; // Tue-Fri days in a week starting Thursday (1970-01-01): cumulative
+const procBefore = (n) => { const w = Math.floor(n / 7), r = n - w * 7; return 4 * w + [0, 1, 2, 2, 2, 2, 3][r]; }; // processing days in [0, n)
 const procBetween = (a, b) => (b < a ? 0 : procBefore(b + 1) - procBefore(a));
 function activeDays(startDate, throughDate, periods = pausePeriods()) {
   if (!startDate) return 0; const today = localDate(); let a = dayNum(startDate), b = Math.min(dayNum(throughDate), a + 799); if (b < a) return 0;
@@ -214,13 +216,15 @@ const fuzzy = require('./fuzzy');
 const shapeFromText = (t) => { t = (t || '').toLowerCase(); for (const [n, re] of SHAPE_KEYWORDS) if (re.test(t)) return n; return fuzzy.shapeFor(t) || 'figurine'; };
 
 function partBox(p) {
+  if (p[0] === 'k') { const r = Math.max(p[7], p[8]); return { min: [Math.min(p[1], p[4]) - r, Math.min(p[2], p[5]) - r, Math.min(p[3], p[6]) - r], max: [Math.max(p[1], p[4]) + r, Math.max(p[2], p[5]) + r, Math.max(p[3], p[6]) + r] }; }
+  if (p[0] === 'w') { const r = p[10] / 2, X = [p[1], p[4], p[7]], Y = [p[2], p[5], p[8]], Z = [p[3], p[6], p[9]]; return { min: [Math.min(...X) - r, Math.min(...Y) - r, Math.min(...Z) - r], max: [Math.max(...X) + r, Math.max(...Y) + r, Math.max(...Z) + r] }; }
   const [t, x, y, z, a, b, c] = p;
   if (t === 's') return { min: [x - a, y - b, z - c], max: [x + a, y + b, z + c] };
   if (t === 'b') return { min: [x - a / 2, y - b / 2, z - c / 2], max: [x + a / 2, y + b / 2, z + c / 2] };
   return { min: [x - a, y - b / 2, z - a], max: [x + a, y + b / 2, z + a] }; // c, n
 }
-const partVol = (p) => { const [t, , , , a, b, c] = p; return t === 's' ? (4 / 3) * Math.PI * a * b * c : t === 'b' ? a * b * c : t === 'c' ? Math.PI * a * a * b : (Math.PI * a * a * b) / 3; };
-const partThin = (p) => { const [t, , , , a, b, c] = p; return t === 's' ? 2 * Math.min(a, b, c) : t === 'b' ? Math.min(a, b, c) : t === 'c' ? Math.min(2 * a, b) : Math.min(2 * a, b) * 0.9; };
+const partVol = (p) => { if (p[0] === 'k') { const L = Math.hypot(p[4] - p[1], p[5] - p[2], p[6] - p[3]); return Math.PI * (p[7] * p[7] + p[7] * p[8] + p[8] * p[8]) / 3 * L + (4 / 3) * Math.PI * p[7] ** 3 * .5; } if (p[0] === 'w') { const ux = p[4] - p[1], uy = p[5] - p[2], uz = p[6] - p[3], vx = p[7] - p[1], vy = p[8] - p[2], vz = p[9] - p[3]; return 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * p[10]; } const [t, , , , a, b, c] = p; return t === 's' ? (4 / 3) * Math.PI * a * b * c : t === 'b' ? a * b * c : t === 'c' ? Math.PI * a * a * b : (Math.PI * a * a * b) / 3; };
+const partThin = (p) => { if (p[0] === 'k') return (p[7] + p[8]); if (p[0] === 'w') return p[10]; const [t, , , , a, b, c] = p; return t === 's' ? 2 * Math.min(a, b, c) : t === 'b' ? Math.min(a, b, c) : t === 'c' ? Math.min(2 * a, b) : Math.min(2 * a, b) * 0.9; };
 const overlap = (A, B, tol = 0.6) => [0, 1, 2].every((i) => A.min[i] <= B.max[i] + tol && B.min[i] <= A.max[i] + tol);
 
 const DENS = { PLA: 1.24, PETG: 1.27, ABS: 1.04, TPU: 1.21, ASA: 1.07 };
@@ -242,10 +246,29 @@ function calcPrice({ grams = 0, meters, qty = 1 }) {
 }
 
 // estimate(spec) -> geometry scaled to mm, filament, time, price, printability checks
+/* FROM-SCRATCH MODELS: shape 'scratch' builds its parts from the words of the description (lib/modelcreator.js). Ready-made shapes still work when a visitor picks one. */
+const mc = () => require('./modelcreator');
+function partsFor(spec) { if (typeof spec.shape === 'string' && spec.shape.startsWith('scratch:')) spec = { ...spec, shape: 'scratch', prompt: spec.prompt || spec.shape.slice(8) }; if (spec.shape === 'scratch') { const g = mc().build(spec.prompt, spec.draft); return { parts: g.parts.map((p) => p.slice()), cuts: g.cuts.map((p) => p.slice()), g }; } const sh = SHAPES[spec.shape] ? spec.shape : 'figurine'; return { parts: SHAPES[sh].map((p) => p.slice()), cuts: [], g: null }; }
+/* Stretches parts per axis so a model can be made to exact typed dimensions (x = length, y = height, z = width). */
+function stretchPart(p, [sx, sy, sz]) {
+  const q = p.slice(), t = p[0], av = Math.min(sx, sz);
+  if (t === 's' || t === 'b') { q[1] *= sx; q[2] *= sy; q[3] *= sz; q[4] *= sx; q[5] *= sy; q[6] *= sz; }
+  else if (t === 'c' || t === 'n') { q[1] *= sx; q[2] *= sy; q[3] *= sz; q[4] *= av; q[5] *= sy; }
+  else if (t === 'k') { for (const i of [1, 4]) { q[i] *= sx; q[i + 1] *= sy; q[i + 2] *= sz; } q[7] *= av; q[8] *= av; }
+  else if (t === 'w') { for (const i of [1, 4, 7]) { q[i] *= sx; q[i + 1] *= sy; q[i + 2] *= sz; } q[10] = (q[10] || 1.6) * av; }
+  return q;
+}
 function estimate(spec) {
-  const shape = SHAPES[spec.shape] ? spec.shape : 'figurine';
-  let parts = SHAPES[shape].map((p) => p.slice());
-  if (spec.stretch) { /* reserved */ }
+  if (typeof spec.shape === 'string' && spec.shape.startsWith('scratch:')) spec = { ...spec, shape: 'scratch', prompt: spec.prompt || spec.shape.slice(8) };
+  const shape = spec.shape === 'scratch' ? 'scratch' : SHAPES[spec.shape] ? spec.shape : 'figurine';
+  const { parts: parts0, cuts: cuts00, g: gen } = partsFor({ ...spec, shape });
+  let parts = parts0, cuts0 = cuts00;
+  { /* exact typed size (each side 10-200 mm), or grow any side that would come out under 10 mm */
+    const bx = parts.map(partBox), rw = [0, 1, 2].map((i) => Math.max(...bx.map((b) => b.max[i])) - Math.min(...bx.map((b) => b.min[i])));
+    let want = Array.isArray(spec.dims_mm) && spec.dims_mm.length === 3 && spec.dims_mm.every((v) => Number(v) > 0) ? spec.dims_mm.map((v) => Math.min(200, Math.max(10, Number(v)))) : null; /* [length, width, height] */
+    if (!want) { const sz = Math.min(400, Math.max(10, Number(spec.size_mm) || 80)), k = sz / Math.max(...rw), d = rw.map((r) => r * k); if (Math.min(...d) < 10 && Number(spec.size_mm) <= 200) want = [d[0], d[2], d[1]].map((v) => Math.min(200, Math.max(10, v))); }
+    if (want && rw.every((r) => r > 1e-6)) { const f = [want[0] / rw[0], want[2] / rw[1], want[1] / rw[2]], P0 = parts, C0 = cuts0; for (let it = 0; it < 6; it++) { parts = P0.map((p) => stretchPart(p, f)); const b2 = parts.map(partBox), r2 = [0, 1, 2].map((i) => Math.max(...b2.map((b) => b.max[i])) - Math.min(...b2.map((b) => b.min[i]))), e2 = [want[0] / r2[0], want[2] / r2[1], want[1] / r2[2]]; if (e2.every((v) => Math.abs(v - 1) < 0.004)) break; f[0] *= e2[0]; f[1] *= e2[1]; f[2] *= e2[2]; } cuts0 = C0.map((p) => stretchPart(p, f)); spec = { ...spec, size_mm: Math.max(...want) }; }
+  }
   const boxes = parts.map(partBox);
   const bb = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
   const raw = [0, 1, 2].map((i) => bb.max[i] - bb.min[i]);
@@ -254,7 +277,7 @@ function estimate(spec) {
   const quality = QUALITY[spec.quality] ? spec.quality : 'standard';
   const material = DENS[spec.material] ? spec.material : 'PLA';
   const fillBase = { low: 0.22, medium: 0.32, high: 0.42, ultra: 0.48 }[detail] * QUALITY[quality].fill;
-  const volUnits = parts.reduce((a, p) => a + partVol(p), 0) * 0.82;
+  const volUnits = Math.max(parts.reduce((a, p) => a + partVol(p), 0) * 0.82 - cuts0.reduce((a, p) => a + partVol(p), 0) * 0.6, parts.reduce((a, p) => a + partVol(p), 0) * 0.15);
   const calc = (size) => { const s = size / maxD; const mm3 = volUnits * s ** 3; const grams = (mm3 / 1000) * DENS[material] * fillBase; return { s, grams }; };
   let size = Math.min(400, Math.max(10, Number(spec.size_mm) || 80));
   let { s, grams } = calc(size);
@@ -314,9 +337,11 @@ function estimate(spec) {
   const verdict = worst === 2 ? 'blocked' : worst === 1 ? 'caution' : 'pass';
   // normalise parts: center x/z, base y=0, scale to mm
   const cx = (bb.min[0] + bb.max[0]) / 2, cz = (bb.min[2] + bb.max[2]) / 2;
-  const out = parts.map((p) => { const [t, x, y, z, a, b2, c] = p; return [t, +((x - cx) * s).toFixed(2), +((y - bb.min[1]) * s).toFixed(2), +((z - cz) * s).toFixed(2), +(a * s).toFixed(2), +(b2 * s).toFixed(2), c === undefined ? 0 : +(c * s).toFixed(2)]; });
+  const f2 = (v) => +v.toFixed(2); const mv = (p) => { const q = p.slice(); const X = (v) => f2((v - cx) * s), Y = (v) => f2((v - bb.min[1]) * s), Z = (v) => f2((v - cz) * s); if (q[0] === 'k') { q[1] = X(q[1]); q[2] = Y(q[2]); q[3] = Z(q[3]); q[4] = X(q[4]); q[5] = Y(q[5]); q[6] = Z(q[6]); q[7] = f2(q[7] * s); q[8] = f2(q[8] * s); } else if (q[0] === 'w') { for (const i of [1, 4, 7]) q[i] = X(q[i]); for (const i of [2, 5, 8]) q[i] = Y(q[i]); for (const i of [3, 6, 9]) q[i] = Z(q[i]); q[10] = f2(q[10] * s); } return q; };
+  const cutsOut = cuts0.map((p) => { if (p[0] === 'k' || p[0] === 'w') return mv(p); const [t, x, y, z, a, b2, c] = p; return [t, f2((x - cx) * s), f2((y - bb.min[1]) * s), f2((z - cz) * s), f2(a * s), f2(b2 * s), c === undefined ? 0 : f2(c * s)]; });
+  const out = parts.map((p) => { if (p[0] === 'k' || p[0] === 'w') return mv(p); const [t, x, y, z, a, b2, c] = p; return [t, +((x - cx) * s).toFixed(2), +((y - bb.min[1]) * s).toFixed(2), +((z - cz) * s).toFixed(2), +(a * s).toFixed(2), +(b2 * s).toFixed(2), c === undefined ? 0 : +(c * s).toFixed(2)]; });
   const priceCents = calcPrice({ grams, meters: lengthM });
-  return { shape, size_mm: +size.toFixed(1), dims, grams: +grams.toFixed(1), length_m: +lengthM.toFixed(1), minutes, quality, detail, material, price_cents: priceCents, checks, verdict, fitted, filament, parts: out, waste_g: wasteG, supports, difficulty };
+  return { shape, cuts: cutsOut, how: gen ? gen.how : null, gen_notes: gen ? gen.notes : null, scratch_key: gen ? gen.key : '', size_mm: +size.toFixed(1), dims, grams: +grams.toFixed(1), length_m: +lengthM.toFixed(1), minutes, quality, detail, material, price_cents: priceCents, checks, verdict, fitted, filament, parts: out, waste_g: wasteG, supports, difficulty };
 }
 function fmtMinutes(m) { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h ${r} min` : `${r} min`; }
 
@@ -392,6 +417,6 @@ function runBackup() {
 
 module.exports = { roundUpPrice, makerName, files, platform,
   db, q, tx, J, DATA_DIR, DB_PATH, ROOT, getSetting, setSetting, getNum, DEFAULTS, PUBLIC_SETTINGS, nowIso, localDate, dow, addDays, DAY_NAMES, isProcessingDay, isOrderingDay,
-  pausePeriods, activeDays, orderTimer, timerColor, storeState, OPEN_STATUSES, COLOR_HEX, colorHex, colorStatus, availableColorsFor, SHAPES, shapeFromText, estimate, calcPrice, fmtMinutes,
+  pausePeriods, activeDays, orderTimer, timerColor, storeState, OPEN_STATUSES, COLOR_HEX, colorHex, colorStatus, availableColorsFor, SHAPES, shapeFromText, partsFor, estimate, calcPrice, fmtMinutes,
   QUALITY, DENS, bust, FTS_ON: () => FTS, estimateCached, publicSale, discountActive, discountApplies, discountOff, slugify, uniqueSlug, productView, logActivity, runBackup, runBackupAsync, memo, activeDaysSlow, crypto,
 };

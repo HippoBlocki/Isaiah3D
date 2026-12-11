@@ -1,5 +1,5 @@
-import { $, $$, esc, money, mins, fmtDate, api, store as ls, toast, silhouette, shrinkImage } from '/util.js';
-import * as fx from '/sitefx.js';
+import { $, $$, esc, money, mins, fmtDate, api, store as ls, toast, silhouette, shrinkImage } from './util.js';
+import * as fx from './sitefx.js';
 
 const app = $('#app');
 let S = null; // store info: settings, state, announcements, categories
@@ -61,7 +61,7 @@ async function joinPage(page) {
 async function route() {
   if (viewer) { viewer.destroy(); viewer = null; }
   const { path, q } = parseHash(); const seg = path.split('/').filter(Boolean);
-  if (seg[0] === 'admin') { const m = await import('/admin.js'); $('#page').className = 'wrap fade'; return m.mountAdmin($('#page'), seg.slice(1), { S, esc }); }
+  if (seg[0] === 'admin') { const m = await import('./admin.js'); $('#page').className = 'wrap fade'; return m.mountAdmin($('#page'), seg.slice(1), { S, esc }); }
   document.title = `${S.settings.store_name} | 3D-printed models, custom designs and an AI Design Studio`;
   const page = $('#page'); page.className = 'wrap fade'; page.innerHTML = '<div class="skeleton" style="min-height:300px" aria-label="Loading"></div>';
   $$('nav.main a').forEach((a) => a.removeAttribute('aria-current'));
@@ -268,7 +268,7 @@ async function product(page, [slug]) {
   const showMedia = async (k) => {
     sel.tab = k; if (mv) { mv.destroy(); mv = null; viewer = null; }
     $$('#thumbs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k)); $$('.mtabs button').forEach((b) => b.classList.toggle('on', (b.dataset.mt === '3d') === (k === '3d')));
-    if (k === '3d') { mv = await (await import('/viewer.js')).mountViewer(mediaEl, p.preview, { color: p.colors.find((c) => c.name === sel.color)?.hex || av[0]?.hex || '#2f6bff', meshUrl: `/api/products/${p.slug}/preview.bin` }); viewer = mv; $('#mcap').textContent = 'Drag to rotate · scroll to zoom. This is a computer preview — see real photos below the main image.'; }
+    if (k === '3d') { mv = await (await import('./viewer.js')).mountViewer(mediaEl, p.preview, { color: p.colors.find((c) => c.name === sel.color)?.hex || av[0]?.hex || '#2f6bff', meshUrl: `/api/products/${p.slug}/preview.bin` }); viewer = mv; $('#mcap').textContent = 'Drag to rotate · scroll to zoom. This is a computer preview — see real photos below the main image.'; }
     else { const m = media[+k.slice(3)]; mediaEl.innerHTML = m.t === 'img' ? `<img src="${esc(m.u)}" alt="${esc(m.cap || p.name)}" style="width:100%;height:100%;object-fit:cover">` : `<video controls src="${esc(m.u)}" style="width:100%;height:100%"></video>`; $('#mcap').textContent = m.cap || ''; }
   };
   $('#thumbs').innerHTML = media.map((m, i) => `<button type="button" data-k="img${i}" aria-label="Show ${m.cap || (m.t === 'vid' ? 'video' : 'photo')} ${i + 1}">${m.t === 'img' ? `<img loading="lazy" src="${esc(m.u)}" alt="">` : '▶'}</button>`).join('') + `<button type="button" data-k="3d" aria-label="Show 3D preview">3D</button>`;
@@ -291,16 +291,18 @@ async function product(page, [slug]) {
 }
 
 /* ---------------- Design Studio ---------------- */
+const SIZES = { tiny: 25, small: 60, medium: 110, large: 200 }; /* longest side in mm: a model is never under 10 or over 200 mm on any side */
 async function studio(page, _s, q) {
   const COLORS = ['black', 'white', 'blue', 'red', 'green', 'purple', 'orange', 'yellow', 'pink', 'grey', 'silver', 'gold', 'teal'];
-  let st = { prompt: q.prompt || '', shape: '', size_mm: 80, detail: 'medium', material: 'PLA', color: '', max_filament_g: 0, articulated: false, quality: 'standard', ref: '' };
+  let st = { prompt: q.prompt || '', shape: '', size_mm: 80, dims_mm: null, detail: 'medium', material: 'PLA', color: '', max_filament_g: 0, articulated: false, quality: 'standard', ref: '' };
   let res = null, stage = 0, busy = false, timer = 0, vw = null;
   function parse(text) {
     const t = text.toLowerCase(), o = {};
     const g = t.match(/(?:under|less than|below|max(?:imum)?|at most|up to|<)\s*(\d+)\s*(?:g\b|grams?)/); if (g) o.max_filament_g = +g[1];
     const c = COLORS.find((x) => new RegExp('\\b' + x + '\\b').test(t)); if (c) o.color = c[0].toUpperCase() + c.slice(1);
-    const dm = t.match(/(\d+(?:\.\d+)?)\s*(cm|mm|inch|in)\b/); if (dm) o.size_mm = Math.round(+dm[1] * ({ cm: 10, mm: 1, inch: 25.4, in: 25.4 }[dm[2]]));
-    else if (/\b(tiny|mini)\b/.test(t)) o.size_mm = 45; else if (/\bsmall\b/.test(t)) o.size_mm = 65; else if (/\b(large|big)\b/.test(t)) o.size_mm = 150; else if (/\bmedium\b/.test(t)) o.size_mm = 95;
+    const d3 = t.match(/(\d+(?:\.\d+)?)\s*(?:x|×|by)\s*(\d+(?:\.\d+)?)\s*(?:x|×|by)\s*(\d+(?:\.\d+)?)\s*(cm|mm|inch|in)?\b/); if (d3) { const k = { cm: 10, mm: 1, inch: 25.4, in: 25.4 }[d3[4] || 'mm']; o.dims_mm = [d3[1], d3[2], d3[3]].map((v) => Math.round(v * k)); }
+    const dm = d3 ? null : t.match(/(\d+(?:\.\d+)?)\s*(cm|mm|inch|in)\b/); if (dm) o.size_mm = Math.round(+dm[1] * ({ cm: 10, mm: 1, inch: 25.4, in: 25.4 }[dm[2]]));
+    else if (d3) { /* typed sizes win */ } else if (/\b(tiny|mini)\b/.test(t)) o.size_mm = SIZES.tiny; else if (/\bsmall\b/.test(t)) o.size_mm = SIZES.small; else if (/\b(large|big)\b/.test(t)) o.size_mm = SIZES.large; else if (/\bmedium\b/.test(t)) o.size_mm = SIZES.medium;
     if (/articulat|flexi|moving|jointed/.test(t)) o.articulated = true; if (/detail/.test(t)) o.detail = 'high'; if (/simple|basic/.test(t)) o.detail = 'low'; return o;
   }
   const body = () => ({ ...st, prompt: (st.prompt + (st.ref ? ' ref:' + st.ref : '')).slice(0, 300) });
@@ -321,7 +323,9 @@ async function studio(page, _s, q) {
       <label for="sref">Reference picture (optional)</label><input id="sref" type="file" accept="image/png,image/jpeg,image/webp"><p class="hint">A reference helps the owner when reviewing. Don't upload photos of people.</p>
       <button class="btn primary" id="sgo" type="submit">✨ Create preview</button>
       <h2 style="margin-top:22px">3. Customize</h2><div class="form2"><div><label for="ss">Shape</label><select id="ss"></select></div><div><label for="sm">Material</label><select id="sm"></select></div>
-      <div class="full"><label for="sz">Size: <b id="szv"></b></label><input id="sz" type="range" min="20" max="250" step="1"></div>
+      <div class="full"><label for="sz">Size: <b id="szv"></b></label><input id="sz" type="range" min="10" max="200" step="1">
+      <div class="row" id="szp" style="gap:6px;margin:8px 0 4px">${Object.keys(SIZES).map((k) => `<button type="button" class="btn sm" data-sz="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
+      <div class="form2" style="grid-template-columns:repeat(3,1fr)"><div><label for="dl">Length (mm)</label><input id="dl" type="number" min="10" max="200" step="1"></div><div><label for="dw">Width (mm)</label><input id="dw" type="number" min="10" max="200" step="1"></div><div><label for="dh">Height (mm)</label><input id="dh" type="number" min="10" max="200" step="1"></div></div><p class="hint">Type exact sizes, or pick Tiny (smallest, 10 × 10 × 10 mm possible) to Large (largest, 200 × 200 × 200 mm).</p></div>
       <div><label for="sd">Detail level</label><select id="sd"><option value="low">Low (faster, cheaper)</option><option value="medium">Medium</option><option value="high">High (finer)</option><option value="ultra">Ultra (super detailed, big file)</option><option value="master">Master (0.1 mm detail on small models, big file, about a minute)</option></select></div><div><label for="sq">Print quality</label><select id="sq"><option value="fast">Fast</option><option value="standard">Standard</option><option value="high">High Quality</option></select></div>
       <div><label for="sf">Max filament (grams, 0 = no limit)</label><input id="sf" type="number" min="0" max="2000"></div><div class="chk" style="align-self:end"><input type="checkbox" id="sa"><label for="sa" style="margin:0">Articulated (moving parts)</label></div></div>
       <label id="scl">Color</label><div class="swatches" id="scs" role="radiogroup" aria-labelledby="scl"></div><p class="hint">Only colors with enough filament in stock are shown.</p></form>`;
@@ -330,10 +334,13 @@ async function studio(page, _s, q) {
       $('#sref').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; try { st.ref = (await api('/upload/review', { body: { data: await shrinkImage(f, 1200) } })).url; toast('Reference attached'); } catch (er) { toast(er.message, 'bad'); st.ref = ''; } });
       const bind = (id, key, fn = (v) => v) => $(id).addEventListener('change', (e) => { st[key] = fn(e.target.type === 'checkbox' ? e.target.checked : e.target.value); later(); });
       bind('#ss', 'shape'); bind('#sm', 'material'); bind('#sd', 'detail'); bind('#sq', 'quality'); bind('#sf', 'max_filament_g', Number); bind('#sa', 'articulated');
-      $('#sz').addEventListener('input', (e) => { st.size_mm = +e.target.value; $('#szv').textContent = st.size_mm + ' mm'; clearTimeout(timer); timer = setTimeout(() => { stage = 2; gen(); }, 450); });
+      $('#szp').addEventListener('click', (e) => { const b = e.target.closest('[data-sz]'); if (!b) return; st.size_mm = SIZES[b.dataset.sz]; st.dims_mm = null; stage = 2; clearTimeout(timer); gen(); });
+      for (const id of ['dl', 'dw', 'dh']) $('#' + id).addEventListener('change', () => { const v = ['#dl', '#dw', '#dh'].map((k) => Math.min(200, Math.max(10, +$(k).value || 0))); if (v.some((x) => !x)) return; st.dims_mm = v; stage = 2; later(); });
+      $('#sz').addEventListener('input', (e) => { st.dims_mm = null; st.size_mm = +e.target.value; $('#szv').textContent = st.size_mm + ' mm'; clearTimeout(timer); timer = setTimeout(() => { stage = 2; gen(); }, 450); });
       $('#scs').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { st.color = b.dataset.c; later(); } });
     }
-    if (res) { $('#ss').innerHTML = `<option value="">Auto (from description)</option>` + res.shapes.map((s) => `<option ${st.shape === s ? 'selected' : ''}>${s}</option>`).join(''); $('#ss').value = st.shape; $('#sm').innerHTML = res.materials.map((m) => `<option ${st.material === m ? 'selected' : ''}>${m}</option>`).join(''); }
+    if (res) { $('#ss').innerHTML = `<option value="">Auto — built from scratch from your description</option>` + res.shapes.map((s) => `<option ${st.shape === s ? 'selected' : ''}>${s}</option>`).join(''); $('#ss').value = st.shape; $('#sm').innerHTML = res.materials.map((m) => `<option ${st.material === m ? 'selected' : ''}>${m}</option>`).join(''); }
+    if (res) { const dd = res.estimate.dims; $('#dl').value = Math.round(dd[0]); $('#dh').value = Math.round(dd[1]); $('#dw').value = Math.round(dd[2]); }
     $('#sz').value = st.size_mm; $('#szv').textContent = Math.round(st.size_mm) + ' mm'; $('#sd').value = st.detail; $('#sq').value = st.quality; $('#sf').value = st.max_filament_g || 0; $('#sa').checked = st.articulated;
     $('#scs').innerHTML = colors.length ? colors.map((c) => `<button type="button" class="sw" role="radio" aria-checked="${c.name === st.color}" data-c="${esc(c.name)}"><span class="dot" style="background:${esc(c.hex)}"></span>${esc(c.name)}</button>`).join('') : '<span class="muted small">Create a preview to see colors.</span>';
     $('#sgo').disabled = busy;
@@ -345,11 +352,12 @@ async function studio(page, _s, q) {
       <h2>4. Can I actually print this?</h2><div id="chk"></div><div id="ord"></div></div>`; vw = null;
     }
     const hex = (colors.find((c) => c.name === st.color) || {}).hex || '#2f6bff';
-    const mount = async () => { const ms = () => ({ shape: res.spec.shape, size_mm: res.spec.size_mm, material: res.spec.material }); if (vw) { vw.update(e.parts, hex); } else { const el = $('#sv'); if (!el) return; vw = await (await import('/viewer.js')).mountViewer(el, e.parts, { color: hex, meshSpec: ms }); viewer = vw; } };
+    const mount = async () => { const ms = () => ({ shape: res.spec.shape, prompt: res.spec.prompt, dims_mm: res.spec.dims_mm, size_mm: res.spec.size_mm, material: res.spec.material }); if (vw) { vw.update(e.parts, hex); } else { const el = $('#sv'); if (!el) return; vw = await (await import('./viewer.js')).mountViewer(el, e.parts, { color: hex, meshSpec: ms }); viewer = vw; } };
     mount();
     const ic = { ok: '✓', warn: '!', bad: '✕' };
     $('#chk').innerHTML = `${e.checks.map((c) => `<div class="check ${c.level}"><div class="ic">${ic[c.level]}</div><div><b>${esc(c.label)}: ${esc(c.value)}</b>${c.hint ? `<span>${esc(c.hint)}</span>` : ''}</div></div>`).join('')}
     <div class="check ok"><div class="ic">≈</div><div><b>Size: ${e.dims.join(' × ')} mm</b></div></div>`;
+    import('./modelcreator-ui.js').then((m) => m.studioExtras($('#chk'), { res, st })).catch(() => {});
     const can = e.verdict !== 'blocked' && S.state.canOrder && !busy;
     $('#ord').innerHTML = `<div class="row" style="margin:16px 0"><div class="grow"><div class="small muted">Price (no AI fee)</div><div class="price" style="font-size:2rem">${money(e.price_cents)}</div></div><span class="pill ${e.verdict === 'pass' ? 'ok' : e.verdict === 'caution' ? 'warn' : 'bad'}">${e.verdict === 'pass' ? 'Ready to print' : e.verdict === 'caution' ? 'Printable with care' : 'Needs changes'}</span></div>
     <button class="btn primary big" id="print" style="width:100%" ${can ? '' : 'disabled'}>PRINT THIS FOR ME</button>
@@ -421,7 +429,7 @@ async function status(page, _s, q) {
   const show = (o) => {
     const order = ['received', 'approved', 'printing', 'ready', 'completed']; const idx = order.indexOf(o.status); const col = o.status === 'completed' ? 'done' : o.business_days <= 2 ? 'green' : o.business_days <= 5 ? 'yellow' : 'red';
     $('#lres').innerHTML = `<div class="panel fade" style="margin-top:18px;max-width:720px"><h2>${esc(o.number)}</h2>${o.status === 'cancelled' ? '<p class="pill bad">Cancelled</p>' : `<div class="track">${order.map((s, i) => `<div class="${i <= idx ? 'done' : ''}">${STATUS_LABEL[s]}</div>`).join('')}</div>`}
-    ${orderSummary(o)}<p>Active processing days so far: <span class="pill ${col}">${o.business_days}</span> <span class="small muted">Only Tuesday–Friday count. ${esc(o.timer_note || '')}</span></p>
+    ${orderSummary(o)}<p>Active processing days so far: <span class="pill ${col}">${o.business_days}</span> <span class="small muted">Only Monday–Friday count. ${esc(o.timer_note || '')}</span></p>
     ${o.estimated_date && !['completed', 'cancelled'].includes(o.status) ? `<p>Estimated ready: <b>${fmtDate(o.estimated_date)}</b> <span class="small muted">(estimate — may change)</span></p>` : ''}${o.notes ? `<p class="small muted">Your note: ${esc(o.notes)}</p>` : ''}${o.needs_approval ? '<p class="callout">Waiting for the owner to review your custom design.</p>' : ''}
     ${o.cancel_request ? `<p class="callout">Cancellation request: <b>${esc(o.cancel_request)}</b></p>` : ''}${o.can_cancel ? `<details><summary class="btn sm">Request cancellation</summary><label for="cr">Reason (optional)</label><input id="cr" maxlength="300"><button class="btn danger sm" id="cx" style="margin-top:8px">Send cancellation request</button><p class="hint">Cancellations are only possible before printing starts. The owner approves or declines.</p></details>` : ''}</div>`;
     $('#cx')?.addEventListener('click', async () => { try { await api('/orders/cancel', { body: { number: cur.n, email: cur.e, reason: $('#cr').value } }); toast('Cancellation request sent'); $('#lk').requestSubmit(); } catch (er) { toast(er.message, 'bad'); } });
@@ -445,7 +453,7 @@ async function custom(page) {
 const INFO = {
   'how-it-works': ['How Isaiah 3D works', ['<b>1. Find or create.</b> Shop ready-made models, ask the AI assistant, or make your own in the Design Studio.', '<b>2. Pick your options.</b> Choose from colors we actually have in stock and a print quality (Fast, Standard or High Quality when offered).', '<b>3. Order as a guest.</b> No account. We only ask your name, email, how you know Isaiah 3D, and your order notes.', '<b>4. We print it.</b> Your order gets a number like ISA-2026-00427. Track it any time under Order Status.', '<b>5. Pick it up and pay.</b> We email you to agree on a safe, public pickup place. You pay in person.']],
   'what-can-i-print': ['What can I print?', ['<b>Buy an existing model.</b> Everything in the Shop is ready to order.', '<b>Find a model.</b> Ask the AI assistant to search. It will show models found online separately from our own products, and we will tell you if we can print them.', '<b>Create a custom model.</b> Use the Design Studio: describe it, adjust size/detail/color, and check that it can print.', '<b>Request a custom print.</b> Send us a link or a file using Product Requests.', 'Limits: models must fit our printer (about 220 × 220 × 250 mm), and very thin, disconnected or tiny parts may not print well. The “Can I actually print this?” check tells you in plain language.']],
-  ordering: ['Ordering information', ['You can order Monday through Saturday. Sunday is closed for new orders, but you can still browse, preview and use the AI.', 'No account is needed. Every order gets a unique order number and you can check it with that number plus your email.', 'Our processing clock counts only Tuesday–Friday. Orders placed on Saturday or Monday are recorded with their real date but start counting on Tuesday. Weekends and Mondays never count against your order.', 'If the store is on vacation or paused, the clock pauses and we will say so on the site and by email.']],
+  ordering: ['Ordering information', ['You can order Monday through Saturday. Sunday is closed for new orders, but you can still browse, preview and use the AI.', 'No account is needed. Every order gets a unique order number and you can check it with that number plus your email.', 'Our processing clock counts Monday–Friday. Orders placed on Saturday start counting on Monday. Saturdays and Sundays do not count against your order.', 'If the store is on vacation or paused, the clock pauses and we will say so on the site and by email.']],
   payment: ['Payment information', [() => S.settings.payment_info, 'There is no online credit-card or bank payment on this site. There is no extra fee for the AI or the Design Studio.', 'The price you see before you order is the price you pay at pickup (unless a discount code or a change was agreed by email).']],
   pickup: ['Pickup information', [() => S.settings.pickup_info, 'We will never ask you to share a home address. If you are under 18, please involve a parent or guardian in choosing the pickup place.']],
   'custom-prints': ['Custom print information', ['Custom and AI-generated designs are reviewed by the owner before printing. If a design cannot be printed, we will tell you why and suggest changes.', 'Custom prints cannot be cancelled once printing has started, because they are made only for you.', 'Please do not submit copyrighted characters or designs you do not have the right to print.']],
@@ -459,7 +467,7 @@ async function info(page, [topic]) {
   page.innerHTML = `<article class="panel" style="max-width:780px;margin:auto"><h1>${esc(t[0])}</h1>${t[1].map((p) => { if (typeof p === 'function') p = p(); return `<p>${p.startsWith('<b>') ? p : esc(p)}</p>`; }).join('')}<p class="small muted">More: ${Object.entries(INFO).map(([k, v]) => `<a href="#/info/${k}">${esc(v[0])}</a>`).join(' · ')}</p></article>`;
 }
 async function about(page) {
-  const C = [['printer', 'Real prints, made to order', 'When you order, your model is printed just for you in the color you picked — colors are tied to the actual filament on our shelf, so what you see is what we can truly print.'], ['palette', 'AI when you want it', 'The AI assistant helps you find and compare models, and the Design Studio can create an entirely custom model from your description. Using the AI never costs extra — the printed price is the whole price.'], ['calx', 'A business-day clock you can trust', 'Orders are accepted Monday–Saturday. Processing time only counts Tuesday through Friday, so weekends and Mondays never make your order look late. Sundays the store stays open for browsing — just no new orders.'], ['hand', 'Payment in person', 'No credit cards, no online payments. When your print is ready, we agree on a safe, public meeting spot, hand over your print, and complete payment in person.'], ['shield', 'Privacy first', 'No accounts required. We collect only what an order truly needs, school details are always private, and customer information is never visible to other customers.'], ['bot', 'Guest ordering & tracking', 'Every order gets a real order number like ISA-2026-00427. Track it anytime with that number plus your email — no login, ever.']];
+  const C = [['printer', 'Real prints, made to order', 'When you order, your model is printed just for you in the color you picked — colors are tied to the actual filament on our shelf, so what you see is what we can truly print.'], ['palette', 'AI when you want it', 'The AI assistant helps you find and compare models, and the Design Studio can create an entirely custom model from your description. Using the AI never costs extra — the printed price is the whole price.'], ['calx', 'A business-day clock you can trust', 'Orders are accepted Monday–Saturday. Processing time counts Monday through Friday, so Saturdays and Sundays never make your order look late. Sundays the store stays open for browsing — just no new orders.'], ['hand', 'Payment in person', 'No credit cards, no online payments. When your print is ready, we agree on a safe, public meeting spot, hand over your print, and complete payment in person.'], ['shield', 'Privacy first', 'No accounts required. We collect only what an order truly needs, school details are always private, and customer information is never visible to other customers.'], ['bot', 'Guest ordering & tracking', 'Every order gets a real order number like ISA-2026-00427. Track it anytime with that number plus your email — no login, ever.']];
   page.innerHTML = `<div class="narrow2"><h1>About Isaiah 3D</h1><p class="muted lead2">${esc(S.settings.about)} ${esc(S.settings.contact_note)}</p><div class="grid two">${C.map(([i, t, d]) => `<div class="panel fcard"><span class="ico">${ic(i, 20)}</span><h3>${t}</h3><p class="muted">${d}</p></div>`).join('')}</div><div class="row" style="margin-top:20px"><a class="btn primary" href="#/info/how-it-works">How it works</a><a class="btn" href="#/shop">Shop</a></div></div>`;
 }
 async function requests(page) {
@@ -579,9 +587,16 @@ async function assistantPage(page) {
 
 /* ---------------- boot ---------------- */
 async function boot() {
-  try { S = await api('/store'); } catch { app.innerHTML = '<div class="wrap pad"><h1>Isaiah 3D</h1><p>The store is temporarily unavailable. Please try again soon.</p></div>'; return; }
+  try { S = await api('/store'); } catch (err) {
+    const A = window.API_BASE || ''; const onPages = /\.github\.io$/.test(location.hostname) || (!A && location.protocol !== 'file:' && !window.__SITE?.ai);
+    let why = '';
+    if (!A && /\.github\.io$/.test(location.hostname)) why = 'This website does not know where its server is yet. Owner: add the repository variable <b>API_BASE</b> (your workers.dev address) in GitHub, then run <b>Actions → Deploy to GitHub Pages</b> again. Step 4 of GITHUB.md.';
+    else if (A && /failed to fetch|networkerror|load failed/i.test(err.message || '')) why = 'Could not reach the server at <b>' + A.replace(/</g, '') + '</b>. Owner: check that address opens in a browser, and that <b>ALLOWED_ORIGIN</b> in Cloudflare is exactly <b>' + location.origin + '</b> (no path, no slash at the end).';
+    else if (A) why = 'The server at <b>' + A.replace(/</g, '') + '</b> answered with a problem (' + String(err.message || 'unknown').replace(/</g, '').slice(0, 120) + '). Owner: open that address directly to see the error.';
+    app.innerHTML = '<div class="wrap pad"><h1>Isaiah 3D</h1><p>The store is temporarily unavailable. Please try again soon.</p>' + (why ? '<p class="muted small" style="max-width:640px">' + why + '</p>' : '') + '</div>'; return;
+  }
   shell(); await route(); fx.start();
-  if (sessionStorage.getItem('i3d_edit')) import('/editor.js').then((m) => m.mountEditor());
+  if (sessionStorage.getItem('i3d_edit')) import('./editor.js').then((m) => m.mountEditor());
   window.addEventListener('hashchange', route);
   setInterval(async () => { try { const s = await api('/store'); S.state = s.state; S.announcements = s.announcements; renderNotices(); } catch { /* offline */ } }, 120000);
 }

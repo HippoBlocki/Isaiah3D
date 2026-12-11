@@ -1,4 +1,4 @@
-import { $, $$, esc, money, mins, fmtDate, api, apiPage, toast, shrinkImage, fileToB64 } from '/util.js';
+import { $, $$, esc, money, mins, fmtDate, api, apiPage, toast, shrinkImage, fileToB64 } from './util.js';
 
 let me = null, allPerms = [], root = null, S = null;
 const STATUSES = ['received', 'approved', 'printing', 'ready', 'completed', 'cancelled'];
@@ -30,7 +30,7 @@ export async function mountAdmin(page, seg, ctx) {
   page.innerHTML = `<div class="admin"><aside class="panel adminnav" aria-label="Admin sections"><p class="small muted">Signed in as<br><b>${esc(me.name)}</b> (${me.role === 'owner' ? 'Administrator' : me.role === 'partner' ? 'Partner' : 'Staff'})${me.role === 'partner' && me.codename ? `<br><span class="muted">Secret name: <b>${esc(me.codename)}</b></span>` : ''}</p><nav>${nav}</nav><button class="btn sm" id="lo" style="margin-top:12px">Sign out</button></aside><section id="adm" aria-live="polite"></section></div>`;
   $('#lo').onclick = async () => { await api('/admin/logout', { method: 'POST', body: {} }); location.hash = '#/admin'; location.reload(); };
   const body = $('#adm'); body.innerHTML = '<div class="skeleton" style="min-height:200px"></div>';
-  const map = { dashboard, site: siteEditor, aibrain: aiBrain, aiteach: (el) => aiBrain(el, true), setup: quickSetup, products, inventory, orders, queue, custom, reviews, photos, filament, categories, bundles, discounts, requests: () => requests('request'), suggestions: () => requests('suggestion'), announcements, settings, health, activity, staff, partners, partneritems, messages };
+  const map = { dashboard, site: siteEditor, aibrain: withCreator(aiBrain), aiteach: withCreator((el) => aiBrain(el, true)), setup: quickSetup, products, inventory, orders, queue, custom, reviews, photos, filament, categories, bundles, discounts, requests: () => requests('request'), suggestions: () => requests('suggestion'), announcements, settings, health, activity, staff, partners, partneritems, messages };
   const need = SECTIONS.find(([k]) => k === sec)?.[2];
   if (!map[sec] || (need && !can(need))) { body.innerHTML = '<div class="panel"><h2>Not available</h2><p class="muted">You do not have access to this section.</p></div>'; return; }
   try { await map[sec](body, seg.slice(1)); } catch (e) { body.innerHTML = `<div class="panel"><h2>Something went wrong</h2><p class="muted">${esc(e.message)}</p></div>`; }
@@ -60,7 +60,7 @@ async function dashboard(el) {
   ${st.paused ? `<div class="callout warn"><b>Pause mode is ON.</b> Order timers are paused. ${esc(st.pauseMessage)}</div>` : ''}
   ${d.partner && d.unread ? `<div class="callout"><b>You have ${d.unread} new message${d.unread > 1 ? 's' : ''} from the owner.</b> <a href="#/admin/messages">Read</a></div>` : ''}${d.partner && d.pending_approval ? `<div class="callout warn">${d.pending_approval} of your item${d.pending_approval > 1 ? 's are' : ' is'} waiting for the owner's approval before going live.</div>` : ''}${!d.partner && d.partner_unread ? `<div class="callout"><b>${d.partner_unread} unread message${d.partner_unread > 1 ? 's' : ''} from partners.</b> <a href="#/admin/partners">Open</a></div>` : ''}${!d.partner && d.partner_pending ? `<div class="callout warn"><b>${d.partner_pending} partner item${d.partner_pending > 1 ? 's need' : ' needs'} your approval.</b> <a href="#/admin/partneritems">Review</a></div>` : ''}
   <div class="row" style="gap:10px;flex-wrap:wrap;margin:6px 0 14px"><a class="btn primary" href="#/admin/setup">+ Add an item</a><a class="btn" href="#/admin/orders">Orders</a><a class="btn" href="#/admin/queue">Print queue</a><a class="btn" href="#/admin/custom">Custom orders</a>${can('settings') ? '<a class="btn" href="#/admin/settings">Pause / shutdown</a>' : ''}</div>
-  <p class="muted">Today is ${esc(st.weekday)}. ${st.canOrder ? 'Customers can order.' : esc(st.reason)} Timer ${st.timerActiveToday ? '<b>is counting today</b>' : 'is <b>not counting</b> today'} (Monday–Friday count; Saturday and Sunday pause).</p>
+  <p class="muted">Today is ${esc(st.weekday)}. ${st.canOrder ? 'Customers can order.' : esc(st.reason)} Timer ${st.timerActiveToday ? '<b>is counting today</b>' : 'is <b>not counting</b> today'} (only Tue–Fri count).</p>
   <div class="grid">
     <div class="stat"><b>${d.open_orders}</b>Open orders</div>
     <div class="stat"><b style="color:var(--ok)">${d.timer_counts.green}</b>Green</div><div class="stat"><b style="color:var(--warn)">${d.timer_counts.yellow}</b>Yellow</div><div class="stat"><b style="color:var(--bad)">${d.timer_counts.red}</b>Red</div>
@@ -190,7 +190,7 @@ async function orderDetail(el, id) {
 /* ---------- production queue ---------- */
 async function queue(el) {
   const d = await api('/admin/queue');
-  el.innerHTML = `${head('Production queue & calendar')}<p class="muted">Built automatically from open orders, print times and the Monday–Friday clock. ${d.paused ? '<b>Pause mode is on, so no dates are estimated.</b>' : `Capacity is ${d.hours_per_day} print hours per day.`} Change an order's priority on its page to move it up.</p>
+  el.innerHTML = `${head('Production queue & calendar')}<p class="muted">Built automatically from open orders, print times and the Tue–Fri clock. ${d.paused ? '<b>Pause mode is on, so no dates are estimated.</b>' : `Capacity is ${d.hours_per_day} print hours per day.`} Change an order's priority on its page to move it up.</p>
   ${table(['Order', 'Print hours', 'Starts', 'Estimated ready', 'Timer'], d.queue.map((x) => `<tr><td><a href="#/admin/orders/${x.id}">${esc(x.number)}</a></td><td>${x.hours}</td><td>${x.start_date ? fmtDate(x.start_date) : '—'}</td><td>${x.est_date ? fmtDate(x.est_date) : '—'}</td><td>${pill(x.color, x.color)}</td></tr>`))}
   ${d.groups.length ? `<div class="callout" style="margin-top:14px"><b>Good to print together</b> (same material and color):<ul>${d.groups.map((g) => `<li>${esc(g.key)}: ${g.orders.map(esc).join(', ')}</li>`).join('')}</ul></div>` : ''}
   <h2 style="margin-top:18px">Calendar</h2>${Object.keys(d.calendar || {}).sort().map((day) => `<p class="small"><b>${fmtDate(day)}</b>: ${d.calendar[day].map((x) => `${esc(x.number)} (${x.hours} h)`).join(', ')}</p>`).join('') || '<p class="muted">Nothing scheduled.</p>'}`;
@@ -292,7 +292,7 @@ async function settings(el) {
   const s = await api('/admin/settings'); const st = (await api('/admin/dashboard')).state;
   const F = (k, l, t = 'text', hint = '') => `<label for="s_${k}">${l}</label>${t === 'area' ? `<textarea id="s_${k}" rows="3">${esc(s[k])}</textarea>` : `<input id="s_${k}" type="${t}" ${t === 'number' ? 'step="any"' : ''} value="${esc(s[k])}">`}${hint ? `<p class="small muted">${hint}</p>` : ''}`;
   el.innerHTML = `${head('Settings')}
-  <div class="grid two"><div class="panel"><h2>Vacation / system pause</h2><p class="small muted">Pauses every order timer. Existing orders keep their dates. Timers resume automatically (Monday–Friday) when you switch it off.</p><p>${s.pause_active === '1' ? pill('warn', 'PAUSED') : pill('ok', 'Not paused')}</p><label for="pm">Message customers see</label><textarea id="pm" rows="2">${esc(s.pause_message)}</textarea><label class="chip"><input type="checkbox" id="pn"> Email customers with open orders when turning on</label><div class="row" style="margin-top:8px"><button class="btn primary" id="pz">${s.pause_active === '1' ? 'Resume store' : 'Start pause'}</button></div></div>
+  <div class="grid two"><div class="panel"><h2>Vacation / system pause</h2><p class="small muted">Pauses every order timer. Existing orders keep their dates. Timers resume automatically (Tue–Fri) when you switch it off.</p><p>${s.pause_active === '1' ? pill('warn', 'PAUSED') : pill('ok', 'Not paused')}</p><label for="pm">Message customers see</label><textarea id="pm" rows="2">${esc(s.pause_message)}</textarea><label class="chip"><input type="checkbox" id="pn"> Email customers with open orders when turning on</label><div class="row" style="margin-top:8px"><button class="btn primary" id="pz">${s.pause_active === '1' ? 'Resume store' : 'Start pause'}</button></div></div>
   <div class="panel"><h2>Emergency shutdown</h2><p class="small muted">Stops new orders immediately. Customers can still browse; the Admin Panel keeps working.</p><p>${s.shutdown_active === '1' ? pill('bad', 'SHUTDOWN') : pill('ok', 'Normal')}</p><label for="sm">Message customers see</label><textarea id="sm" rows="2">${esc(s.shutdown_message)}</textarea><button class="btn ${s.shutdown_active === '1' ? 'primary' : 'danger'}" id="sd" style="margin-top:8px">${s.shutdown_active === '1' ? 'Reopen ordering' : 'Shut down ordering now'}</button></div></div>
   <form class="panel" id="sf" style="margin-top:14px"><h2>Store information (shown to customers)</h2>${F('store_name', 'Store name')}${F('tagline', 'Tagline')}${F('about', 'About text', 'area')}${F('pickup_info', 'Pickup information', 'area', 'Use public or approved places only. Never a home address.')}${F('payment_info', 'Payment information', 'area')}${F('contact_note', 'Contact note', 'area')}
   <h2>Operations</h2><div class="grid"><div>${F('tz', 'Time zone', 'text', 'Example: America/Indianapolis')}</div><div>${F('admin_notify_email', 'Alert email (red-stage orders)', 'email')}</div><div>${F('hours_per_day', 'Print hours per day', 'number')}</div><div>${F('low_filament_g', 'Low filament warning (g)', 'number')}</div>
@@ -385,6 +385,8 @@ async function siteEditor(el) {
 }
 
 /* ---------- AI knowledge base ---------- */
+/* Model creator panel sits under the AI bot screens */
+const withCreator = (fn) => async (el) => { const a = document.createElement('div'), b = document.createElement('div'); el.replaceChildren(a, b); await fn(a); import('./modelcreator-ui.js').then(async (m) => m.adminPanel(b, { mountViewer: (await import('./viewer.js')).mountViewer })).catch((e) => { b.textContent = 'Model creator: ' + e.message; }); };
 async function aiBrain(el, teacher = false) {
   let d = await api('/admin/ai'); let editing = null, prefill = null;
   const paint = () => {

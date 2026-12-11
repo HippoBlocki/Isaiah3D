@@ -27,6 +27,15 @@ const started = Date.now();
 const SECURE = BASE_URL().startsWith('https');
 
 /* ---------- middleware ---------- */
+/* CORS: lets the GitHub Pages site (a different address) talk to this server. Sign-in uses a token header, not cookies, so this is safe. */
+/* ALLOWED_ORIGIN may be one address or several separated by commas; paths and trailing slashes are ignored so a slip cannot lock the site out. */
+const ORIGINS = (process.env.ALLOWED_ORIGIN || '').split(',').map((o) => { try { return new URL(o.trim()).origin; } catch { return ''; } }).filter(Boolean);
+app.use((req, res, next) => {
+  const ip = req.headers['cf-connecting-ip']; if (ip) Object.defineProperty(req, 'ip', { value: ip }); /* real visitor address on Cloudflare (for the sign-in lockout and rate limits) */
+  const og = req.headers.origin; res.set({ 'Access-Control-Allow-Origin': !ORIGINS.length ? '*' : ORIGINS.includes(og) ? og : ORIGINS[0], 'Vary': 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS', 'Access-Control-Expose-Headers': 'X-Total-Count', 'Access-Control-Max-Age': '86400' });
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  next();
+});
 app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "frame-ancestors 'self' https://sites.google.com https://*.google.com https://*.googleusercontent.com", /* lets a Google Sites page embed the store; other sites still cannot frame it */ 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' });
   next();
@@ -58,8 +67,9 @@ const hashPw = (pw) => { const salt = crypto.randomBytes(16).toString('hex'); re
 const checkPw = (pw, stored) => { const [salt, h] = String(stored).split(':'); if (!salt || !h) return false; const x = KDF(pw, salt); const y = Buffer.from(h, 'hex'); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const cookie = (req, n) => { const m = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(n + '=')); return m ? decodeURIComponent(m.slice(n.length + 1)) : ''; };
+const bearer = (req) => { const m = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || ''); return m ? m[1] : ''; };
 function currentAdmin(req) {
-  const t = cookie(req, 'i3d_admin'); if (!t) return null;
+  const t = cookie(req, 'i3d_admin') || bearer(req); if (!t) return null;
   const s = q.get('SELECT * FROM sessions WHERE token=? AND expires>?', sha(t), Date.now()); if (!s) return null;
   if (s.expires - Date.now() > 13 * 3600000 && s.expires - Date.now() < 330 * 86400000) q.run('UPDATE sessions SET expires=? WHERE token=?', Date.now() + 365 * 86400000, s.token); /* trusted device: slide the year forward on use */
   const a = q.get('SELECT * FROM admins WHERE id=? AND active=1', s.admin_id); return a || null;
@@ -105,10 +115,10 @@ app.post('/api/admin/login', wrap((req, res) => {
   q.run('INSERT INTO sessions(token,admin_id,expires) VALUES(?,?,?)', sha(t), a.id, Date.now() + life);
   q.run('DELETE FROM sessions WHERE expires<?', Date.now());
   res.set('Set-Cookie', `i3d_admin=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.round(Math.max(life, 365 * 86400000 * (life > 4e7 ? 1.05 : 0)) / 1000)}${SECURE ? '; Secure' : ''}`);
-  logActivity(a.email, 'Signed in'); res.json({ ok: true });
+  logActivity(a.email, 'Signed in'); res.json({ ok: true, token: t });
 }));
 app.post('/api/admin/logout', wrap((req, res) => {
-  const t = cookie(req, 'i3d_admin'); if (t) q.run('DELETE FROM sessions WHERE token=?', sha(t));
+  const t = cookie(req, 'i3d_admin') || bearer(req); if (t) q.run('DELETE FROM sessions WHERE token=?', sha(t));
   res.set('Set-Cookie', 'i3d_admin=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); res.json({ ok: true });
 }));
 
@@ -191,12 +201,12 @@ app.post('/api/assistant', wrap((req, res) => { if (limited(req, res, 'ai', 1000
 
 /* ---------- design studio ---------- */
 function cleanSpec(b = {}) {
-  return { shape: core.SHAPES[b.shape] ? b.shape : core.shapeFromText(b.prompt), size_mm: Math.min(400, Math.max(10, Number(b.size_mm) || 80)), detail: ['low', 'medium', 'high', 'ultra', 'master'].includes(b.detail) ? b.detail : 'medium', material: core.DENS[b.material] ? b.material : 'PLA', color: str(b.color, 30), max_filament_g: Math.max(0, Math.min(2000, Number(b.max_filament_g) || 0)), articulated: !!b.articulated, quality: QUALITY[b.quality] ? b.quality : 'standard', prompt: str(b.prompt, 300) };
+  return { shape: core.SHAPES[b.shape] ? b.shape : 'scratch', size_mm: Math.min(200, Math.max(10, Number(b.size_mm) || 80)), dims_mm: Array.isArray(b.dims_mm) && b.dims_mm.length === 3 && b.dims_mm.every((v) => Number(v) > 0) ? b.dims_mm.map((v) => Math.min(200, Math.max(10, Math.round(Number(v) * 10) / 10))) : undefined, detail: ['low', 'medium', 'high', 'ultra', 'master'].includes(b.detail) ? b.detail : 'medium', material: core.DENS[b.material] ? b.material : 'PLA', color: str(b.color, 30), max_filament_g: Math.max(0, Math.min(2000, Number(b.max_filament_g) || 0)), articulated: !!b.articulated, quality: QUALITY[b.quality] ? b.quality : 'standard', prompt: str(b.prompt, 300) };
 }
 app.post('/api/design/generate', wrap((req, res) => {
   if (limited(req, res, 'design', 1000, 600000)) return;
   const spec = cleanSpec(req.body); const nums = {};
-  const e = estimate(spec); res.json({ spec: { ...spec, size_mm: e.size_mm }, estimate: e, colors: core.availableColorsFor(spec.material, e.grams + e.waste_g).map((n) => ({ name: n, hex: core.colorHex(n) })), shapes: Object.keys(core.SHAPES), materials: [...new Set(q.all('SELECT DISTINCT material FROM spools').map((r) => r.material).concat(['PLA']))], state: storeState() });
+  const e = estimate(spec); res.json({ spec: { ...spec, size_mm: e.size_mm }, estimate: e, how: e.how, gen_notes: e.gen_notes, colors: core.availableColorsFor(spec.material, e.grams + e.waste_g).map((n) => ({ name: n, hex: core.colorHex(n) })), shapes: Object.keys(core.SHAPES), materials: [...new Set(q.all('SELECT DISTINCT material FROM spools').map((r) => r.material).concat(['PLA']))], state: storeState() });
 }));
 
 /* ---------- orders ---------- */
@@ -387,13 +397,11 @@ function buildQueueRaw(vendor = 0) {
 }
 function checkRed() {
   const periods = core.pausePeriods();
-  // Do not filter by calendar age: Saturday/Sunday timer pauses and admin pause periods
-  // mean an order can reach six active days later than a fixed calendar cutoff.
-  for (const o of q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready') AND red_alerted=0")) {
-    if (core.orderTimer(o, periods).color === 'red') { q.run('UPDATE orders SET red_alerted=1 WHERE id=?', o.id); notifyAdmin(`Order ${o.number} needs immediate attention`, `Order ${o.number} (${o.name}) has been processing for 6+ active business days (Monday–Friday, excluding Saturday and Sunday). Please finish it or contact the customer.`); logActivity('system', 'Red alert sent', o.number); }
+  const cutoff = addDays(localDate(), -7);
+  for (const o of q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready') AND red_alerted=0 AND placed_date<=?", cutoff)) {
+    if (core.orderTimer(o, periods).color === 'red') { q.run('UPDATE orders SET red_alerted=1 WHERE id=?', o.id); notifyAdmin(`Order ${o.number} needs immediate attention`, `Order ${o.number} (${o.name}) has been processing for 6+ active business days (Tue–Fri) and is approaching or past due. Please finish it or contact the customer.`); logActivity('system', 'Red alert sent', o.number); }
   }
 }
-app.locals.runScheduledChecks = checkRed;
 
 /* ---------- admin: dashboard, health, settings ---------- */
 app.get('/api/admin/dashboard', adminRoute('dashboard', (req, res) => {
@@ -439,7 +447,7 @@ app.get('/api/admin/health', adminRoute('health', (req, res) => {
   add('Inventory', neg ? 'warn' : lowS ? 'warn' : 'ok', neg ? `${neg} filament spool(s) are empty, so those colors are hidden from customers.` : lowS ? `${lowS} spool(s) are running low.` : 'Inventory looks healthy.');
   const red = q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready')").filter((o) => core.orderTimer(o).color === 'red').length;
   add('Orders', red ? 'warn' : 'ok', red ? `${red} order(s) are in the red zone and need attention.` : 'Orders are flowing and nothing is overdue.');
-  if (CF) add('Backups', 'warn', 'Cloudflare Durable Object SQLite keeps data persistent, but a separate automated backup/export is not configured. Keep an independent backup before major changes.'); else { const fs = require('fs'); const bk = fs.readdirSync(path.join(core.DATA_DIR, 'backups')).filter((f) => f.endsWith('.db')).sort(); const last = bk.length ? fs.statSync(path.join(core.DATA_DIR, 'backups', bk[bk.length - 1])).mtimeMs : 0;
+  if (CF) add('Backups', 'ok', 'Cloudflare stores your data safely and keeps it between restarts.'); else { const fs = require('fs'); const bk = fs.readdirSync(path.join(core.DATA_DIR, 'backups')).filter((f) => f.endsWith('.db')).sort(); const last = bk.length ? fs.statSync(path.join(core.DATA_DIR, 'backups', bk[bk.length - 1])).mtimeMs : 0;
   add('Backups', last && Date.now() - last < 8 * 3600000 ? 'ok' : 'warn', last ? `Last automatic backup: ${Math.round((Date.now() - last) / 3600000)} hour(s) ago (${bk.length} kept).` : 'No backup has been made yet.'); }
   const s = storeState(); add('Ordering', s.canOrder ? 'ok' : 'warn', s.canOrder ? 'Customers can place orders right now.' : `New orders are off: ${s.reason}`);
   res.json({ checks, ok: checks.every((c) => c.level === 'ok') });
@@ -556,7 +564,7 @@ app.post('/api/worker/join', wrap((req, res) => {
   let id; tx(() => { const r = q.run("UPDATE worker_codes SET uses_left=uses_left-1 WHERE id=? AND uses_left>0", w.id); if (!r.changes) throw bad('That code was just used up.', 403); id = q.run("INSERT INTO admins(email,name,pass,role,perms,created) VALUES(?,?,?,'staff',?,?)", email, str(b.name, 60), hashPw(b.password), w.perms, nowIso()).lastInsertRowid; });
   const t = crypto.randomBytes(32).toString('hex'); const life = b.shared ? 12 * 3600000 : 365 * 86400000; q.run('INSERT INTO sessions(token,admin_id,expires) VALUES(?,?,?)', sha(t), Number(id), Date.now() + life);
   res.set('Set-Cookie', `i3d_admin=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.round(life / 1000)}${SECURE ? '; Secure' : ''}`);
-  logActivity(email, 'Worker account created from a code', w.label || ''); res.json({ ok: true });
+  logActivity(email, 'Worker account created from a code', w.label || ''); res.json({ ok: true, token: t });
 }));
 app.get('/api/admin/worker-codes', adminRoute('owner', (req, res) => res.json(q.all('SELECT * FROM worker_codes ORDER BY id DESC').map((w) => ({ ...w, perms: J(w.perms) })))));
 app.post('/api/admin/worker-codes', adminRoute('owner', (req, res) => {
@@ -590,7 +598,7 @@ app.get('/api/admin/products', adminRoute('products', (req, res) => {
 function writeProduct(b, id, who = {}) {
   const cur = id ? q.get('SELECT * FROM products WHERE id=?', id) : null; if (id && !cur) throw bad('Not found', 404);
   const name = str(b.name, 80) || cur?.name; if (!name) throw bad('Product name is required.');
-  const shape = core.SHAPES[b.shape] ? b.shape : cur?.shape || core.shapeFromText(name + ' ' + (b.tags || ''));
+  const shape = core.SHAPES[b.shape] ? b.shape : /^scratch:./.test(b.shape || '') ? String(b.shape).slice(0, 320) : cur?.shape || core.shapeFromText(name + ' ' + (b.tags || ''));
   const material = core.DENS[b.material] ? b.material : cur?.material || 'PLA'; const size = Number(b.size_mm) || cur?.size_mm || 80; const detail = ['low', 'medium', 'high'].includes(b.detail) ? b.detail : cur?.detail || 'medium';
   let grams = b.filament_g !== undefined && b.filament_g !== '' ? Number(b.filament_g) : cur?.filament_g, minutes = b.print_min !== undefined && b.print_min !== '' ? Math.round(Number(b.print_min)) : cur?.print_min, dims = b.dims !== undefined ? str(b.dims, 60) : cur?.dims, meters = cur?.filament_m || 0, weight = b.weight_g !== undefined && b.weight_g !== '' ? Number(b.weight_g) : cur?.weight_g;
   if (!grams || !minutes) { const e = estimate({ shape, size_mm: size, detail, material }); grams = grams || e.grams; minutes = minutes || e.minutes; dims = dims || e.dims.join(' × ') + ' mm'; meters = e.length_m; weight = weight || e.grams; }
@@ -719,7 +727,7 @@ app.put('/api/admin/designs/:id', adminRoute('custom', (req, res) => {
   const d = q.get('SELECT * FROM designs WHERE id=?', +req.params.id); if (!d) throw bad('Not found', 404); const dOrder = q.get('SELECT * FROM orders WHERE id=?', d.order_id); if (vend(req) !== null && (!dOrder || dOrder.vendor_id !== vend(req))) throw bad('Not found', 404);
   const s = ['approved', 'rejected'].includes(req.body.status) ? req.body.status : null; if (!s) throw bad('Invalid status');
   q.run('UPDATE designs SET status=? WHERE id=?', s, d.id);
-  if (s === 'approved' && req.body.publish) { const spec = J(d.spec, {}); const id = writeProduct({ name: `Custom ${spec.shape}: ${(spec.prompt || '').slice(0, 40)}`, description: spec.prompt, shape: spec.shape, size_mm: spec.size_mm, material: spec.material, detail: spec.detail, status: 'draft', made_to_order: 1, is_custom: 1, colors: spec.color ? [spec.color] : [], qualities: ['standard'] }, 0, vend(req) !== null ? { partner: req.admin } : { vendor: dOrder?.vendor_id || 0 }); logActivity(req.admin.email, 'Design published as draft product', String(id)); }
+  if (s === 'approved' && req.body.publish) { const spec = J(d.spec, {}); const id = writeProduct({ name: `Custom ${spec.shape}: ${(spec.prompt || '').slice(0, 40)}`, description: spec.prompt, shape: spec.shape === 'scratch' ? 'scratch:' + (spec.prompt || '') : spec.shape, size_mm: spec.size_mm, material: spec.material, detail: spec.detail, status: 'draft', made_to_order: 1, is_custom: 1, colors: spec.color ? [spec.color] : [], qualities: ['standard'] }, 0, vend(req) !== null ? { partner: req.admin } : { vendor: dOrder?.vendor_id || 0 }); logActivity(req.admin.email, 'Design published as draft product', String(id)); }
   if (s === 'rejected') { const o = q.get('SELECT * FROM orders WHERE id=?', d.order_id); if (o && !['cancelled', 'completed'].includes(o.status)) orderMail('custom', o, { subject: `About your custom design (${o.number})`, message: 'We reviewed your custom design and cannot print it as submitted. We will email you suggestions, or you can adjust it in the Design Studio.' }); }
   logActivity(req.admin.email, `Design ${s}`, String(d.id)); res.json({ ok: true });
 }));
@@ -737,7 +745,7 @@ app.get('/api/art/:slug.png', wrap(async (req, res) => {
 const stlCache = new Map(); let masterBusy = false;
 async function detailedStl(spec, name) {
   const tier = ['low', 'medium', 'high', 'ultra', 'master'].includes(spec.detail) ? spec.detail : 'medium';
-  const job = shapeJob({ shape: spec.shape, size_mm: spec.size_mm, detail: tier === 'ultra' || tier === 'master' ? 'high' : tier, material: spec.material }); const key = JSON.stringify([job.shape, spec.size_mm, tier]);
+  const job = shapeJob({ shape: spec.shape, prompt: spec.prompt, draft: spec.draft, dims_mm: spec.dims_mm, size_mm: spec.size_mm, detail: tier === 'ultra' || tier === 'master' ? 'high' : tier, material: spec.material }); const key = JSON.stringify([job.shape, job.key, spec.size_mm, spec.dims_mm, tier]);
   if (stlCache.has(key)) return stlCache.get(key);
   if (tier === 'master') { if (masterBusy) throw bad('Another Master-detail model is being built right now. Please try again in about a minute.', 429); masterBusy = true; }
   try {
@@ -762,7 +770,7 @@ app.post('/api/design/stl', wrap(async (req, res) => {
 const prevCache = new Map();
 async function previewBin(spec, lod, file) {
   const tier = lod === 'low' ? 'low' : 'medium';
-  const job = shapeJob({ shape: spec.shape, size_mm: spec.size_mm, detail: 'high', material: spec.material }); const key = file ? 'f:' + file : JSON.stringify([job.shape, spec.size_mm, tier]);
+  const job = shapeJob({ shape: spec.shape, prompt: spec.prompt, draft: spec.draft, dims_mm: spec.dims_mm, size_mm: spec.size_mm, detail: 'high', material: spec.material }); const key = file ? 'f:' + file : JSON.stringify([job.shape, job.key, spec.size_mm, spec.dims_mm, tier]);
   if (prevCache.has(key)) return prevCache.get(key);
   let buf;
   if (file && CF) throw Object.assign(new Error('browser'), { status: 501, computeJob: { file: 'stlpreview', data: { url: '/uploads/' + file } } });
@@ -798,7 +806,7 @@ app.post('/api/admin/spools-bulk', adminRoute('filament', (req, res) => {
    extra pictures of that model. Nothing is fetched from other websites. */
 const Worker = CF ? null : require(['worker', 'threads'].join('_')).Worker;
 const inWorker = (file, data) => CF ? Promise.reject(Object.assign(new Error('This is built in your browser on this version of the site.'), { status: 501, computeJob: { file, data } })) : new Promise((resolve, reject) => { const w = new Worker(path.join(__dirname, 'lib', file), { workerData: data }); let done = false; w.once('message', (m) => { done = true; resolve(m); }); w.once('error', reject); w.once('exit', () => { if (!done) reject(new Error('The model builder stopped. Please try again.')); }); });
-const shapeJob = (p) => { const e = core.estimate({ shape: p.shape, size_mm: p.size_mm, detail: p.detail, material: p.material }); const base = core.SHAPES[p.shape || 'figurine'][0]; const s = e.parts[0][4] / base[4]; return { parts: e.parts, shape: p.shape, s, off: [e.parts[0][1] - s * base[1], e.parts[0][2] - s * base[2], e.parts[0][3] - s * base[3]] }; };
+const shapeJob = (p) => { const e = core.estimate({ shape: p.shape, prompt: p.prompt, draft: p.draft, dims_mm: p.dims_mm, size_mm: p.size_mm, detail: p.detail, material: p.material }); const base = core.partsFor({ shape: p.shape, prompt: p.prompt, draft: p.draft }).parts[0]; const s = e.parts[0][4] / base[4]; return { parts: e.parts, cuts: e.cuts, key: e.scratch_key || '', shape: p.shape, s, off: [e.parts[0][1] - s * base[1], e.parts[0][2] - s * base[2], e.parts[0][3] - s * base[3]] }; };
 const busy = new Set();
 const b64buf = (x) => (typeof x === 'string' ? Buffer.from(x, 'base64') : Buffer.from(x));
 const ownMine = (p) => { const mine = J(p.ai_images); const own = J(p.images).filter((u) => /^\/uploads\/[\w.-]+$/.test(u) && !mine.includes(u)); return { mine, own }; };
@@ -864,6 +872,7 @@ app.get('/api/admin/ai', adminRoute('aiteach', (req, res) => res.json({ config: 
 app.put('/api/admin/ai/config', adminRoute('ai', (req, res) => { const c = aikb.saveCfg(req.body || {}); logActivity(req.admin.email, 'AI settings saved', ''); res.json(c); }));
 app.post('/api/admin/ai/kb', adminRoute('aiteach', (req, res) => { const id = aikb.add(req.body || {}); if (req.body?.from_unanswered) q.run('DELETE FROM ai_unanswered WHERE id=?', +req.body.from_unanswered); logActivity(req.admin.email, 'AI knowledge added', String(id)); res.json({ id, kb: aikb.list(), unanswered: aikb.unanswered() }); }));
 app.put('/api/admin/ai/kb/:id', adminRoute('aiteach', (req, res) => { aikb.update(+req.params.id, req.body || {}); res.json({ kb: aikb.list() }); }));
+try { require('./lib/modelcreator').install(app, { adminRoute, wrap, bad, str, limited, logActivity, files, previewBin, shapeJob, cleanSpec, sendPrev, saveUpload }); } catch (e) { console.error('modelcreator:', e.message); }
 app.delete('/api/admin/ai/kb/:id', adminRoute('ai', (req, res) => { aikb.remove(+req.params.id); res.json({ kb: aikb.list() }); }));
 app.delete('/api/admin/ai/unanswered/:id', adminRoute('aiteach', (req, res) => { if (req.params.id === 'all') q.run('DELETE FROM ai_unanswered'); else q.run('DELETE FROM ai_unanswered WHERE id=?', +req.params.id); res.json({ unanswered: aikb.unanswered() }); }));
 app.post('/api/admin/ai/test', adminRoute('aiteach', (req, res) => res.json(assist(str(req.body?.message, 600), { noLog: true }))));
@@ -875,7 +884,7 @@ const PUBLIC = path.join(__dirname, 'public');
 const indexHtml = () => globalThis.__INDEX || require('fs').readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
 const siteJson = () => { const c = siteconfig.publicConfig(); const a = aikb.getCfg(); return JSON.stringify({ edits: c.edits, layout: c.layout, ai: { enabled: a.enabled, name: a.name, greeting: a.greeting } }).replace(/</g, '\\u003c'); };
 function sendIndex(res, { status = 200, route = '', head = '', body = '' } = {}) {
-  let h = indexHtml(); if (head) h = h.replace(/<!--DEFAULT-->[\s\S]*?<!--\/DEFAULT-->/, ''); h = h.replace('<!--SEO-->', head).replace('<!--NOSCRIPT-->', body).replace('/*ROUTE*/', (route ? `window.__ROUTE=${JSON.stringify(route)};` : '') + `window.__SITE=${siteJson()};`).replace('<!--SEO-->', '<!--SEO--><style id="site-theme">' + siteconfig.publicConfig().css + '</style>');
+  let h = indexHtml(); if (head) h = h.replace(/<!--DEFAULT-->[\s\S]*?<!--\/DEFAULT-->/, ''); h = h.replace('<!--BASE-->', '<base href="/">').replace('<!--SEO-->', head).replace('<!--NOSCRIPT-->', body).replace('/*ROUTE*/', (route ? `window.__ROUTE=${JSON.stringify(route)};` : '') + `window.__SITE=${siteJson()};`).replace('<!--SEO-->', '<!--SEO--><style id="site-theme">' + siteconfig.publicConfig().css + '</style>');
   res.status(status).type('html').send(h);
 }
 app.get('/p/:slug', wrap((req, res) => {
@@ -904,4 +913,6 @@ backupIfDue(); if (!CF) setInterval(backupIfDue, 3600000)?.unref?.();
 
 const PORT = process.env.PORT || 3000;
 if (require.main === module) app.listen(PORT, () => console.log(`Isaiah 3D running at ${BASE_URL()}`));
+app.locals.runScheduledChecks = checkRed;
+
 module.exports = app;

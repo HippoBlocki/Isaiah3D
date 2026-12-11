@@ -1,0 +1,368 @@
+'use strict';
+/* FROM-SCRATCH MODEL CREATOR.
+   Nothing here looks up a ready-made model. A description is split into its subject, its parts ("three heads", "long neck",
+   "wings"), its proportions ("tall", "chubby", "big ears") and its accessories ("wearing a crown", "holding a sword"). A body plan
+   is then BUILT part by part from those words as a list of primitives (ellipsoids, boxes, cylinders, cones, tapered limbs and
+   wing plates) that the signed-distance mesher blends into one smooth printable model. Change a word, get a different model.
+   Standalone (no database): the owner's saved corrections ("lessons") are passed in. */
+
+const NUMW = { one: 1, single: 1, two: 2, double: 2, twin: 2, pair: 2, three: 3, triple: 3, four: 4, quad: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+
+/* ---------------- what words mean ---------------- */
+/* name list | body plan | starting traits.  Traits: legs ears snout tail neck horns wings mane trunk tusks hump shell spikes heads eyes ...  Proportions: len hgt leg bulk head neck tail ear wing horn arm snout */
+const LEX_SRC = `
+dog puppy pup hound wolf coyote|quad|ears=floppy snout=1.1 tail=long
+cat kitten kitty lynx|quad|ears=pointy snout=.5 tail=long leg=.9
+fox|quad|ears=pointy snout=1.2 tail=fluffy
+bear panda grizzly|quad|ears=round snout=.8 tail=short bulk=1.4 leg=.8 len=.9
+teddy teddybear|upright|ears=round snout=.6 tail=none bulk=1.3 head=1.3 arm=.8 leg=.7
+lion tiger leopard cheetah panther jaguar cougar|quad|ears=round snout=.7 tail=long mane=1
+horse pony stallion mare donkey mule|quad|ears=pointy snout=1.4 tail=long leg=1.5 neck=1.8 mane=1 hgt=1.1
+unicorn|quad|ears=pointy snout=1.3 tail=long leg=1.5 neck=1.8 mane=1 horns=unicorn
+zebra|quad|ears=pointy snout=1.3 tail=long leg=1.4 neck=1.6 mane=1
+giraffe|quad|ears=pointy snout=.9 tail=short leg=2.1 neck=4 horns=knobs
+cow bull ox buffalo bison|quad|ears=floppy snout=1 tail=long bulk=1.3 horns=small
+pig hog boar piglet|quad|ears=floppy snout=.5 tail=curl bulk=1.4 leg=.55 len=.9
+sheep lamb goat ram|quad|ears=floppy snout=.8 tail=short bulk=1.25 leg=.9 horns=small
+deer elk moose reindeer stag|quad|ears=pointy snout=1 tail=short leg=1.5 neck=1.6 horns=antlers
+elephant mammoth|quad|ears=big snout=.4 tail=short bulk=1.5 leg=.9 trunk=1 tusks=1 len=1.1
+rhino rhinoceros|quad|ears=pointy snout=.9 tail=short bulk=1.5 leg=.6 horns=unicorn
+hippo hippopotamus|quad|ears=round snout=1.1 tail=short bulk=1.7 leg=.45
+camel llama alpaca|quad|ears=pointy snout=1 tail=short leg=1.5 neck=2.4 hump=1
+rabbit bunny hare|quad|ears=long snout=.4 tail=pom leg=.8 bulk=1.1 len=.8
+mouse rat hamster squirrel chipmunk|quad|ears=round snout=.8 tail=long leg=.5 len=.8
+monkey ape gorilla chimp|upright|ears=round snout=.5 tail=long bulk=1.3 arm=1.5 leg=.7 head=.9
+kangaroo|upright|ears=pointy snout=1 tail=long bulk=1.1 arm=.5 leg=1.1 head=.8
+turtle tortoise|quad|ears=none snout=.5 tail=short shell=1 leg=.4 bulk=1.5 len=.9
+dragon wyvern drake|quad|ears=none snout=1 tail=spade neck=1.7 horns=long wings=2 spikes=8 bulk=1.1 leg=.9
+dinosaur dino trex raptor godzilla|upright|ears=none snout=1.4 tail=long bulk=1.2 arm=.35 leg=1.2 head=1.4 spikes=0
+triceratops stegosaurus|quad|ears=none snout=.9 tail=long bulk=1.3 leg=.6 horns=trike spikes=0
+lizard gecko iguana crocodile alligator croc|quad|ears=none snout=1.6 tail=long leg=.4 bulk=.9 len=1.4
+hydra|quad|ears=none snout=1 tail=long neck=2 heads=3 horns=small
+bird sparrow robin crow raven eagle hawk falcon parrot pigeon dove seagull swallow|bird|tail=fan
+duck goose swan|bird|neck=2 tail=short beak=1.1
+chicken rooster hen chick|bird|crest=1 tail=fan beak=.7
+owl|bird|ears=tufts head=1.2 tail=short beak=.5 bulk=1.2
+penguin|bird|upright=1 tail=short beak=.9 bulk=1.2
+flamingo|bird|neck=3 leg=3 tail=short
+fish goldfish trout salmon tuna bass|fish|fins=1
+shark|fish|fins=1 dorsal=1.6 len=1.4 snout=1.2
+whale orca|fish|fins=1 len=1.5 bulk=1.5 tail=fluke
+dolphin|fish|fins=1 snout=1.3 len=1.3 tail=fluke dorsal=1
+snake cobra python viper serpent eel worm|serpent|
+snail slug|snail|
+bee wasp hornet fly|insect|legs=6 wings=2 antenna=1 stripes=1
+ant beetle cockroach bug|insect|legs=6 antenna=1 len=1.1
+ladybug ladybird|insect|legs=6 antenna=1 dome=1 spots=1
+butterfly moth|insect|legs=6 wings=4 antenna=1 wing=2.4 len=.8
+dragonfly|insect|legs=6 wings=4 antenna=0 len=2 wing=1.8
+spider tarantula|insect|legs=8 antenna=0 abdomen=1.3 bulk=1.1
+scorpion crab lobster|insect|legs=8 antenna=0 claws=1 tail=curl
+person man woman boy girl human guy lady kid child king queen prince princess|upright|head=1
+knight soldier warrior guard|upright|helmet=1 sword=1 shield=1
+wizard mage witch sorcerer|upright|hat=wizard cape=1 staff=1 beard=1
+pirate|upright|hat=pirate beard=1
+ninja|upright|hood=1 sword=1
+astronaut spaceman cosmonaut|upright|helmet=bubble pack=1
+robot droid android mech cyborg bot|upright|boxy=1 antenna=1 head=1 eyes=2
+alien martian|upright|head=1.6 antenna=2 arm=.9 leg=.8 bulk=.8
+zombie|upright|arm=1.3 bulk=.9
+skeleton|upright|bulk=.5 head=1.1
+ghost|ghost|
+snowman|snowman|
+gnome dwarf elf fairy angel goblin troll|upright|hat=pointed beard=1 head=1.2 leg=.7
+cupid|upright|wings=2
+mermaid|upright|fishtail=1
+car sedan taxi racer|vehicle|kind=car
+truck pickup lorry|vehicle|kind=truck
+van minivan ambulance|vehicle|kind=van
+bus|vehicle|kind=bus
+jeep suv|vehicle|kind=jeep
+tractor|vehicle|kind=tractor
+bulldozer excavator digger|vehicle|kind=digger
+train locomotive|vehicle|kind=train
+tank|vehicle|kind=tank
+bike bicycle|vehicle|kind=bike
+motorcycle scooter motorbike|vehicle|kind=moto
+airplane plane jet aeroplane airliner|craft|kind=plane
+helicopter chopper|craft|kind=heli
+drone quadcopter|craft|kind=drone
+rocket missile|craft|kind=rocket
+spaceship spacecraft shuttle starship|craft|kind=ship
+ufo saucer|craft|kind=ufo
+balloon blimp airship zeppelin|craft|kind=balloon
+boat yacht sailboat canoe kayak ferry trawler tugboat dinghy|vessel|kind=boat
+ship cruiser galleon schooner|vessel|kind=ship
+submarine|vessel|kind=sub
+house home cottage cabin hut bungalow|building|kind=house
+castle fortress fort palace|building|kind=castle
+tower skyscraper|building|kind=tower
+lighthouse|building|kind=lighthouse
+windmill|building|kind=windmill
+pyramid|building|kind=pyramid
+church cathedral temple chapel|building|kind=church
+barn|building|kind=barn
+igloo|building|kind=igloo
+tent|building|kind=tent
+shop store building office|building|kind=shop
+vase urn|vessel2|kind=vase
+cup mug tumbler glass goblet|vessel2|kind=mug
+bowl dish|vessel2|kind=bowl
+bottle flask jug pitcher|vessel2|kind=bottle
+jar pot planter flowerpot canister|vessel2|kind=pot
+bucket pail|vessel2|kind=bucket
+teapot kettle|vessel2|kind=teapot
+lamp lantern candle|vessel2|kind=lamp
+trophy|vessel2|kind=trophy
+chair stool seat|furniture|kind=chair
+table desk|furniture|kind=table
+bed|furniture|kind=bed
+sofa couch bench|furniture|kind=sofa
+shelf bookshelf bookcase|furniture|kind=shelf
+tree oak maple|plant|kind=tree
+pine fir spruce christmas|plant|kind=pine
+palm|plant|kind=palm
+flower rose tulip daisy sunflower lily|plant|kind=flower
+mushroom toadstool|plant|kind=mushroom
+cactus|plant|kind=cactus
+cupcake muffin|food|kind=cupcake
+donut doughnut|food|kind=donut
+burger hamburger sandwich|food|kind=burger
+icecream cone|food|kind=icecream
+apple pear peach orange fruit|food|kind=apple
+pumpkin|food|kind=pumpkin
+egg|food|kind=egg
+banana|food|kind=banana
+cookie biscuit|food|kind=cookie
+pizza|food|kind=pizza
+cake|food|kind=cake
+sword blade dagger knife|object|kind=sword
+key|object|kind=key
+heart|object|kind=heart
+star|object|kind=star
+ring|object|kind=ring
+crown tiara|object|kind=crown
+hammer mallet|object|kind=hammer
+axe|object|kind=axe
+shield|object|kind=shield
+bone|object|kind=bone
+arrow|object|kind=arrow
+skull|object|kind=skull
+anchor|object|kind=anchor
+gem diamond crystal|object|kind=gem
+cloud|object|kind=cloud
+moon|object|kind=moon
+sun|object|kind=sun
+keychain tag nametag plaque coaster badge sign medallion|tag|
+sphere ball globe orb|shape|kind=sphere
+cube box block|shape|kind=cube
+cylinder tube|shape|kind=cylinder
+cone|shape|kind=cone
+torus donutring|shape|kind=torus
+spiral twist swirl|shape|kind=spiral
+`.trim().split('\n');
+
+/* things you can add to a subject ("wearing a crown", "holding a sword") */
+const ACC_SRC = `
+hat|hat|top
+cap|hat|cap
+crown tiara|crown|top
+helmet|helmet|top
+glasses sunglasses goggles|glasses|face
+bow|bow|top
+cape cloak|cape|back
+scarf|scarf|neck
+backpack|pack|back
+sword blade dagger|sword|hand
+shield|shield|hand2
+staff wand|staff|hand
+axe|axe|hand
+hammer|hammer|hand
+umbrella|umbrella|hand
+flag|flag|hand
+flower|flower|hand
+balloon|balloon|hand
+bone|bone|mouth
+heart|heart|hand
+star|star|hand
+guitar|guitar|hand
+cup mug|mug|hand
+`.trim().split('\n');
+
+const TRAIT_WORDS = {
+  head: 'heads', wing: 'wings', leg: 'legs', arm: 'arms', eye: 'eyes', horn: 'horns', tail: 'tail', ear: 'ears', antenna: 'antenna', antennae: 'antenna', spike: 'spikes', spine: 'spikes',
+  wheel: 'wheels', neck: 'neck', trunk: 'trunk', tusk: 'tusks', mane: 'mane', beak: 'beak', fin: 'fins', claw: 'claws', snout: 'snout', nose: 'snout', roof: 'roof', floor: 'floors', story: 'floors', storey: 'floors',
+  tower: 'towers', window: 'windows', chimney: 'chimney', door: 'door', sail: 'sails', mast: 'masts', funnel: 'funnels', hump: 'hump', shell: 'shell', foot: 'feet', feet: 'feet', hand: 'hands', body: 'body', belly: 'belly', wheel_: 'wheels', engine: 'engines', propeller: 'props', rotor: 'props', blade: 'blades', handle: 'handle', lid: 'lid', spout: 'spout', base: 'base', stand: 'base', pedestal: 'base', hole: 'holes', ring: 'rings', layer: 'layers', tier: 'layers', petal: 'petals', branch: 'branches', teeth: 'teeth', tooth: 'teeth', fang: 'teeth', crest: 'crest', fur: 'fur',
+};
+const STYLE_WORDS = {
+  floppy: ['ears', 'floppy'], droopy: ['ears', 'floppy'], pointy: ['ears', 'pointy'], pointed: ['ears', 'pointy'], bunny: ['ears', 'long'], curly: ['tail', 'curl'], curled: ['tail', 'curl'], fluffy: ['tail', 'fluffy'], bushy: ['tail', 'fluffy'], forked: ['tail', 'forked'],
+  antlers: ['horns', 'antlers'], antlered: ['horns', 'antlers'], twisted: ['horns', 'spiral'], spiral: ['horns', 'spiral'], curved: ['horns', 'long'],
+};
+const GLOBAL_ADJ = [
+  [/^(tall|lanky|towering)$/, { hgt: 1.3, leg: 1.15 }], [/^(short|squat|stubby|dumpy)$/, { hgt: .8, leg: .8 }], [/^(long|lengthy|elongated|stretched)$/, { len: 1.35 }],
+  [/^(fat|chubby|plump|round|rotund|chunky|stocky|big-?bellied|pudgy|portly)$/, { bulk: 1.35 }], [/^(thin|skinny|slim|slender|lean|narrow|scrawny)$/, { bulk: .72 }],
+  [/^(cute|chibi|kawaii|baby|adorable|kiddie|toy)$/, { head: 1.45, leg: .75, eye: 1.4 }], [/^(muscular|strong|buff|burly|mighty|beefy)$/, { bulk: 1.3, arm: 1.2 }], [/^(wide|broad)$/, { bulk: 1.25 }],
+];
+const SIZE_UP = /^(big|large|huge|giant|enormous|massive|oversized|gigantic|great|long|extra-long|thick|wide|broad|tall)$/, SIZE_DOWN = /^(small|tiny|little|mini|miniature|short|stubby|petite|thin|narrow|slim|stunted)$/;
+const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft|cubic|voxel|lowpoly|low-poly|angular|geometric)$/, 'boxy'], [/^(spiky|spikey|spiked|thorny|prickly)$/, 'spiky'], [/^(winged|flying)$/, 'wings'], [/^(horned)$/, 'horns'], [/^(armored|armoured|armor|armour)$/, 'armor'], [/^(scary|evil|angry|fierce|mean|monstrous|menacing)$/, 'fierce'], [/^(hollow|open|empty)$/, 'hollow'], [/^(smooth|simple|minimal)$/, 'simple']];
+const NOBASE = /\b(no|without)\s+(a\s+)?(base|stand|plinth|pedestal)\b/, WANTBASE = /\b(with|on)\s+(a\s+)?(base|stand|plinth|pedestal|platform)\b/;
+const STOP = new Set('a an the of for to in on at by is are be it its this that these those my your our their me i you we please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant'.split(' '));
+const COLORS = new Set('black white blue red green purple orange yellow pink grey gray silver gold golden teal brown cyan magenta navy maroon beige tan turquoise violet'.split(' '));
+const CONNECT = new Set('with wearing holding carrying has have having plus featuring riding using sporting rocking and on'.split(' '));
+
+const LEX = new Map(), ACC = new Map();
+for (const line of LEX_SRC) { const [names, arch, pre] = line.split('|'); const preset = {}; for (const kv of (pre || '').trim().split(/\s+/).filter(Boolean)) { const [k, v] = kv.split('='); preset[k] = isNaN(+v) ? v : +v; } for (const n of names.trim().split(/\s+/)) if (!LEX.has(n)) LEX.set(n, { arch, preset, name: names.trim().split(/\s+/)[0], word: n }); }
+for (const line of ACC_SRC) { const [names, kind, at] = line.split('|'); for (const n of names.split(' ')) ACC.set(n, { kind, at }); }
+
+/* ---------------- tiny helpers ---------------- */
+const stem = (w) => (w.length > 4 && /ies$/.test(w) ? w.slice(0, -3) + 'y' : w.length > 4 && /(ses|xes|ches|shes)$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w);
+function lev(a, b, max = 2) { if (Math.abs(a.length - b.length) > max) return max + 1; const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
+function lookup(word) {
+  if (LEX.has(word)) return LEX.get(word); const s = stem(word); if (LEX.has(s)) return LEX.get(s);
+  if (word.length >= 4) { let best = null, bd = 9; const lim = word.length >= 7 ? 2 : 1; for (const [k, v] of LEX) { if (k.length < 4) continue; const d = lev(s, k, lim); if (d <= lim && d < bd) { best = v; bd = d; } } if (best) return best; }
+  return null;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------------- understanding a description ---------------- */
+function understand(text, lessons = []) {
+  const notes = []; let raw = String(text || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9\s'-]/g, ' ');
+  const applied = [];
+  for (const L of lessons) { if (!L || L.active === 0) continue; const toks = String(L.phrase || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !STOP.has(x)).map(stem); if (!toks.length) continue; const have = new Set(raw.split(/[^a-z0-9]+/).map(stem)); if (toks.every((t) => have.has(t) || [...have].some((h) => h.length > 4 && t.length > 4 && lev(h, t, 1) <= 1))) applied.push(L); }
+  applied.sort((a, b) => String(b.phrase).length - String(a.phrase).length);
+  for (const L of applied.slice(0, 2)) if (L.fix_text) raw += ' ' + String(L.fix_text).toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ');
+  raw = raw.replace(/\b(ice cream)\b/g, 'icecream').replace(/\bteddy bear\b/g, 'teddy').replace(/\bhot air balloon\b/g, 'balloon').replace(/\bspace ?ship\b/g, 'spaceship').replace(/\bt[- ]rex\b/g, 'trex').replace(/\bsnow ?man\b/g, 'snowman').replace(/\bchristmas tree\b/g, 'pine').replace(/\blady ?bug\b/g, 'ladybug').replace(/\bflying saucer\b/g, 'ufo').replace(/\bkey ?chain\b/g, 'keychain').replace(/\bname ?tag\b/g, 'nametag').replace(/\blight ?house\b/g, 'lighthouse').replace(/\bwind ?mill\b/g, 'windmill').replace(/\bcup ?cake\b/g, 'cupcake').replace(/\bpickup truck\b/g, 'truck').replace(/\bmotor ?cycle\b/g, 'motorcycle').replace(/\bbook ?shelf\b/g, 'shelf').replace(/\bflower ?pot\b/g, 'flowerpot').replace(/\btea ?pot\b/g, 'teapot');
+  /* "three-headed", "six legged", "two winged" */
+  const tok = []; const comp = raw.replace(/\b([a-z]+)[- ](headed|legged|winged|eyed|armed|tailed|horned|wheeled|storied|storey|story|floored)\b/g, (m, n, k) => { const c = NUMW[n] || (isNaN(+n) ? 0 : +n); if (!c) return m; return ` ${c} ${({ headed: 'head', legged: 'leg', winged: 'wing', eyed: 'eye', armed: 'arm', tailed: 'tail', horned: 'horn', wheeled: 'wheel', storied: 'floor', storey: 'floor', story: 'floor', floored: 'floor' })[k]} `; });
+  for (const w of comp.replace(/-/g, ' ').split(/\s+/).filter(Boolean)) tok.push(w);
+
+  const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], base: null, count: 1, size: null };
+  const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
+  let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
+  const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
+  const addSubject = (e, adj, cnt) => { const s = { ...e, adj: adj.slice(), cnt: cnt || 1 }; bp.subjects.push(s); if (!bp.subject) { bp.subject = s; bp.arch = e.arch; bp.preset = { ...e.preset }; } };
+  for (let i = 0; i < tok.length; i++) {
+    const w = tok[i];
+    if (/^\d+$/.test(w)) { pendNum = clamp(+w, 0, 99); globalPend.push(...pendAdj); pendAdj = []; continue; }
+    if (NUMW[w] && !(w === 'one' && ACC.has(tok[i + 1]))) { pendNum = NUMW[w]; globalPend.push(...pendAdj); pendAdj = []; continue; }
+    if (CONNECT.has(w)) { connector = w; pendAdj = []; globalPend = []; pendNum = 0; continue; }
+    if (COLORS.has(w) || STOP.has(w)) { if (SIZE_UP.test(w) || SIZE_DOWN.test(w)) pendAdj.push(w); continue; }
+    let f = FLAGS.find(([re]) => re.test(w)); if (f) { bp.flags[f[1]] = true; continue; }
+    if (STYLE_WORDS[w]) { const [k, v] = STYLE_WORDS[w]; bp.t[k] = v; continue; }
+    const g = GLOBAL_ADJ.find(([re]) => re.test(w)); if (g) { pendAdj.push(w); continue; }
+    if (SIZE_UP.test(w) || SIZE_DOWN.test(w)) { pendAdj.push(w); continue; }
+    const tk = traitKey(w);
+    const ent = lookup(w), accE = ACC.get(w) || ACC.get(stem(w));
+    /* accessories: after with/wearing/holding... and the subject already exists */
+    if (accE && bp.subject && (CONNECT.has(connector) || connector === '')) { if (!(ent && !CONNECT.has(connector) && connector !== 'and')) { bp.acc.push({ ...accE, name: w, cnt: pendNum || 1, adj: pendAdj.slice() }); pendNum = 0; pendAdj = []; continue; } }
+    if (tk && !(ent && !bp.subject && ['tower', 'ring', 'blade', 'base', 'stand', 'shell', 'body', 'roof'].indexOf(w) < 0)) {
+      /* a part of the subject */
+      const cnt = pendNum; bp.t[tk] = tk === 'tail' || tk === 'neck' || tk === 'snout' || tk === 'trunk' || tk === 'beak' || tk === 'hump' || tk === 'shell' || tk === 'mane' || tk === 'roof' || tk === 'chimney' || tk === 'door' || tk === 'base' || tk === 'handle' || tk === 'lid' || tk === 'spout' || tk === 'crest' || tk === 'belly' || tk === 'body' ? (bp.t[tk] && typeof bp.t[tk] === 'string' ? bp.t[tk] : 1) : (cnt || bp.t[tk] || (tk === 'wings' || tk === 'horns' || tk === 'ears' || tk === 'antenna' || tk === 'arms' || tk === 'eyes' || tk === 'fins' || tk === 'tusks' || tk === 'blades' || tk === 'props' ? 2 : tk === 'spikes' ? 8 : tk === 'legs' ? 4 : tk === 'wheels' ? 4 : tk === 'heads' ? 1 : tk === 'floors' ? 2 : 2));
+      if (tk === 'base') bp.base = true;
+      if (tk === 'tail' || tk === 'neck') bp.t[tk] = bp.t[tk] || 1;
+      const sk = ({ heads: 'head', wings: 'wing', legs: 'leg', arms: 'arm', eyes: 'eye', horns: 'horn', ears: 'ear', spikes: 'spk', wheels: 'wheel', tusks: 'tusk', fins: 'fin', props: 'prop', blades: 'blade', antenna: 'ant', trunk: 'trunk', snout: 'snout', beak: 'beak', neck: 'neck', tail: 'tail', roof: 'roof', towers: 'tower', floors: 'floor', mane: 'mane', feet: 'feet', hands: 'hand', body: 'len', belly: 'belly', handle: 'handle', windows: 'win', claws: 'claw', teeth: 'teeth' })[tk];
+      for (const a of pendAdj) { const up = SIZE_UP.test(a), dn = SIZE_DOWN.test(a); if (sk) { bump(bp.p, sk, up ? 1.55 : dn ? 0.62 : 1); } const gg = GLOBAL_ADJ.find(([re]) => re.test(a)); if (gg && sk && !up && !dn) { if (/^(fat|chubby|plump|round)/.test(a)) bump(bp.p, sk + 'T', 1.4); } }
+      if (tk === 'body' || tk === 'belly') for (const a of pendAdj) { if (/^(fat|chubby|plump|round|big|large|huge|wide|thick|stocky)$/.test(a)) bump(bp.p, 'bulk', 1.3); if (/^(thin|skinny|slim|small|narrow)$/.test(a)) bump(bp.p, 'bulk', .75); if (/^(long)$/.test(a)) bump(bp.p, 'len', 1.3); }
+      if (cnt && ['heads', 'legs', 'arms', 'eyes', 'wings', 'horns', 'ears', 'spikes', 'wheels', 'tusks', 'fins', 'floors', 'towers', 'antenna', 'props', 'blades'].includes(tk)) bp.t[tk] = clamp(cnt, 0, tk === 'spikes' ? 30 : 12);
+      pendNum = 0; pendAdj = []; continue;
+    }
+    const exactEnt = LEX.has(w) || LEX.has(stem(w));
+    if (ent && !exactEnt && tok[i + 1] && (LEX.has(tok[i + 1]) || LEX.has(stem(tok[i + 1])))) continue; /* a near-miss word right before a real one is just a describing word: "cruise ship" */
+    if (ent) {
+      const cnt = pendNum || 1; const adj = globalPend.concat(pendAdj); pendNum = 0; pendAdj = []; globalPend = [];
+      if (!bp.subject) { addSubject(ent, adj, cnt); last = bp.subject; }
+      else if (ACC.has(w) && connector !== 'and') { bp.acc.push({ ...ACC.get(w), name: w, cnt, adj }); }
+      else if (/^(platform|base|stand|plinth|pedestal)$/.test(w)) { bp.base = true; }
+      else if (bp.subjects.length < 3 && (connector === 'and' || (exactEnt && (connector === 'with' || connector === 'on')))) { addSubject(ent, adj, cnt); }
+      else notes.push(`I left out "${w}".`);
+      connector = ''; continue;
+    }
+    if (accE) { bp.acc.push({ ...accE, name: w, cnt: pendNum || 1, adj: pendAdj.slice() }); pendNum = 0; pendAdj = []; continue; }
+    if (/^(platform|base|stand|plinth|pedestal|skateboard|surfboard)$/.test(w)) { bp.base = true; continue; }
+    if (/^(on|and|or)$/.test(w) || w.length < 3) continue;
+    bp.unknown.push(w);
+  }
+  /* global adjectives apply to the subject */
+  const allAdj = []; for (const s of bp.subjects.slice(0, 1)) for (const a of s.adj) allAdj.push(a);
+  for (const a of allAdj) { const g = GLOBAL_ADJ.find(([re]) => re.test(a)); if (g) for (const [k, v] of Object.entries(g[1])) bump(bp.p, k, v); }
+  for (const s of bp.subjects.slice(0, 1)) for (const a of s.adj) if (SIZE_UP.test(a) && !GLOBAL_ADJ.find(([re]) => re.test(a))) bp.size = 'big'; else if (SIZE_DOWN.test(a)) bp.size = 'small';
+  for (const m of raw.matchAll(/\b(?:no|without|minus)\s+(?:a\s+|any\s+)?([a-z]+)/g)) { const k = traitKey(m[1]); if (k && !['base'].includes(k)) bp.t[k] = 'none'; }
+  if (NOBASE.test(raw)) bp.base = false; else if (WANTBASE.test(raw)) bp.base = true;
+  /* the owner's saved corrections can pin the body plan and proportions */
+  for (const L of applied.slice(0, 2)) {
+    if (L.arch && L.arch !== 'auto') { bp.arch = L.arch; if (!bp.subject) bp.subject = { name: L.phrase, arch: L.arch, preset: {} }; }
+    for (const [k, v] of Object.entries(L.traits || {})) bp.t[k] = v;
+    for (const [k, v] of Object.entries(L.p || {})) bp.p[k] = (bp.p[k] || 1) * (+v || 1);
+    notes.push(`Used the owner's correction for "${L.phrase}".`);
+  }
+  if (!bp.subject) {
+    /* nothing recognisable: build a generic creature if it has creature parts, otherwise a generic figure */
+    const live = bp.t.legs || bp.t.eyes || bp.t.tail || bp.t.heads || bp.t.wings || bp.t.ears || bp.t.horns;
+    bp.arch = live ? 'quad' : 'generic'; bp.subject = { name: bp.unknown[0] || 'figure', arch: bp.arch, preset: {} }; bp.preset = live ? { ears: 'round', snout: .7 } : {};
+    if (bp.unknown.length) notes.push(`I don't know the word "${bp.unknown[0]}" yet, so I built a general ${live ? 'creature' : 'figure'} from the other words. The owner can teach me what it looks like.`);
+  }
+  return { bp, applied, notes };
+}
+
+
+/* ---------------- building the model ---------------- */
+const ARCH = () => { const A = require('./scratch-build'), B = require('./scratch-build2'); return { quad: A.quad, upright: A.upright, bird: A.bird, fish: A.fish, serpent: A.serpent, snail: A.snail, insect: A.insect, ghost: A.ghost, snowman: A.snowman, vehicle: B.vehicle, craft: B.craft, vessel: B.vessel, building: B.building, vessel2: B.container, furniture: B.furniture, plant: B.plant, food: B.food, object: B.object, tag: B.tag, shape: B.shape, generic: B.generic }; };
+const PROP_KEYS = ['len', 'hgt', 'bulk', 'leg', 'head', 'neck', 'tail', 'ear', 'wing', 'horn', 'arm', 'snout', 'eye', 'trunk', 'beak', 'dorsal', 'wheel', 'abdomen', 'legT'];
+function moved(part, dx, dz) { const q = part.slice(); if (q[0] === 'k') { q[1] += dx; q[3] += dz; q[4] += dx; q[6] += dz; } else if (q[0] === 'w') { for (const i of [1, 4, 7]) q[i] += dx; for (const i of [3, 6, 9]) q[i] += dz; } else { q[1] += dx; q[3] += dz; } return q; }
+function boxOf(p) { const t = p[0]; if (t === 'k') { const r = Math.max(p[7], p[8]); return [Math.min(p[1], p[4]) - r, Math.min(p[2], p[5]) - r, Math.min(p[3], p[6]) - r, Math.max(p[1], p[4]) + r, Math.max(p[2], p[5]) + r, Math.max(p[3], p[6]) + r]; } if (t === 'w') { const xs = [p[1], p[4], p[7]], ys = [p[2], p[5], p[8]], zs = [p[3], p[6], p[9]]; return [Math.min(...xs), Math.min(...ys), Math.min(...zs), Math.max(...xs), Math.max(...ys), Math.max(...zs)]; } const [, x, y, z, a, b, c] = p; const e = t === 's' ? [a, b, c] : t === 'b' ? [a / 2, b / 2, c / 2] : [a, b / 2, a]; return [x - e[0], y - e[1], z - e[2], x + e[0], y + e[1], z + e[2]]; }
+
+function buildOne(bp, subj) {
+  const A = ARCH(); const arch = subj.arch; const PRE = { ...(subj.preset || {}) }; const T = bp.t;
+  const o = require('./scratch-build').makeCtx(!!(bp.flags.boxy || PRE.boxy));
+  const NK = { earsN: 'ears', hornsN: 'horns' };
+  const cnt = (k, d) => { const t = T[NK[k] || k]; if (t === 'none') return 0; if (typeof t === 'number') return t; if (NK[k]) return d; const p = PRE[k]; return typeof p === 'number' ? p : d; };
+  const DEFS = { ears: 'pointy', horns: 'long', tail: 'long' };
+  const str = (k, d) => { const t = T[k]; if (t === 'none') return 'none'; if (typeof t === 'string') return t; if (typeof PRE[k] === 'string') return PRE[k]; if (t) return DEFS[k] || d; return typeof d === 'string' && k === 'tail' ? 'none' : (k === 'ears' || k === 'horns' || k === 'tail') ? 'none' : d; };
+  const pr = (k) => (typeof PRE[k] === 'number' ? PRE[k] : 1) * (bp.p[k] || 1);
+  const M = { T, PRE, cnt, str, pr };
+  if (bp.flags.wings && !T.wings) T.wings = 2; if (bp.flags.horns && !T.horns) T.horns = 'small'; if (bp.flags.spiky && !T.spikes) T.spikes = 8;
+  (bp.subject && bp.subject.word ? null : null);
+  const fn = A[arch] || A.generic; const sbp = { ...bp, subject: subj, acc: bp.acc.slice() };
+  fn(o, sbp, M);
+  return { o, acc: sbp.acc, M };
+}
+
+function generate(text, lessons = []) {
+  const { bp, applied, notes } = understand(text, lessons); bp.raw = String(text || '').toLowerCase();
+  const subs = bp.subjects.length ? bp.subjects.slice(0, 3) : [bp.subject];
+  if (bp.subject && bp.subject.arch !== bp.arch) subs[0] = { ...subs[0], arch: bp.arch };
+  const built = []; let accDone = false;
+  subs.forEach((sj, i) => {
+    const b2 = i === 0 ? bp : { ...bp, t: {}, p: {}, flags: {}, acc: [], raw: '' };
+    const r = buildOne(b2, { ...sj, preset: i === 0 ? { ...sj.preset, ...bp.preset } : sj.preset }); built.push(r);
+  });
+  /* accessories belong to the first subject */
+  const first = built[0]; const accNotes = [];
+  for (const a of first.acc.slice(0, 6)) { try { ARCH() && require('./scratch-build2').accessory(first.o, bp, a); accNotes.push(a.kind); } catch { /* skip */ } }
+  /* several subjects stand side by side */
+  let parts = [], cuts = [], radius = 0, needsBase = false, zoff = 0; const gap = 7;
+  built.forEach((r, i) => {
+    let lo = 1e9, hi = -1e9; for (const p of r.o.P) { const b = boxOf(p); lo = Math.min(lo, b[2]); hi = Math.max(hi, b[5]); }
+    const w = hi - lo, shift = built.length > 1 ? zoff - lo : 0; zoff += w + gap;
+    for (const p of r.o.P) parts.push(shift ? moved(p, 0, shift) : p); for (const c of r.o.C) cuts.push(shift ? moved(c, 0, shift) : c);
+    radius = Math.max(radius, r.o.A.radius || 0); needsBase = needsBase || r.o.A.needsBase || built.length > 1;
+  });
+  if (built.length > 1) { let lo = 1e9, hi = -1e9; for (const p of parts) { const b = boxOf(p); lo = Math.min(lo, b[2]); hi = Math.max(hi, b[5]); } const dz = -(lo + hi) / 2; parts = parts.map((p) => moved(p, 0, dz)); cuts = cuts.map((p) => moved(p, 0, dz)); }
+  const wantBase = bp.base === true || (bp.base !== false && needsBase && !(built[0].o.A.flat));
+  if (wantBase) { let mx = 0, mz = 0; for (const p of parts) { const b = boxOf(p); mx = Math.max(mx, Math.abs(b[0]), Math.abs(b[3])); mz = Math.max(mz, Math.abs(b[2]), Math.abs(b[5])); } const R = Math.max(10, Math.min(radius || 14, Math.max(mx, mz) * 1.02) + 2); parts.push(built.length > 1 ? ['b', 0, 1.2, 0, mx * 2 + 4, 2.4, mz * 2 + 4] : ['c', 0, 1.2, 0, Math.max(R, Math.min(mx, mz)), 2.4]); }
+  /* keep it printable and light: round, drop nothing but cap the count, and put a plain solid first (the scale reference) */
+  parts = parts.slice(0, 280).map((p) => p.map((v, i) => (i === 0 ? v : +(+v).toFixed(2)))); cuts = cuts.slice(0, 40).map((p) => p.map((v, i) => (i === 0 ? v : +(+v).toFixed(2))));
+  if (!parts.some((p) => ['s', 'b', 'c', 'n'].includes(p[0]))) { const k = parts[0]; parts.unshift(k && k[0] === 'k' ? ['s', k[1], k[2], k[3], k[7], k[7], k[7]] : ['s', 0, 4, 0, 4, 4, 4]); }
+  const mainIdx = parts.findIndex((p) => ['s', 'b', 'c', 'n'].includes(p[0]) && p[4] > 0); if (mainIdx > 0) { const [m] = parts.splice(mainIdx, 1); parts.unshift(m); }
+  /* a plain-words account of what was built (shown to the visitor and the owner) */
+  const T = bp.t, bits = []; const nm = bp.subjects.map((s) => s.word || s.name).join(' + ') || (bp.subject && bp.subject.name) || 'figure';
+  const PL = { quad: 'a four-legged animal body', upright: 'a standing figure', bird: 'a bird', fish: 'a fish', serpent: 'a snake-like body', snail: 'a snail', insect: 'a many-legged bug', ghost: 'a ghost', snowman: 'a stacked snowman', vehicle: 'a vehicle', craft: 'an aircraft or spacecraft', vessel: 'a boat', building: 'a building', vessel2: 'a hollow container (lathe-turned)', furniture: 'a piece of furniture', plant: 'a plant', food: 'a food shape', object: 'an object', tag: 'a flat tag', shape: 'a geometric shape', generic: 'a general figure' };
+  bits.push(`Body plan: ${PL[bp.arch] || bp.arch} for "${nm}"`);
+  const traits = []; for (const [k, v] of Object.entries(T)) if (v && v !== 'none' && !['base'].includes(k)) traits.push(typeof v === 'number' && v > 1 ? `${k} ×${v}` : k); if (traits.length) bits.push('Parts from your words: ' + traits.join(', '));
+  const pp = Object.entries(bp.p).filter(([, v]) => Math.abs(v - 1) > .05).map(([k, v]) => `${k} ${v > 1 ? '↑' : '↓'}`); if (pp.length) bits.push('Proportions: ' + pp.join(', '));
+  if (accNotes.length) bits.push('Accessories: ' + accNotes.join(', '));
+  if (wantBase) bits.push('Added a flat base so it stands and prints well');
+  return { parts, cuts, arch: bp.arch, subject: nm, known: !bp.unknown.length || bp.subjects.length > 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
+}
+
+module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem };

@@ -1,7 +1,7 @@
 // Interactive 3D preview (three.js, loaded only when a preview is on screen).
 // Shows the REAL model: a quick low-detail mesh first, then the full preview mesh swaps in.
 let THREE;
-async function lib() { return (THREE ||= await import('/vendor/three.module.js')); }
+async function lib() { return (THREE ||= await import('./vendor/three.module.js')); }
 
 // Compact welded mesh (see lib/previewmesh.js) -> smooth-shaded indexed geometry, Z-up -> Y-up.
 function binGeometry(T, buf) {
@@ -60,14 +60,21 @@ export async function mountViewer(el, parts, { color = '#2f6bff', auto = true, m
   }
   function blocks(p) { // instant stand-in while the real mesh loads
     clearGroup(); const bm = new T.Box3();
-    for (const [t, x, y, z, a, b, c] of p) {
+    for (const P of p) {
+      const [t, x, y, z, a, b, c] = P;
+      if (t === 'k' || t === 'w') { /* tapered tube / flat plate (from-scratch models) */
+        let m2;
+        if (t === 'k') { const A = new T.Vector3(x, y, z), B = new T.Vector3(a, b, c), d = B.clone().sub(A), len = Math.max(d.length(), 1e-3); m2 = new T.Mesh(new T.CylinderGeometry(P[8] || 0.5, P[7] || 0.5, len, 14), mat); m2.position.copy(A.add(B).multiplyScalar(0.5)); m2.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); }
+        else { const g2 = new T.BufferGeometry(); g2.setAttribute('position', new T.Float32BufferAttribute([x, y, z, a, b, c, P[7], P[8], P[9]], 3)); g2.computeVertexNormals(); const m3 = mat.clone(); m3.side = T.DoubleSide; m2 = new T.Mesh(g2, m3); }
+        m2.castShadow = true; group.add(m2); continue;
+      }
       let g = t === 's' ? new T.SphereGeometry(1, 24, 16) : t === 'b' ? new T.BoxGeometry(a, b, c) : t === 'c' ? new T.CylinderGeometry(a, a, b, 24) : new T.ConeGeometry(a, b, 24);
       const m = new T.Mesh(g, mat); m.position.set(x, y, z); if (t === 's') m.scale.set(a, b, c); m.castShadow = true; group.add(m);
     }
     if (group.children.length) { bm.setFromObject(group); fit(bm); }
   }
   async function getBuf(lod) {
-    if (meshSpec) { const r = await fetch('/api/design/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...meshSpec(), lod }) }); if (!r.ok) throw new Error('preview'); return r.arrayBuffer(); }
+    if (meshSpec) { const ms = meshSpec(); const r = await fetch(ms.url || '/api/design/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...ms, url: undefined, lod }) }); if (!r.ok) throw new Error('preview'); return r.arrayBuffer(); }
     const r = await fetch(`${meshUrl}${meshUrl.includes('?') ? '&' : '?'}lod=${lod}`); if (!r.ok) throw new Error('preview'); return r.arrayBuffer();
   }
   async function loadReal() {
