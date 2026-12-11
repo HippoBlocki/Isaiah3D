@@ -19,9 +19,10 @@ child.stdout.on('data', b => { output += b.toString(); });
 child.stderr.on('data', b => { output += b.toString(); });
 
 async function request(url, options = {}) {
-  const headers = { ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(options.token ? { Authorization: 'Bearer ' + options.token } : {}), ...(options.headers || {}) };
+  const method = options.method || (options.body !== undefined ? 'POST' : 'GET');
+  const headers = { ...(method !== 'GET' ? { 'Content-Type': 'application/json' } : {}), ...(options.token ? { Authorization: 'Bearer ' + options.token } : {}), ...(options.headers || {}) };
   const response = await fetch(base + url, {
-    method: options.method || (options.body !== undefined ? 'POST' : 'GET'),
+    method,
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     signal: AbortSignal.timeout(options.timeout || 90000)
