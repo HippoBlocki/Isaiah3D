@@ -143,7 +143,7 @@ function upright(o, bp, M) {
   if (cnt('beard', 0)) { o.e(hx + HR * .55, hy - HR * .85, 0, HR * .55, HR * 1.05, HR * .75); o.k([hx + HR * .5, hy - HR * 1.4, 0], [hx + HR * .5, hy - HR * 2.6, 0], HR * .55, .6); }
   /* arms */
   const nArms = clamp(cnt('arms', 2), 0, 8), aLen = 15 * armP * (dino ? .45 : 1);
-  const hands = []; for (let i = 0; i < nArms; i++) { const z = i % 2 ? -1 : 1, row = Math.floor(i / 2); const sy = ty + TY * .62 - row * 5, sx = dino ? TW * 1.2 : 0; const hnd = [sx + 3 + row * 2, sy - aLen * (1 - row * .1), z * (TW + 5 + row * 3)]; o.limb([sx, sy, z * (TW * .85)], hnd, 3.1, 2.5); o.e(hnd[0], hnd[1] - 1, hnd[2], 3, 3, 3); hands.push(hnd); }
+  const hands = []; for (let i = 0; i < nArms; i++) { const z = i % 2 ? -1 : 1, row = Math.floor(i / 2); const sy = ty + TY * .62 - row * 5, sx = dino ? TW * 1.2 : 0; const hnd = [sx + 3 + row * 2, sy - aLen * (1 - row * .1), z * (TW + 5 + row * 3)]; o.limb([sx, sy, z * (dino ? TW * .85 : TD * .52)], hnd, 3.1, 2.5); o.e(hnd[0], hnd[1] - 1, hnd[2], 3, 3, 3); hands.push(hnd); }
   /* tail / wings / extras */
   const tl = str('tail', 'none'); if (tl !== 'none') { const base = [-TW * (dino ? 2.1 : .9), ty - TY * .5, 0]; const L = dino ? 3 : 1.1; o.chain([[...base, 4.2], [base[0] - 10 * L, base[1] - 1, 0, 3.4], [base[0] - 20 * L, base[1] + (dino ? -1 : 3), 0, 2.6], [base[0] - 29 * L, base[1] + (dino ? 1 : 8), 0, 1.6]]); }
   const nW = cnt('wings', 0); if (nW) wings(o, [-1, ty + TY * .6, TD * .5], nW, pr('wing') * .85, 1, 1, 1);
