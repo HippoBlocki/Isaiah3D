@@ -6,7 +6,7 @@ Run: `npm install && npm start` (Node 22.13+), then open http://localhost:3000.
 First visit to `/#/admin` creates the owner (Administrator) account. Staff accounts and permissions: Admin > Staff.
 
 Environment: `PORT`, `DATA_DIR` (database, uploads, backups), `BASE_URL` (for QR codes/SEO), `RESEND_API_KEY` + `MAIL_FROM` (real email delivery; without them emails are saved in the Admin Outbox).
-Business clock: orders Mon-Sat, none Sunday; the processing timer counts only Tue-Fri and skips pause-mode days. Time zone is set in Admin > Settings.
+Business clock: orders Mon-Sat, none Sunday; the processing timer counts Monday-Friday and skips pause-mode days. Time zone is set in Admin > Settings.
 
 ## AI complete: pictures → angles → staging → 3D model
 Admin → Quick setup → add 1–4 of your own pictures and mark which side each shows (front/side/back/top).
