@@ -83,6 +83,8 @@ async function waitForServer() {
       phrase: 'audit cupcake', fix_text: 'audit test lesson', arch: 'food', traits: {}, p: {}, image: '', notes: 'Temporary automated test'
     }});
     assert.ok(Array.isArray(created.body.lessons) && created.body.lessons.some(x => x.phrase === 'audit cupcake'));
+    const lessonRow = created.body.lessons.find(x => x.phrase === 'audit cupcake');
+    assert.ok(lessonRow && lessonRow.id, 'Saved lesson has no database ID');
     const test = await request('/api/admin/modelcreator/test', { token, body: { prompt: 'audit cupcake' } });
     assert.ok(Number(test.body.parts) > 0, 'Model Creator produced no parts');
     assert.ok(Array.isArray(test.body.how), 'Model Creator did not return build explanation');
@@ -110,8 +112,8 @@ async function waitForServer() {
     assert.ok(stl.body instanceof ArrayBuffer && stl.body.byteLength > 84, 'STL generation returned an empty file');
     passed.push('custom design STL generation');
 
-    const after = await request('/api/admin/modelcreator/lessons', { token, method: 'DELETE' });
-    assert.ok(Array.isArray(after.body.lessons), 'Model Creator lesson delete did not return refreshed state');
+    const after = await request('/api/admin/modelcreator/lessons/' + lessonRow.id, { token, method: 'DELETE' });
+    assert.ok(Array.isArray(after.body.lessons) && !after.body.lessons.some(x => x.id === lessonRow.id), 'Model Creator lesson delete did not remove the lesson');
     passed.push('Model Creator lesson deletion');
 
     console.log('PASS: ' + passed.length + ' integration groups');
