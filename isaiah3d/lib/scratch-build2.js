@@ -169,7 +169,20 @@ function food(o, bp, M) {
 function object(o, bp, M) {
   const { cnt, pr } = M; const kind = M.PRE.kind || 'gem', S = pr('bulk'), H = pr('hgt');
   const A = (top, rx, extra = {}) => { o.A = { head: [0, top, 0], hr: rx * .5, headTop: [0, top, 0], back: [-rx, top * .5, 0], top, front: rx, rx, rz: rx, radius: rx + 5, hand: [rx, top * .4, 0], side: rx, backX: -rx, backY: top * .5, ...extra }; };
-  if (kind === 'sword') { const BL = 50 * H; o.b(0, 14 + BL / 2, 0, 6.4, BL, 1.9); o.w([-3.2, 14 + BL, 0], [3.2, 14 + BL, 0], [0, 14 + BL + 10, 0], 1.9); o.b(0, 13, 0, 22, 3.2, 4); o.c(0, 5.5, 0, 2.2, 14); o.e(0, -.5, 0, 3.6, 3.6, 3.6); o.c(0, 1.5, 0, 9, 3); A(14 + BL + 10, 11, { needsBase: false }); }
+  if (kind === 'gift') {
+    const W = 28 * S, D = 24 * S, BH = 20 * H, bottom = 1.2, boxY = bottom + BH / 2, top = bottom + BH, band = Math.max(2.8, 3.8 * S);
+    o.b(0, boxY, 0, W, BH, D);
+    o.b(0, top - 1, 0, W + 1.4, 2, D + 1.4);
+    /* Two continuous ribbon bands wrap the box instead of floating above it. */
+    o.b(0, boxY, 0, band, BH + .5, D + .6);
+    o.b(0, boxY, 0, W + .6, BH + .5, band);
+    /* A simple bow sits on the lid. */
+    o.e(-4.2 * S, top + 2.2, 0, 5 * S, 2.1 * S, 3 * S);
+    o.e(4.2 * S, top + 2.2, 0, 5 * S, 2.1 * S, 3 * S);
+    o.e(0, top + 2, 0, 2.8 * S, 2.5 * S, 2.8 * S);
+    A(top + 5, Math.max(W, D) * .6, { needsBase: false });
+  }
+  else if (kind === 'sword') { const BL = 50 * H; o.b(0, 14 + BL / 2, 0, 6.4, BL, 1.9); o.w([-3.2, 14 + BL, 0], [3.2, 14 + BL, 0], [0, 14 + BL + 10, 0], 1.9); o.b(0, 13, 0, 22, 3.2, 4); o.c(0, 5.5, 0, 2.2, 14); o.e(0, -.5, 0, 3.6, 3.6, 3.6); o.c(0, 1.5, 0, 9, 3); A(14 + BL + 10, 11, { needsBase: false }); }
   else if (kind === 'key') { o.ring(-17, 2.6, 0, 7, 2.6, 12, 'xz', 2.6); o.b(5, 2.6, 0, 34, 5, 5); for (let i = 0; i < 3; i++) o.b(14 + i * 6, 2.6, -4.5, 3.4, 5, 6); A(6, 22); }
   else if (kind === 'heart') { o.e(0, 16, 0, 12 * S, 10, 5.6); o.e(0, 10, 0, 8.4 * S, 7.4, 5.2); o.e(0, 5, 0, 4, 4.4, 4.4); for (const z of [1, -1]) o.e(z * 6.4 * S, 24, 0, 8 * S, 7.6, 5.8); A(32, 14, { needsBase: true }); }
   else if (kind === 'star') { const n = clamp(cnt('points', 5), 3, 10); for (let i = 0; i < n; i++) { const a = (i / n) * TAU - Math.PI / 2; o.k([0, 4, 0], [Math.cos(a) * 25 * S, 4, Math.sin(a) * 25 * S], 5.4, 1); } o.e(0, 4, 0, 8, 4, 8); A(8, 24); }
