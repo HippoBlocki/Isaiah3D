@@ -5,6 +5,7 @@ on:
     branches: [modelcreator-audit-fixes]
     paths:
       - ".github/workflows/isaiah3d-audit.yml"
+      - "isaiah3d/scripts/audit-smoke.js"
   workflow_dispatch:
 
 permissions:
