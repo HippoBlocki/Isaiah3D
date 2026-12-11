@@ -38,7 +38,7 @@
     catch (e) { waiting.delete(id); rej(e); }
   });
   const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  let cache = null; const getCache = async () => { try { return cache ||= await caches.open('i3d-gen-v1'); } catch { return null; } };
+  let cache = null; const getCache = async () => { try { return cache ||= await caches.open('i3d-gen-v2'); } catch { return null; } };
   const inflight = new Map();
 
   async function runJob(job, init) {
