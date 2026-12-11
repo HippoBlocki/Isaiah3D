@@ -348,15 +348,29 @@ function generate(text, lessons = []) {
   /* accessories belong to the first subject */
   const first = built[0]; const accNotes = [];
   for (const a of first.acc.slice(0, 6)) { try { ARCH() && require('./scratch-build2').accessory(first.o, bp, a); accNotes.push(a.kind); } catch { /* skip */ } }
-  /* several subjects stand side by side */
+  /* Multiple subjects normally stand side by side. For "A under B", B is
+     built first and A is placed in front of its lower section as one scene. */
+  const underLayout = bp.relation === 'under' && built.length === 2;
   let parts = [], cuts = [], radius = 0, needsBase = false, zoff = 0; const gap = 7;
   built.forEach((r, i) => {
-    let lo = 1e9, hi = -1e9; for (const p of r.o.P) { const b = boxOf(p); lo = Math.min(lo, b[2]); hi = Math.max(hi, b[5]); }
-    const w = hi - lo, shift = built.length > 1 ? zoff - lo : 0; zoff += w + gap;
-    for (const p of r.o.P) parts.push(shift ? moved(p, 0, shift) : p); for (const c of r.o.C) cuts.push(shift ? moved(c, 0, shift) : c);
+    let shiftX = 0, shiftZ = 0;
+    if (underLayout) {
+      if (i === 1) shiftX = Math.max(12, Math.min(20, (built[0].o.A?.radius || 18) * .62));
+    } else {
+      let lo = 1e9, hi = -1e9;
+      for (const p of r.o.P) { const b = boxOf(p); lo = Math.min(lo, b[2]); hi = Math.max(hi, b[5]); }
+      const w = hi - lo; shiftZ = built.length > 1 ? zoff - lo : 0; zoff += w + gap;
+    }
+    for (const p of r.o.P) parts.push(shiftX || shiftZ ? moved(p, shiftX, shiftZ) : p);
+    for (const c of r.o.C) cuts.push(shiftX || shiftZ ? moved(c, shiftX, shiftZ) : c);
     radius = Math.max(radius, r.o.A.radius || 0); needsBase = needsBase || r.o.A.needsBase || built.length > 1;
   });
-  if (built.length > 1) { let lo = 1e9, hi = -1e9; for (const p of parts) { const b = boxOf(p); lo = Math.min(lo, b[2]); hi = Math.max(hi, b[5]); } const dz = -(lo + hi) / 2; parts = parts.map((p) => moved(p, 0, dz)); cuts = cuts.map((p) => moved(p, 0, dz)); }
+  if (built.length > 1 && !underLayout) {
+    let lo = 1e9, hi = -1e9;
+    for (const p of parts) { const b = boxOf(p); lo = Math.min(lo, b[2]); hi = Math.max(hi, b[5]); }
+    const dz = -(lo + hi) / 2;
+    parts = parts.map((p) => moved(p, 0, dz)); cuts = cuts.map((p) => moved(p, 0, dz));
+  }
   const wantBase = bp.base === true || (bp.base !== false && needsBase && !(built[0].o.A.flat));
   if (wantBase) { let mx = 0, mz = 0; for (const p of parts) { const b = boxOf(p); mx = Math.max(mx, Math.abs(b[0]), Math.abs(b[3])); mz = Math.max(mz, Math.abs(b[2]), Math.abs(b[5])); } const R = Math.max(10, Math.min(radius || 14, Math.max(mx, mz) * 1.02) + 2); parts.push(built.length > 1 ? ['b', 0, 1.2, 0, mx * 2 + 4, 2.4, mz * 2 + 4] : ['c', 0, 1.2, 0, Math.max(R, Math.min(mx, mz)), 2.4]); }
   /* keep it printable and light: round, drop nothing but cap the count, and put a plain solid first (the scale reference) */
