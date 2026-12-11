@@ -5,19 +5,36 @@ import { $, $$, esc, api, toast, shrinkImage, fileToB64 } from '/util.js';
 export function studioExtras(host, { res, st }) {
   if (!host || !res) return;
   const how = res.estimate?.how || res.how;
-  if (res.spec?.shape !== 'scratch' || !how || !how.length) return;
+  const fromScratch = res.spec?.shape === 'scratch';
   const box = document.createElement('div');
   box.className = 'check ok';
-  box.innerHTML = `<div class="ic">✎</div><div><b>Built from scratch from your words</b><span>${how.map(esc).join('<br>')}</span>
-    <span style="display:block;margin-top:8px"><button type="button" class="btn sm" id="mc_bad">This isn’t what I wanted</button></span>
-    <span id="mc_form" hidden style="display:none;margin-top:8px"><textarea id="mc_note" maxlength="300" rows="2" placeholder="What is wrong or missing? (optional)" style="width:100%"></textarea>
-    <button type="button" class="btn sm primary" id="mc_send" style="margin-top:6px">Send to the owner</button></span></div>`;
+  box.innerHTML = `<div class="ic">⚑</div><div>
+    <b>${fromScratch && how?.length ? 'Built from scratch from your words' : 'Help us improve the model generator'}</b>
+    ${fromScratch && how?.length
+      ? `<span>${how.map(esc).join('<br>')}</span>`
+      : '<span>Flag this result when the generated model does not match what you described. Your report goes to the owner for review.</span>'}
+    <span style="display:block;margin-top:8px"><button type="button" class="btn sm" id="mc_bad">Flag this model</button></span>
+    <span id="mc_form" hidden style="display:none;margin-top:8px">
+      <label for="mc_note">What did the generator get wrong or leave out? (optional)</label>
+      <textarea id="mc_note" maxlength="300" rows="2" placeholder="Describe what should have been different." style="width:100%"></textarea>
+      <button type="button" class="btn sm primary" id="mc_send" style="margin-top:6px">Send report to the owner</button>
+    </span></div>`;
   host.append(box);
   $('#mc_bad', box).onclick = () => { const f = $('#mc_form', box); f.hidden = false; f.style.display = 'block'; };
   $('#mc_send', box).onclick = async (e) => {
-    e.target.disabled = true;
-    try { await api('/design/report', { body: { prompt: st.prompt, note: $('#mc_note', box).value, ref: st.ref || '' } }); box.querySelector('b').textContent = 'Thank you — the owner will teach the model creator.'; $('#mc_form', box).style.display = 'none'; $('#mc_bad', box).remove(); }
-    catch (er) { toast(er.message, 'bad'); e.target.disabled = false; }
+    const button = e.currentTarget;
+    button.disabled = true;
+    button.textContent = 'Sending report…';
+    try {
+      await api('/design/report', { body: { prompt: st.prompt, note: $('#mc_note', box).value, ref: st.ref || '' } });
+      box.querySelector('b').textContent = 'Thank you — your report was sent to the owner.';
+      $('#mc_form', box).style.display = 'none';
+      $('#mc_bad', box).remove();
+    } catch (er) {
+      toast(er.message, 'bad');
+      button.disabled = false;
+      button.textContent = 'Send report to the owner';
+    }
   };
 }
 
