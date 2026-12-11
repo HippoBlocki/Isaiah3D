@@ -29,7 +29,7 @@ const PROPS = [['len', 'Length'], ['hgt', 'Height'], ['bulk', 'Thickness'], ['le
 
 export async function adminPanel(el, { mountViewer }) {
   let d = await api('/admin/modelcreator');
-  let rv = null, f = blank(), vw = null, report = null, analysis = null, timer = 0;
+  let rv = null, f = blank(), vw = null, report = null, analysis = null, timer = 0, liveSeq = 0;
   function blank() { return { id: 0, phrase: '', prompt: '', fix_text: '', arch: 'auto', traits: {}, p: {}, image: '', notes: '' }; }
   const draftOf = () => ({ phrase: f.phrase || f.prompt, fix_text: f.fix_text, arch: f.arch, traits: f.traits, p: f.p, image: '', notes: '' });
   const paint = () => {
@@ -53,7 +53,13 @@ export async function adminPanel(el, { mountViewer }) {
       ${d.lessons.length ? `<div class="tablewrap"><table class="data"><tbody>${d.lessons.map((l) => `<tr style="${l.active ? '' : 'opacity:.5'}"><td><b>${esc(l.phrase)}</b><br><span class="small muted">${esc(l.arch)} · ${esc(l.fix_text)}</span></td><td>${l.image && !isModel(l.image) ? `<img src="${esc(l.image)}" alt="" style="height:40px;border-radius:6px">` : l.image ? '<span class="small muted">3D model</span>' : ''}</td><td class="small muted">used ${l.uses || 0}×</td><td class="right nowrap"><button class="btn sm" data-edit="${l.id}">Edit</button> <button class="btn sm" data-tog="${l.id}">${l.active ? 'Turn off' : 'Turn on'}</button> <button class="btn sm" data-del="${l.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">No lessons yet.</p>'}</div>`;
     wire();
     live(true);
-    if (isModel(f.image) && $('#mc_r')) mountViewer($('#mc_r'), [], { meshSpec: () => ({ url: '/api/admin/modelcreator/refpreview', ref: f.image }) }).then((v) => { rv = v; }).catch(() => {});
+    if (isModel(f.image) && $('#mc_r')) {
+      const refHost = $('#mc_r'), refUrl = f.image;
+      mountViewer(refHost, [], { meshSpec: () => ({ url: '/api/admin/modelcreator/refpreview', ref: refUrl }) }).then((v) => {
+        if (f.image === refUrl && $('#mc_r') === refHost && refHost.isConnected) rv = v;
+        else v.destroy();
+      }).catch(() => {});
+    }
   };
   const read = () => {
     f.prompt = $('#mc_p').value; f.phrase = $('#mc_ph').value; f.arch = $('#mc_a').value; f.fix_text = $('#mc_f').value;
@@ -63,13 +69,29 @@ export async function adminPanel(el, { mountViewer }) {
   const spec = () => ({ url: '/api/admin/modelcreator/preview', prompt: f.prompt || f.phrase || 'a figure', draft: draftOf() });
   function live(first) {
     clearTimeout(timer);
+    const seq = ++liveSeq;
     timer = setTimeout(async () => {
-      const host = $('#mc_v'); if (!host) return;
-      if (!f.prompt && !f.phrase) { host.innerHTML = '<p class="muted pad">Type a description to see it built.</p>'; vw = null; return; }
+      const host = $('#mc_v'); if (!host || seq !== liveSeq) return;
+      if (!f.prompt && !f.phrase) {
+        if (vw) { vw.destroy(); vw = null; }
+        host.innerHTML = '<p class="muted pad">Type a description to see it built.</p>';
+        const h = $('#mc_how'); if (h) h.textContent = '';
+        return;
+      }
       try {
-        if (!vw) { host.innerHTML = ''; vw = await mountViewer(host, [], { meshSpec: spec }); } else vw.update(null);
-        const t = await api('/admin/modelcreator/test', { body: { prompt: spec().prompt, draft: draftOf() } }); const h = $('#mc_how'); if (h) h.innerHTML = t.how.map(esc).join('<br>') + (t.unknown?.length ? `<br><b>Words it does not know yet:</b> ${t.unknown.map(esc).join(', ')}` : '');
-      } catch (e) { const h = $('#mc_how'); if (h) h.textContent = e.message; }
+        if (!vw) {
+          host.innerHTML = '';
+          const instance = await mountViewer(host, [], { meshSpec: spec });
+          if (seq !== liveSeq || !host.isConnected) { instance.destroy(); return; }
+          vw = instance;
+        } else vw.update(null);
+        const t = await api('/admin/modelcreator/test', { body: { prompt: spec().prompt, draft: draftOf() } });
+        if (seq !== liveSeq) return;
+        const h = $('#mc_how'); if (h) h.innerHTML = t.how.map(esc).join('<br>') + (t.unknown?.length ? `<br><b>Words it does not know yet:</b> ${t.unknown.map(esc).join(', ')}` : '');
+      } catch (e) {
+        if (seq !== liveSeq) return;
+        const h = $('#mc_how'); if (h) h.textContent = e.message;
+      }
     }, first ? 50 : 500);
   }
   function wire() {
