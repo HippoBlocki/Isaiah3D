@@ -1,0 +1,69 @@
+name: Isaiah 3D audit and integration tests
+
+on:
+  push:
+    branches: [modelcreator-audit-fixes]
+    paths:
+      - ".github/workflows/isaiah3d-audit.yml"
+      - "isaiah3d/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out audit branch
+        uses: actions/checkout@v4
+        with:
+          ref: modelcreator-audit-fixes
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.1"
+          cache: npm
+          cache-dependency-path: isaiah3d/package-lock.json
+
+      - name: Install locked dependencies
+        working-directory: isaiah3d
+        run: npm ci
+
+      - name: Rebuild the browser 3D engine from current source
+        working-directory: isaiah3d
+        run: npm run build:gen
+
+      - name: Confirm the browser bundle contains current cut geometry
+        working-directory: isaiah3d
+        run: |
+          node -e "const fs=require('fs'); const s=fs.readFileSync('public/gen-worker.js','utf8'); if (!s.includes('cuts')) throw new Error('Browser 3D worker is missing cut-geometry support'); console.log('Browser worker includes current cut-geometry code.');"
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          find isaiah3d -type f -name '*.js' -not -path '*/node_modules/*' -print0 |
+            while IFS= read -r -d '' file; do node --check "$file"; done
+
+      - name: Run website and Model Creator integration tests
+        working-directory: isaiah3d
+        run: node scripts/audit-smoke.js
+
+      - name: Commit rebuilt browser engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add isaiah3d/public/gen-worker.js
+          if git diff --cached --quiet; then
+            echo "Browser worker already matches source."
+            exit 0
+          fi
+          git commit -m "Rebuild browser 3D worker with current model engine"
+          git push origin HEAD:modelcreator-audit-fixes
