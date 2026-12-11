@@ -1,19 +1,39 @@
-// Cloudflare entry: a Durable Object owns the store's SQLite database and HTTP app.
+// Cloudflare entry: one named Durable Object owns the store's SQLite database and HTTP app.
 import { DurableObject } from 'cloudflare:workers';
 import { handleAsNodeRequest } from 'cloudflare:node';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import indexHtml from '../public/index.html';
 
-// The Node-compatible HTTP listener belongs to the Worker isolate, not to an
-// individual Durable Object instance. Reuse one startup promise so a DO
-// reconstruction cannot attempt to bind the same port a second time.
+// A Node listener is isolate-wide, while Durable Object storage handles are
+// execution-context-specific. Keep the active storage in AsyncLocalStorage so
+// every request/alarm uses the storage context that actually invoked it.
+const storageContext = new AsyncLocalStorage();
+const requireStorage = () => {
+  const storage = storageContext.getStore();
+  if (!storage) throw new Error('Isaiah 3D database access occurred outside its Durable Object context.');
+  return storage;
+};
+const cfBridge = {
+  sql: {
+    exec(...args) {
+      return requireStorage().sql.exec(...args);
+    },
+  },
+  get storage() {
+    return requireStorage();
+  },
+};
+
+// The Node-compatible HTTP listener belongs to the Worker isolate. Reuse its
+// startup, but never reuse a raw ctx.storage.sql handle from an older request.
 let sharedStartup = null;
 
 function startServerOnce(ctx) {
   if (!sharedStartup) {
-    sharedStartup = (async () => {
-      globalThis.__CF = { sql: ctx.storage.sql, storage: ctx.storage };
-      globalThis.__INDEX = indexHtml;
+    globalThis.__CF = cfBridge;
+    globalThis.__INDEX = indexHtml;
 
+    sharedStartup = storageContext.run(ctx.storage, async () => {
       const mod = await import('../server.js');
       const app = mod.default || mod;
 
@@ -23,7 +43,7 @@ function startServerOnce(ctx) {
       });
 
       return app;
-    })().catch((error) => {
+    }).catch((error) => {
       // Allow a later attempt if startup failed for a transient reason.
       sharedStartup = null;
       throw error;
@@ -35,7 +55,16 @@ function startServerOnce(ctx) {
 export class Store extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.isPrimary = ctx.id.name === 'main';
     this.startupError = null;
+
+    // Only the named "main" object owns the store. Old/unnamed objects can
+    // still have historical alarms, but must not initialize or use the app.
+    if (!this.isPrimary) {
+      this.ready = Promise.resolve();
+      return;
+    }
+
     this.ready = startServerOnce(ctx).then((app) => {
       this.app = app;
     }).catch((error) => {
@@ -45,16 +74,19 @@ export class Store extends DurableObject {
 
     ctx.blockConcurrencyWhile(async () => {
       await this.ready;
-      if (await ctx.storage.getAlarm() === null) {
+      if (!this.startupError && await ctx.storage.getAlarm() === null) {
         await ctx.storage.setAlarm(Date.now() + 10 * 60 * 1000);
       }
     });
   }
 
   async alarm() {
+    if (!this.isPrimary) return;
     try {
       await this.ready;
-      this.app?.locals?.runScheduledChecks?.();
+      await storageContext.run(this.ctx.storage, async () => {
+        await this.app?.locals?.runScheduledChecks?.();
+      });
     } catch (error) {
       console.error('Isaiah 3D scheduled check failed:', error?.stack || error);
     } finally {
@@ -64,6 +96,9 @@ export class Store extends DurableObject {
   }
 
   async fetch(request) {
+    if (!this.isPrimary) {
+      return Response.json({ error: 'Not found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    }
     await this.ready;
     if (this.startupError) {
       return Response.json({
@@ -72,7 +107,7 @@ export class Store extends DurableObject {
       }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
     }
     try {
-      return await handleAsNodeRequest(3000, request);
+      return await storageContext.run(this.ctx.storage, () => handleAsNodeRequest(3000, request));
     } catch (error) {
       console.error('Isaiah 3D request failed:', error?.stack || error);
       return Response.json({ error: 'Isaiah 3D request failed.', detail: String(error?.message || error).slice(0, 500) }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
