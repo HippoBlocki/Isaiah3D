@@ -9,6 +9,14 @@ const root = path.join(__dirname, '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'isaiah3d-audit-'));
 const port = 43000 + Math.floor(Math.random() * 15000);
 const base = 'http://127.0.0.1:' + port;
+
+// Exercise the actual fast date counter against its independent day-by-day
+// reference implementation using a separate disposable SQLite database.
+const oldDataDir = process.env.DATA_DIR;
+process.env.DATA_DIR = path.join(temp, 'clock-reference');
+const core = require('../lib/core');
+if (oldDataDir === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = oldDataDir;
+
 const child = spawn(process.execPath, ['server.js'], {
   cwd: root,
   env: { ...process.env, DATA_DIR: temp, PORT: String(port), NODE_ENV: 'test' },
@@ -49,6 +57,19 @@ async function waitForServer() {
   const passed = [];
   try {
     await waitForServer();
+
+    assert.equal(core.activeDays('2026-12-10', '2026-12-16', []), 5, 'Thu-Wed should count Thu, Fri, Mon, Tue and Wed');
+    assert.equal(core.activeDays('2026-12-12', '2026-12-14', []), 1, 'Saturday-to-Monday should count Monday only');
+    assert.equal(core.activeDays('2026-12-13', '2026-12-13', []), 0, 'Sunday must not count');
+    assert.equal(core.activeDays('2026-12-14', '2026-12-14', []), 1, 'Monday must count');
+    assert.equal(core.activeDays('2026-12-10', '2026-12-16', [{ start_date: '2026-12-14', end_date: '2026-12-15' }]), 3, 'Paused Monday and Tuesday must be excluded');
+    for (let i = 0; i < 40; i++) {
+      const start = core.addDays('2026-01-01', i * 7);
+      const end = core.addDays(start, 25 + (i % 11));
+      const pauses = [{ start_date: core.addDays(start, 4), end_date: core.addDays(start, 8) }];
+      assert.equal(core.activeDays(start, end, pauses), core.activeDaysSlow(start, end, pauses), 'Fast and reference counters differ for ' + start + ' through ' + end);
+    }
+    passed.push('Monday-Friday order timer, weekend pauses and 40 date-range parity checks');
 
     const page = await request('/');
     assert.match(page.response.headers.get('content-type') || '', /text\/html/);
