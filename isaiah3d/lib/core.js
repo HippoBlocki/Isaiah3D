@@ -129,7 +129,7 @@ function isPausedOn(ds, periods, today) {
 }
 // Active business days elapsed: Monday-Friday days from order date through `through`, excluding paused days.
 const dayNum = (ds) => Math.floor(Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) / 86400000);
-const PAT = [0, 1, 2, 2, 2, 2, 3, 4]; // Tue-Fri days in a week starting Thursday (1970-01-01): cumulative
+const PAT = [0, 1, 2, 2, 2, 2, 3, 4]; // Monday-Friday days in a week starting Thursday (1970-01-01): cumulative
 const procBefore = (n) => { const w = Math.floor(n / 7), r = n - w * 7; return 4 * w + [0, 1, 2, 2, 2, 2, 3][r]; }; // processing days in [0, n)
 const procBetween = (a, b) => (b < a ? 0 : procBefore(b + 1) - procBefore(a));
 function activeDays(startDate, throughDate, periods = pausePeriods()) {
