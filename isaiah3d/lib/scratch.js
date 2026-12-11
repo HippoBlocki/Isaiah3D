@@ -208,7 +208,7 @@ const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft
 const NOBASE = /\b(no|without)\s+(a\s+)?(base|stand|plinth|pedestal)\b/, WANTBASE = /\b(with|on)\s+(a\s+)?(base|stand|plinth|pedestal|platform)\b/;
 const STOP = new Set('a an the of for to in on at by is are be it its this that these those my your our their me i you we please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant'.split(' '));
 const COLORS = new Set('black white blue red green purple orange yellow pink grey gray silver gold golden teal brown cyan magenta navy maroon beige tan turquoise violet'.split(' '));
-const CONNECT = new Set('with wearing holding carrying has have having plus featuring riding using sporting rocking and on'.split(' '));
+const CONNECT = new Set('with wearing holding carrying has have having plus featuring riding using sporting rocking and on under'.split(' '));
 
 const LEX = new Map(), ACC = new Map();
 for (const line of LEX_SRC) { const [names, arch, pre] = line.split('|'); const preset = {}; for (const kv of (pre || '').trim().split(/\s+/).filter(Boolean)) { const [k, v] = kv.split('='); preset[k] = isNaN(+v) ? v : +v; } for (const n of names.trim().split(/\s+/)) if (!LEX.has(n)) LEX.set(n, { arch, preset, name: names.trim().split(/\s+/)[0], word: n }); }
@@ -231,12 +231,12 @@ function understand(text, lessons = []) {
   for (const L of lessons) { if (!L || L.active === 0) continue; const toks = String(L.phrase || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !STOP.has(x)).map(stem); if (!toks.length) continue; const have = new Set(raw.split(/[^a-z0-9]+/).map(stem)); if (toks.every((t) => have.has(t) || [...have].some((h) => h.length > 4 && t.length > 4 && lev(h, t, 1) <= 1))) applied.push(L); }
   applied.sort((a, b) => String(b.phrase).length - String(a.phrase).length);
   for (const L of applied.slice(0, 2)) if (L.fix_text) raw += ' ' + String(L.fix_text).toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ');
-  raw = raw.replace(/\b(ice cream)\b/g, 'icecream').replace(/\bteddy bear\b/g, 'teddy').replace(/\bhot air balloon\b/g, 'balloon').replace(/\bspace ?ship\b/g, 'spaceship').replace(/\bt[- ]rex\b/g, 'trex').replace(/\bsnow ?man\b/g, 'snowman').replace(/\bchristmas tree\b/g, 'pine').replace(/\blady ?bug\b/g, 'ladybug').replace(/\bflying saucer\b/g, 'ufo').replace(/\bkey ?chain\b/g, 'keychain').replace(/\bname ?tag\b/g, 'nametag').replace(/\blight ?house\b/g, 'lighthouse').replace(/\bwind ?mill\b/g, 'windmill').replace(/\bcup ?cake\b/g, 'cupcake').replace(/\bpickup truck\b/g, 'truck').replace(/\bmotor ?cycle\b/g, 'motorcycle').replace(/\bbook ?shelf\b/g, 'shelf').replace(/\bflower ?pot\b/g, 'flowerpot').replace(/\btea ?pot\b/g, 'teapot');
+  raw = raw.replace(/\b(ice cream)\b/g, 'icecream').replace(/\bteddy bear\b/g, 'teddy').replace(/\bhot air balloon\b/g, 'balloon').replace(/\bspace ?ship\b/g, 'spaceship').replace(/\bt[- ]rex\b/g, 'trex').replace(/\bsnow ?man\b/g, 'snowman').replace(/\b(?:christmas|xmas) tree\b/g, 'pine').replace(/\blady ?bug\b/g, 'ladybug').replace(/\bflying saucer\b/g, 'ufo').replace(/\bkey ?chain\b/g, 'keychain').replace(/\bname ?tag\b/g, 'nametag').replace(/\blight ?house\b/g, 'lighthouse').replace(/\bwind ?mill\b/g, 'windmill').replace(/\bcup ?cake\b/g, 'cupcake').replace(/\bpickup truck\b/g, 'truck').replace(/\bmotor ?cycle\b/g, 'motorcycle').replace(/\bbook ?shelf\b/g, 'shelf').replace(/\bflower ?pot\b/g, 'flowerpot').replace(/\btea ?pot\b/g, 'teapot');
   /* "three-headed", "six legged", "two winged" */
   const tok = []; const comp = raw.replace(/\b([a-z]+)[- ](headed|legged|winged|eyed|armed|tailed|horned|wheeled|storied|storey|story|floored)\b/g, (m, n, k) => { const c = NUMW[n] || (isNaN(+n) ? 0 : +n); if (!c) return m; return ` ${c} ${({ headed: 'head', legged: 'leg', winged: 'wing', eyed: 'eye', armed: 'arm', tailed: 'tail', horned: 'horn', wheeled: 'wheel', storied: 'floor', storey: 'floor', story: 'floor', floored: 'floor' })[k]} `; });
   for (const w of comp.replace(/-/g, ' ').split(/\s+/).filter(Boolean)) tok.push(w);
 
-  const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], base: null, count: 1, size: null };
+  const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null };
   const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
   let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
   const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
@@ -273,7 +273,7 @@ function understand(text, lessons = []) {
       if (!bp.subject) { addSubject(ent, adj, cnt); last = bp.subject; }
       else if (ACC.has(w) && connector !== 'and') { bp.acc.push({ ...ACC.get(w), name: w, cnt, adj }); }
       else if (/^(platform|base|stand|plinth|pedestal)$/.test(w)) { bp.base = true; }
-      else if (bp.subjects.length < 3 && (connector === 'and' || (exactEnt && (connector === 'with' || connector === 'on')))) { addSubject(ent, adj, cnt); }
+      else if (bp.subjects.length < 3 && (connector === 'and' || (exactEnt && (connector === 'with' || connector === 'on' || connector === 'under')))) { if (connector === 'under') bp.relation = 'under'; addSubject(ent, adj, cnt); }
       else notes.push(`I left out "${w}".`);
       connector = ''; continue;
     }
@@ -281,6 +281,14 @@ function understand(text, lessons = []) {
     if (/^(platform|base|stand|plinth|pedestal|skateboard|surfboard)$/.test(w)) { bp.base = true; continue; }
     if (/^(on|and|or)$/.test(w) || w.length < 3) continue;
     bp.unknown.push(w);
+  }
+  /* "A under B" is a small scene: B is the main/background subject and A sits in front of it. */
+  if (bp.relation === 'under' && bp.subjects.length >= 2) {
+    const foreground = bp.subjects[0], background = bp.subjects[1];
+    bp.subjects = [background, foreground, ...bp.subjects.slice(2)];
+    bp.subject = background;
+    bp.arch = background.arch;
+    bp.preset = { ...background.preset };
   }
   /* global adjectives apply to the subject */
   const allAdj = []; for (const s of bp.subjects.slice(0, 1)) for (const a of s.adj) allAdj.push(a);
