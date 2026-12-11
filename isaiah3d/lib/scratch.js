@@ -153,6 +153,7 @@ gem diamond crystal|object|kind=gem
 cloud|object|kind=cloud
 moon|object|kind=moon
 sun|object|kind=sun
+gift present package parcel|object|kind=gift
 keychain tag nametag plaque coaster badge sign medallion|tag|
 sphere ball globe orb|shape|kind=sphere
 cube box block|shape|kind=cube
