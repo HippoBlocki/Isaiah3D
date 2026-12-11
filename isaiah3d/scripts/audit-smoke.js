@@ -101,6 +101,23 @@ async function waitForServer() {
     const state = await request('/api/admin/modelcreator', { token });
     assert.ok(Array.isArray(state.body.lessons) && Array.isArray(state.body.reports));
     passed.push('temporary admin setup, login and Model Creator state');
+    for (const route of ['/api/admin/dashboard', '/api/admin/health', '/api/admin/ai', '/api/admin/products', '/api/admin/orders', '/api/admin/queue', '/api/admin/settings', '/api/admin/designs', '/api/admin/reviews', '/api/admin/requests']) {
+      const checked = await request(route, { token });
+      assert.ok(checked.body !== undefined, 'Admin route returned no data: ' + route);
+    }
+    passed.push('admin dashboard, health, catalog, orders and operations APIs');
+
+    const product = await request('/api/admin/products', { token, body: {
+      name: 'Automated Audit Product', description: 'Disposable test product',
+      status: 'draft', material: 'PLA', shape: 'figurine', size_mm: 40, detail: 'low',
+      colors: ['Blue'], qualities: ['standard'], stock: 1
+    }});
+    assert.ok(product.body.id > 0, 'Admin product create failed');
+    const products = await request('/api/admin/products', { token });
+    assert.ok(products.body.some(p => p.id === product.body.id), 'New product missing from admin list');
+    await request('/api/admin/products/' + product.body.id, { token, method: 'DELETE' });
+    passed.push('admin product create, list and delete');
+
 
     const created = await request('/api/admin/modelcreator/lessons', { token, body: {
       phrase: 'audit cupcake', fix_text: 'audit test lesson', arch: 'food', traits: {}, p: {}, image: '', notes: 'Temporary automated test'
@@ -130,6 +147,26 @@ async function waitForServer() {
     assert.ok(view.getUint32(0, true) > 0, 'Preview mesh has no vertices');
     assert.ok(view.getUint32(4, true) > 0, 'Preview mesh has no triangles');
     passed.push('Model Creator real 3D preview generation');
+    const studio = await request('/api/design/generate', { body: { shape: 'scratch', prompt: 'cupcake', size_mm: 40, detail: 'low', material: 'PLA' } });
+    assert.ok(Array.isArray(studio.body.estimate.parts) && studio.body.estimate.parts.length > 0, 'Design Studio estimate returned no model parts');
+    assert.equal(studio.body.estimate.dims.length, 3, 'Design Studio estimate returned no dimensions');
+    passed.push('customer Design Studio generation and estimates');
+
+    const assistant = await request('/api/assistant', { body: { message: 'What is Isaiah 3D?' } });
+    assert.ok(assistant.body && typeof assistant.body === 'object', 'Customer assistant returned invalid data');
+    passed.push('customer AI assistant');
+
+    const catalog = await request('/api/products');
+    const dragon = catalog.body.items.find(p => p.slug === 'mini-articulated-dragon');
+    assert.ok(dragon, 'Seeded product missing from catalog');
+    const price = await request('/api/cart/price', { body: { items: [{ product_id: dragon.id, qty: 1, color: 'Blue', quality: 'standard' }] } });
+    assert.ok(price.body.subtotal_cents > 0 && price.body.total_cents > 0, 'Cart price calculation failed');
+    passed.push('customer catalog selection and cart price');
+
+    assert.equal((await request('/api/requests', { body: { title: 'Audit request', body: 'Temporary smoke test' } })).body.ok, true);
+    assert.equal((await request('/api/suggestions', { body: { title: 'Audit suggestion', body: 'Temporary smoke test' } })).body.ok, true);
+    passed.push('customer product request and suggestion submissions');
+
 
     const stl = await request('/api/design/stl', { body: { shape: 'scratch', prompt: 'cupcake', size_mm: 80 } });
     assert.ok(stl.body instanceof ArrayBuffer && stl.body.byteLength > 84, 'STL generation returned an empty file');
