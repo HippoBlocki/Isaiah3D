@@ -45,6 +45,7 @@ assert.ok(appSource.includes("This isn't what I wanted"), 'Customer-facing flag 
 assert.ok(reportServer.includes("app.post('/api/design/report'"), 'Report submission endpoint is missing');
 
 for (const item of cases) {
+  const slug = item.subject;
   const g = scratch.generate(item.prompt, []);
   assert.equal(g.arch, item.arch, item.prompt + ': wrong body plan');
   assert.equal(g.subject, item.subject, item.prompt + ': wrong subject');
@@ -72,7 +73,6 @@ for (const item of cases) {
   console.log(item.prompt + ': production preview path — ' + productionMesh.length / 9 + ' triangles, one connected mesh');
   assert.ok(mesh.length > 0, item.prompt + ': generated an empty mesh');
   const components = meshComponentSizes(mesh);
-  const slug = item.subject;
   fs.writeFileSync('/tmp/modelcreator-' + slug + '.png', render.renderPng(mesh, { color: '#2f6bff', yaw: -Math.PI / 2 + 0.55, pitch: 0.3, size: 420, stage: true }));
   assert.equal(components.length, 1, item.prompt + ': mesh contains detached floating geometry (' + components.join(', ') + ' triangles)');
   console.log(item.prompt + ': ' + g.parts.length + ' primitives, ' + mesh.length / 9 + ' triangles, one connected mesh');
