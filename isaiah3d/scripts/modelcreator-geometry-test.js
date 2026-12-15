@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const scratch = require('../lib/scratch');
+const core = require('../lib/core');
 const { buildMesh } = require('../lib/sdf');
 const render = require('../lib/render');
 const fs = require('node:fs');
@@ -53,6 +54,22 @@ for (const item of cases) {
     assert.ok(coneCount >= 5, 'Castle should retain its four corner caps and central tower cap');
   }
   const mesh = buildMesh({ parts: g.parts, cuts: g.cuts, shape: 'scratch', tier: 'low' });
+  // Exercise the same scaling/parts path used by server.js shapeJob().
+  const spec = { shape: 'scratch', prompt: item.prompt, size_mm: 80, detail: 'high', material: 'PLA' };
+  const estimate = core.estimate(spec);
+  const base = core.partsFor({ shape: 'scratch', prompt: item.prompt }).parts[0];
+  const scale = estimate.parts[0][4] / base[4];
+  const off = [
+    estimate.parts[0][1] - scale * base[1],
+    estimate.parts[0][2] - scale * base[2],
+    estimate.parts[0][3] - scale * base[3],
+  ];
+  const productionMesh = buildMesh({ parts: estimate.parts, cuts: estimate.cuts, shape: 'scratch', s: scale, off, tier: 'medium' });
+  assert.ok(productionMesh.length > 0, item.prompt + ': production preview path returned no mesh');
+  const productionComponents = meshComponentSizes(productionMesh);
+  assert.equal(productionComponents.length, 1, item.prompt + ': production preview path contains detached parts');
+  fs.writeFileSync('/tmp/modelcreator-production-' + slug + '.png', render.renderPng(productionMesh, { color: '#2f6bff', yaw: 0.7, pitch: 0.32, size: 520, stage: true }));
+  console.log(item.prompt + ': production preview path — ' + productionMesh.length / 9 + ' triangles, one connected mesh');
   assert.ok(mesh.length > 0, item.prompt + ': generated an empty mesh');
   const components = meshComponentSizes(mesh);
   const slug = item.subject;
