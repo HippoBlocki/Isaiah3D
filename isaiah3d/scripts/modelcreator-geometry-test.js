@@ -68,9 +68,9 @@ for (const item of cases) {
   const productionMesh = buildMesh({ parts: estimate.parts, cuts: estimate.cuts, shape: 'scratch', s: scale, off, tier: 'medium' });
   assert.ok(productionMesh.length > 0, item.prompt + ': production preview path returned no mesh');
   const productionComponents = meshComponentSizes(productionMesh);
-  assert.equal(productionComponents.length, 1, item.prompt + ': production preview path contains detached parts');
   fs.writeFileSync('/tmp/modelcreator-production-' + slug + '.png', render.renderPng(productionMesh, { color: '#2f6bff', yaw: 0.7, pitch: 0.32, size: 520, stage: true }));
-  console.log(item.prompt + ': production preview path — ' + productionMesh.length / 9 + ' triangles, one connected mesh');
+  console.log(item.prompt + ': production dims=' + estimate.dims.join('x') + ' mm, scale=' + scale.toFixed(4) + ', offset=' + off.map(x=>x.toFixed(2)).join(',') + ', components=' + productionComponents.join(','));
+  assert.equal(productionComponents.length, 1, item.prompt + ': production preview path contains detached parts (' + productionComponents.join(',') + ' triangles)');
   assert.ok(mesh.length > 0, item.prompt + ': generated an empty mesh');
   const components = meshComponentSizes(mesh);
   fs.writeFileSync('/tmp/modelcreator-' + slug + '.png', render.renderPng(mesh, { color: '#2f6bff', yaw: -Math.PI / 2 + 0.55, pitch: 0.3, size: 420, stage: true }));
