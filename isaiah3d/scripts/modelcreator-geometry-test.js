@@ -35,6 +35,14 @@ const cases = [
   { prompt: 'Create a human', arch: 'upright', subject: 'human' },
 ];
 
+const appSource = fs.readFileSync(require.resolve('../public/app.js'), 'utf8');
+const reportServer = fs.readFileSync(require.resolve('../lib/modelcreator.js'), 'utf8');
+assert.ok(appSource.includes('function mountModelReport('), 'Design Studio must define its report UI synchronously');
+assert.ok(appSource.includes("mountModelReport($('#chk'), { res, st })"), 'Every generated preview must mount the report UI');
+assert.ok(!appSource.includes("import('./modelcreator-ui.js')"), 'Customer report UI must not depend on a delayed dynamic import');
+assert.ok(appSource.includes("This isn't what I wanted"), 'Customer-facing flag button label is missing');
+assert.ok(reportServer.includes("app.post('/api/design/report'"), 'Report submission endpoint is missing');
+
 for (const item of cases) {
   const g = scratch.generate(item.prompt, []);
   assert.equal(g.arch, item.arch, item.prompt + ': wrong body plan');
