@@ -153,20 +153,21 @@ function upright(o, bp, M) {
   const hands = [];
   for (let i = 0; i < nArms; i++) {
     const side = i % 2 ? -1 : 1, row = Math.floor(i / 2);
-    const sy = ty + TY * .6 - row * 4, sx = dino ? TW * 1.2 : 0;
-    /* Anchor the shoulder inside the upper torso, then let the upper and lower
-       arm emerge gradually along the side. The elbow bend keeps the silhouette
-       human while avoiding a straight, detached capsule on either side. */
-    const innerDepth = dino ? TW * .85 : TD * .7;
-    const outerDepth = dino ? TW * 1.12 : TD * 1.25;
-    const shoulder = [sx + .5, sy, side * innerDepth];
-    const elbow = [sx + 2.2 + row, sy - aLen * .45, side * (innerDepth + (outerDepth - innerDepth) * .72)];
-    const wrist = [sx + 3.6 + row, sy - aLen * .9, side * outerDepth];
-    o.e(shoulder[0], shoulder[1], shoulder[2], 3.0, 3.3, 2.9);
-    o.limb(shoulder, elbow, 2.55, 2.3);
-    o.e(elbow[0], elbow[1], elbow[2], 2.45, 2.55, 2.35);
-    o.limb(elbow, wrist, 2.3, 1.95);
-    o.e(wrist[0], wrist[1] - .5, wrist[2], 2.05, 2.2, 1.95);
+    const sy = ty + TY * .52 - row * 4, sx = dino ? TW * 1.2 : 0;
+    /* Root the shoulder deep inside the torso. The upper arm travels outward
+       to the elbow, then the forearm follows the body's side toward the wrist.
+       A substantial overlap is intentional so a fine production mesh cannot
+       leave the arms floating beside the body. */
+    const innerDepth = dino ? TW * .82 : TD * .28;
+    const outerDepth = dino ? TW * 1.08 : TD * 1.08;
+    const shoulder = [sx + .4, sy, side * innerDepth];
+    const elbow = [sx + 1.6 + row, sy - aLen * .46, side * (innerDepth + (outerDepth - innerDepth) * .78)];
+    const wrist = [sx + 3.0 + row, sy - aLen * .9, side * outerDepth];
+    o.e(shoulder[0], shoulder[1], shoulder[2], 3.8, 4.0, 3.6);
+    o.limb(shoulder, elbow, 3.0, 2.7);
+    o.e(elbow[0], elbow[1], elbow[2], 2.8, 2.9, 2.7);
+    o.limb(elbow, wrist, 2.6, 2.25);
+    o.e(wrist[0], wrist[1] - .5, wrist[2], 2.35, 2.45, 2.2);
     hands.push(wrist);
   }
   /* tail / wings / extras */
