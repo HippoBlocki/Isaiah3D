@@ -2,6 +2,8 @@
 const assert = require('node:assert/strict');
 const scratch = require('../lib/scratch');
 const { buildMesh } = require('../lib/sdf');
+const render = require('../lib/render');
+const fs = require('node:fs');
 
 function meshComponentSizes(F) {
   const ids = new Map(), parent = [], triRoot = [];
@@ -45,6 +47,8 @@ for (const item of cases) {
   const mesh = buildMesh({ parts: g.parts, cuts: g.cuts, shape: 'scratch', tier: 'low' });
   assert.ok(mesh.length > 0, item.prompt + ': generated an empty mesh');
   const components = meshComponentSizes(mesh);
+  const slug = item.subject;
+  fs.writeFileSync('/tmp/modelcreator-' + slug + '.png', render.renderPng(mesh, { color: '#2f6bff', yaw: -Math.PI / 2 + 0.55, pitch: 0.3, size: 420, stage: true }));
   assert.equal(components.length, 1, item.prompt + ': mesh contains detached floating geometry (' + components.join(', ') + ' triangles)');
   console.log(item.prompt + ': ' + g.parts.length + ' primitives, ' + mesh.length / 9 + ' triangles, one connected mesh');
 }
