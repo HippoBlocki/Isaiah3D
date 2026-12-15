@@ -149,24 +149,24 @@ function upright(o, bp, M) {
   if (cnt('antenna', 0)) for (let i = 0; i < Math.min(2, cnt('antenna', 1)); i++) { const z = cnt('antenna', 1) === 1 ? 0 : i ? -1 : 1; o.k([hx - 1, hy + HR * .9, z * HR * .35], [hx - 1, hy + HR + 10, z * (HR * .35 + 2)], .9, .8); o.e(hx - 1, hy + HR + 11.5, z * (HR * .35 + 2), 1.9, 1.9, 1.9); }
   if (cnt('beard', 0)) { o.e(hx + HR * .55, hy - HR * .85, 0, HR * .55, HR * 1.05, HR * .75); o.k([hx + HR * .5, hy - HR * 1.4, 0], [hx + HR * .5, hy - HR * 2.6, 0], HR * .55, .6); }
   /* arms */
-  const nArms = clamp(cnt('arms', 2), 0, 8), aLen = 14 * armP * (dino ? .45 : 1);
+  const nArms = clamp(cnt('arms', 2), 0, 8), aLen = 14.5 * armP * (dino ? .45 : 1);
   const hands = [];
   for (let i = 0; i < nArms; i++) {
     const side = i % 2 ? -1 : 1, row = Math.floor(i / 2);
-    const sy = ty + TY * .55 - row * 4, sx = dino ? TW * 1.2 : 0;
-    /* The shoulder begins just inside the torso; the elbow and wrist emerge
-       gradually beyond its side. This keeps the arms visible but fused rather
-       than producing detached, missile-shaped side pieces. */
-    const innerDepth = dino ? TW * .82 : TD * .52;
-    const outerDepth = dino ? TW * 1.08 : TD * 1.18;
+    const sy = ty + TY * .6 - row * 4, sx = dino ? TW * 1.2 : 0;
+    /* Anchor the shoulder inside the upper torso, then let the upper and lower
+       arm emerge gradually along the side. The elbow bend keeps the silhouette
+       human while avoiding a straight, detached capsule on either side. */
+    const innerDepth = dino ? TW * .85 : TD * .7;
+    const outerDepth = dino ? TW * 1.12 : TD * 1.25;
     const shoulder = [sx + .5, sy, side * innerDepth];
-    const elbow = [sx + 2.0 + row, sy - aLen * .45, side * (innerDepth + (outerDepth - innerDepth) * .75)];
-    const wrist = [sx + 3.4 + row, sy - aLen * .9, side * outerDepth];
-    o.e(shoulder[0], shoulder[1], shoulder[2], 3.3, 3.5, 3.1);
-    o.limb(shoulder, elbow, 2.65, 2.35);
-    o.e(elbow[0], elbow[1], elbow[2], 2.5, 2.6, 2.4);
-    o.limb(elbow, wrist, 2.35, 2.0);
-    o.e(wrist[0], wrist[1] - .5, wrist[2], 2.15, 2.3, 2.05);
+    const elbow = [sx + 2.2 + row, sy - aLen * .45, side * (innerDepth + (outerDepth - innerDepth) * .72)];
+    const wrist = [sx + 3.6 + row, sy - aLen * .9, side * outerDepth];
+    o.e(shoulder[0], shoulder[1], shoulder[2], 3.0, 3.3, 2.9);
+    o.limb(shoulder, elbow, 2.55, 2.3);
+    o.e(elbow[0], elbow[1], elbow[2], 2.45, 2.55, 2.35);
+    o.limb(elbow, wrist, 2.3, 1.95);
+    o.e(wrist[0], wrist[1] - .5, wrist[2], 2.05, 2.2, 1.95);
     hands.push(wrist);
   }
   /* tail / wings / extras */
