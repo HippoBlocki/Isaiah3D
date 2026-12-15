@@ -58,7 +58,10 @@ for (const item of cases) {
   // Exercise the same scaling/parts path used by server.js shapeJob().
   const spec = { shape: 'scratch', prompt: item.prompt, size_mm: 80, detail: 'high', material: 'PLA' };
   const estimate = core.estimate(spec);
-  const base = core.partsFor({ shape: 'scratch', prompt: item.prompt }).parts[0];
+  const coreParts = core.partsFor({ shape: 'scratch', prompt: item.prompt }).parts;
+  console.log(item.prompt + ': core source parts match direct generator=' + (JSON.stringify(coreParts) === JSON.stringify(g.parts)));
+  if (item.subject === 'human') console.log('HUMAN ESTIMATED PRIMITIVES=' + JSON.stringify(estimate.parts));
+  const base = coreParts[0];
   const scale = estimate.parts[0][4] / base[4];
   const off = [
     estimate.parts[0][1] - scale * base[1],
