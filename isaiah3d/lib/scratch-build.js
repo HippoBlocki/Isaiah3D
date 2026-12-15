@@ -59,8 +59,15 @@ function quad(o, bp, M) {
   /* legs */
   if (nLegs) {
     const pairs = Math.floor(nLegs / 2), odd = nLegs % 2; const xs = pairs === 1 ? [odd ? RX * .5 : RX * .1] : pairs === 0 ? [] : Array.from({ length: pairs }, (_, i) => RX * (.6 - (1.2 * i) / (pairs - 1)));
-    const lr = RZ * .36 * thick * (pr('legT'));
-    const mk = (x, zz) => { const top = [x, by - RY * .2, zz], bot = [x + 1.2, 2.4, zz]; o.limb(top, bot, lr * 1.25, lr * .85); o.e(x + 2, 2.2, zz, lr * 1.3, 2.3, lr * 1.1); };
+    const lr = RZ * .27 * thick * (pr('legT'));
+    const mk = (x, zz) => {
+      /* Put the leg root well inside the belly, then angle it outward toward
+         the paw. A surface-touching root can look like a detached capsule. */
+      const top = [x, by - RY * .34, zz * .55], bot = [x + 1.4, 2.6, zz];
+      o.e(top[0], top[1], top[2], lr * 1.1, lr * 1.15, lr * 1.1);
+      o.limb(top, bot, lr * 1.1, lr * .78);
+      o.e(x + 2, 2.3, zz, lr * 1.18, 2.2, lr * 1.05);
+    };
     for (const x of xs) for (const z of [1, -1]) mk(x, z * RZ * .62);
     if (odd) mk(-RX * .55, 0);
   }
@@ -142,24 +149,24 @@ function upright(o, bp, M) {
   if (cnt('antenna', 0)) for (let i = 0; i < Math.min(2, cnt('antenna', 1)); i++) { const z = cnt('antenna', 1) === 1 ? 0 : i ? -1 : 1; o.k([hx - 1, hy + HR * .9, z * HR * .35], [hx - 1, hy + HR + 10, z * (HR * .35 + 2)], .9, .8); o.e(hx - 1, hy + HR + 11.5, z * (HR * .35 + 2), 1.9, 1.9, 1.9); }
   if (cnt('beard', 0)) { o.e(hx + HR * .55, hy - HR * .85, 0, HR * .55, HR * 1.05, HR * .75); o.k([hx + HR * .5, hy - HR * 1.4, 0], [hx + HR * .5, hy - HR * 2.6, 0], HR * .55, .6); }
   /* arms */
-  const nArms = clamp(cnt('arms', 2), 0, 8), aLen = 15 * armP * (dino ? .45 : 1);
+  const nArms = clamp(cnt('arms', 2), 0, 8), aLen = 14.5 * armP * (dino ? .45 : 1);
   const hands = [];
   for (let i = 0; i < nArms; i++) {
     const side = i % 2 ? -1 : 1, row = Math.floor(i / 2);
-    const sy = ty + TY * .62 - row * 5, sx = dino ? TW * 1.2 : 0;
-    /* Keep ordinary human arms close to the torso. The old single long tube
-       reached far out from the shoulders and looked like a pair of loose pods
-       in the lightweight preview. Two shorter, overlapping segments make a
-       shoulder, elbow and wrist, while still joining into one printable mesh. */
-    const sideDepth = dino ? TW * 1.05 : TD + 2.1 + row * 1.2;
-    const shoulder = [sx, sy, side * (dino ? TW * .85 : TD * .72)];
-    const elbow = [sx + 1.2 + row * 1.2, sy - aLen * .52, side * (dino ? TW * .98 : sideDepth - 1.0)];
-    const wrist = [sx + 2.2 + row * 1.5, sy - aLen * .94, side * sideDepth];
-    o.e(shoulder[0], shoulder[1] - 1.2, shoulder[2], 3.5, 3.8, 3.1);
-    o.limb(shoulder, elbow, 2.9, 2.5);
-    o.e(elbow[0], elbow[1], elbow[2], 2.7, 2.8, 2.7);
-    o.limb(elbow, wrist, 2.45, 2.0);
-    o.e(wrist[0], wrist[1] - .8, wrist[2], 2.5, 2.7, 2.5);
+    const sy = ty + TY * .6 - row * 4, sx = dino ? TW * 1.2 : 0;
+    /* Anchor the shoulder inside the upper torso, then let the upper and lower
+       arm emerge gradually along the side. The elbow bend keeps the silhouette
+       human while avoiding a straight, detached capsule on either side. */
+    const innerDepth = dino ? TW * .85 : TD * .7;
+    const outerDepth = dino ? TW * 1.12 : TD * 1.25;
+    const shoulder = [sx + .5, sy, side * innerDepth];
+    const elbow = [sx + 2.2 + row, sy - aLen * .45, side * (innerDepth + (outerDepth - innerDepth) * .72)];
+    const wrist = [sx + 3.6 + row, sy - aLen * .9, side * outerDepth];
+    o.e(shoulder[0], shoulder[1], shoulder[2], 3.0, 3.3, 2.9);
+    o.limb(shoulder, elbow, 2.55, 2.3);
+    o.e(elbow[0], elbow[1], elbow[2], 2.45, 2.55, 2.35);
+    o.limb(elbow, wrist, 2.3, 1.95);
+    o.e(wrist[0], wrist[1] - .5, wrist[2], 2.05, 2.2, 1.95);
     hands.push(wrist);
   }
   /* tail / wings / extras */

@@ -1,0 +1,46 @@
+name: Model Creator geometry regression
+
+on:
+  push:
+    branches: [main, fix/modelcreator-geometry-joins]
+    paths:
+      - ".github/workflows/modelcreator-geometry.yml"
+      - "isaiah3d/lib/scratch-build.js"
+      - "isaiah3d/lib/scratch-build2.js"
+      - "isaiah3d/lib/scratch.js"
+      - "isaiah3d/lib/sdf.js"
+      - "isaiah3d/scripts/modelcreator-geometry-test.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.1"
+          cache: npm
+          cache-dependency-path: isaiah3d/package-lock.json
+      - name: Install locked dependencies
+        working-directory: isaiah3d
+        run: npm ci
+      - name: Check generator syntax
+        run: |
+          node --check isaiah3d/lib/scratch-build.js
+          node --check isaiah3d/lib/scratch-build2.js
+          node --check isaiah3d/scripts/modelcreator-geometry-test.js
+      - name: Build the three exact model prompts and verify mesh connectivity
+        working-directory: isaiah3d
+        run: node scripts/modelcreator-geometry-test.js
+      - name: Upload visual regression previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modelcreator-geometry-previews
+          path: /tmp/modelcreator-*.png
+          if-no-files-found: ignore
