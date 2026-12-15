@@ -2,7 +2,7 @@ name: Model Creator geometry regression
 
 on:
   push:
-    branches: [main, fix/design-studio-report-button]
+    branches: [main, fix/preview-render-investigation]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
       - "isaiah3d/lib/scratch-build.js"
@@ -12,6 +12,9 @@ on:
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
       - "isaiah3d/public/app.js"
       - "isaiah3d/lib/modelcreator.js"
+      - "isaiah3d/lib/core.js"
+      - "isaiah3d/public/viewer.js"
+      - "isaiah3d/public/compute.js"
   workflow_dispatch:
 
 permissions:
@@ -44,5 +47,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: modelcreator-geometry-previews
-          path: /tmp/modelcreator-*.png
+          path: |
+            /tmp/modelcreator-*.png
+            /tmp/modelcreator-production-*.png
           if-no-files-found: ignore
