@@ -83,6 +83,12 @@ for (const item of cases) {
       bodyArmsBase: [0, 1, 6, 7, 8, ...Array.from({ length: 10 }, (_, i) => i + 9), 19],
       bodyAll: estimate.parts.map((_, i) => i).filter(i => i !== 19),
     };
+    const noArmsIds = estimate.parts.map((_, i) => i).filter(i => i < 9 || i > 18);
+    const noLegsIds = estimate.parts.map((_, i) => i).filter(i => i < 2 || i > 5);
+    const noArmsMesh = buildMesh({ parts: noArmsIds.map(i => estimate.parts[i]), shape: 'scratch', tier: 'medium' });
+    const noLegsMesh = buildMesh({ parts: noLegsIds.map(i => estimate.parts[i]), shape: 'scratch', tier: 'medium' });
+    fs.writeFileSync('/tmp/modelcreator-human-no-arms.png', render.renderPng(noArmsMesh, { color: '#2f6bff', yaw: 0.7, pitch: 0.32, size: 520, stage: true }));
+    fs.writeFileSync('/tmp/modelcreator-human-no-legs.png', render.renderPng(noLegsMesh, { color: '#2f6bff', yaw: 0.7, pitch: 0.32, size: 520, stage: true }));
     const counts = {};
     for (const [name, ids] of Object.entries(groups)) {
       const F = buildMesh({ parts: ids.map(i => estimate.parts[i]), shape: 'scratch', tier: 'medium' });
