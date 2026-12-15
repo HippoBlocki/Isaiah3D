@@ -71,6 +71,11 @@ for (const item of cases) {
   const productionMesh = buildMesh({ parts: estimate.parts, cuts: estimate.cuts, shape: 'scratch', s: scale, off, tier: 'medium' });
   assert.ok(productionMesh.length > 0, item.prompt + ': production preview path returned no mesh');
   const productionComponents = meshComponentSizes(productionMesh);
+  if (item.subject === 'human') {
+    const noArms = buildMesh({ parts: estimate.parts.filter((_, i) => i < 9 || i > 18), cuts: estimate.cuts, shape: 'scratch', tier: 'medium' });
+    const noLegs = buildMesh({ parts: estimate.parts.filter((_, i) => i < 2 || i > 5), cuts: estimate.cuts, shape: 'scratch', tier: 'medium' });
+    console.log('HUMAN WITHOUT ARMS components=' + meshComponentSizes(noArms).join(',') + '; WITHOUT LEGS components=' + meshComponentSizes(noLegs).join(','));
+  }
   fs.writeFileSync('/tmp/modelcreator-production-' + slug + '.png', render.renderPng(productionMesh, { color: '#2f6bff', yaw: 0.7, pitch: 0.32, size: 520, stage: true }));
   console.log(item.prompt + ': production dims=' + estimate.dims.join('x') + ' mm, scale=' + scale.toFixed(4) + ', offset=' + off.map(x=>x.toFixed(2)).join(',') + ', components=' + productionComponents.join(','));
   assert.equal(productionComponents.length, 1, item.prompt + ': production preview path contains detached parts (' + productionComponents.join(',') + ' triangles)');
