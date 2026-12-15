@@ -290,6 +290,62 @@ async function product(page, [slug]) {
   $('#rform').addEventListener('submit', async (e) => { e.preventDefault(); $('#rerr').textContent = ''; try { let image = ''; const f = $('#rp').files[0]; if (f) image = (await api('/upload/review', { body: { data: await shrinkImage(f) } })).url; const r = await api('/reviews', { body: { slug: p.slug, name: $('#rn').value, rating: +$('#rr').value, body: $('#rb').value, image, number: $('#ro').value, email: $('#re').value } }); toast(r.verified ? 'Thanks! Your Verified Purchase review will appear after a quick check.' : 'Thanks! Your review will appear after a quick check.'); e.target.reset(); } catch (er) { $('#rerr').textContent = er.message; } });
 }
 
+function mountModelReport(host, { res, st }) {
+  if (!host || !res) return;
+  // A preview redraw must not leave a duplicate or detached report control.
+  host.querySelector('[data-model-report]')?.remove();
+  const box = document.createElement('div');
+  box.className = 'check ok';
+  box.dataset.modelReport = '1';
+  box.innerHTML = `
+    <div class="ic">⚑</div>
+    <div>
+      <b>Help us improve the 3D model generator</b>
+      <span>Flag this result when the generated model does not match what you described. Your report goes to the owner for review.</span>
+      <span style="display:block;margin-top:8px"><button type="button" class="btn sm" data-report-open>⚑ This isn't what I wanted</button></span>
+      <div data-report-form hidden style="display:none;margin-top:8px">
+        <label>What did the generator get wrong or leave out? (optional)</label>
+        <textarea data-report-note maxlength="300" rows="2" placeholder="Describe what should have been different." style="width:100%"></textarea>
+        <button type="button" class="btn sm primary" data-report-send style="margin-top:6px">Send report to the owner</button>
+      </div>
+    </div>`;
+  host.append(box);
+  const form = box.querySelector('[data-report-form]');
+  const open = box.querySelector('[data-report-open]');
+  const send = box.querySelector('[data-report-send]');
+  open.addEventListener('click', () => {
+    form.hidden = false;
+    form.style.display = 'block';
+    box.querySelector('[data-report-note]').focus();
+  });
+  send.addEventListener('click', async () => {
+    const prompt = String(st?.prompt || res.spec?.prompt || '').trim().slice(0, 300);
+    if (prompt.length < 2) {
+      toast('Please enter the model description again before reporting it.', 'bad');
+      return;
+    }
+    send.disabled = true;
+    send.textContent = 'Sending report…';
+    try {
+      await api('/design/report', {
+        body: {
+          prompt,
+          note: box.querySelector('[data-report-note]').value.trim(),
+          ref: String(st?.ref || '').slice(0, 200)
+        }
+      });
+      box.querySelector('b').textContent = 'Thank you — your report was sent to the owner.';
+      form.hidden = true;
+      form.style.display = 'none';
+      open.remove();
+    } catch (error) {
+      toast(error.message || 'The report could not be sent. Please try again.', 'bad');
+      send.disabled = false;
+      send.textContent = 'Send report to the owner';
+    }
+  });
+}
+
 /* ---------------- Design Studio ---------------- */
 const SIZES = { tiny: 25, small: 60, medium: 110, large: 200 }; /* longest side in mm: a model is never under 10 or over 200 mm on any side */
 async function studio(page, _s, q) {
@@ -357,7 +413,7 @@ async function studio(page, _s, q) {
     const ic = { ok: '✓', warn: '!', bad: '✕' };
     $('#chk').innerHTML = `${e.checks.map((c) => `<div class="check ${c.level}"><div class="ic">${ic[c.level]}</div><div><b>${esc(c.label)}: ${esc(c.value)}</b>${c.hint ? `<span>${esc(c.hint)}</span>` : ''}</div></div>`).join('')}
     <div class="check ok"><div class="ic">≈</div><div><b>Size: ${e.dims.join(' × ')} mm</b></div></div>`;
-    import('./modelcreator-ui.js').then((m) => m.studioExtras($('#chk'), { res, st })).catch(() => {});
+    mountModelReport($('#chk'), { res, st });
     const can = e.verdict !== 'blocked' && S.state.canOrder && !busy;
     $('#ord').innerHTML = `<div class="row" style="margin:16px 0"><div class="grow"><div class="small muted">Price (no AI fee)</div><div class="price" style="font-size:2rem">${money(e.price_cents)}</div></div><span class="pill ${e.verdict === 'pass' ? 'ok' : e.verdict === 'caution' ? 'warn' : 'bad'}">${e.verdict === 'pass' ? 'Ready to print' : e.verdict === 'caution' ? 'Printable with care' : 'Needs changes'}</span></div>
     <button class="btn primary big" id="print" style="width:100%" ${can ? '' : 'disabled'}>PRINT THIS FOR ME</button>
