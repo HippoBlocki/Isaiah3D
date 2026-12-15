@@ -2,7 +2,7 @@ name: Model Creator geometry regression
 
 on:
   push:
-    branches: [fix/modelcreator-geometry-joins]
+    branches: [main, fix/modelcreator-geometry-joins]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
       - "isaiah3d/lib/scratch-build.js"
@@ -21,8 +21,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: fix/modelcreator-geometry-joins
       - uses: actions/setup-node@v4
         with:
           node-version: "22.13.1"
@@ -39,3 +37,10 @@ jobs:
       - name: Build the three exact model prompts and verify mesh connectivity
         working-directory: isaiah3d
         run: node scripts/modelcreator-geometry-test.js
+      - name: Upload visual regression previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modelcreator-geometry-previews
+          path: /tmp/modelcreator-*.png
+          if-no-files-found: ignore
