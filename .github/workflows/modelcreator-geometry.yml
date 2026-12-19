@@ -2,7 +2,7 @@ name: Model Creator geometry regression
 
 on:
   push:
-    branches: [main, fix/design-studio-report-button]
+    branches: [main, fix/model-creator-teaching-and-preview]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
       - "isaiah3d/lib/scratch-build.js"
@@ -12,6 +12,10 @@ on:
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
       - "isaiah3d/public/app.js"
       - "isaiah3d/lib/modelcreator.js"
+      - "isaiah3d/lib/aikb.js"
+      - "isaiah3d/lib/assistant.js"
+      - "isaiah3d/server.js"
+      - "isaiah3d/public/admin.js"
   workflow_dispatch:
 
 permissions:
@@ -35,8 +39,14 @@ jobs:
         run: |
           node --check isaiah3d/lib/scratch-build.js
           node --check isaiah3d/lib/scratch-build2.js
+          node --check isaiah3d/lib/scratch.js
+          node --check isaiah3d/lib/aikb.js
+          node --check isaiah3d/lib/assistant.js
+          node --check isaiah3d/server.js
+          node --check isaiah3d/public/admin.js
+          node --check isaiah3d/public/app.js
           node --check isaiah3d/scripts/modelcreator-geometry-test.js
-      - name: Build the three exact model prompts and verify mesh connectivity
+      - name: Check the AI model attachments and build cat, castle, human, and unknown-word previews
         working-directory: isaiah3d
         run: node scripts/modelcreator-geometry-test.js
       - name: Upload visual regression previews
@@ -44,5 +54,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: modelcreator-geometry-previews
-          path: /tmp/modelcreator-*.png
+          path: |
+            /tmp/modelcreator-*.png
+            /tmp/modelcreator-production-*.png
           if-no-files-found: ignore
