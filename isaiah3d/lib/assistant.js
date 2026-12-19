@@ -53,7 +53,8 @@ function scratchConcept(text, nums, lead) {
   const prompt = String(text || '').replace(/\b(please|can you|could you|i want|i need|i'd like|make me|build me|create|design|generate)\b/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) || 'a figure';
   const spec = { shape: 'scratch', prompt, size_mm: nums.sizeMm || 80, detail: nums.detail || 'medium', material: nums.material || 'PLA', color: nums.color || '', max_filament_g: nums.maxGrams || 0, articulated: !!nums.articulated, quality: nums.articulated ? 'high' : 'standard' };
   const e = estimate(spec);
-  const reply = `${lead}I built this from scratch from your words (not picked from the catalog): ${(e.how || []).join('. ')}. About ${e.dims.join(' × ')} mm, roughly ${e.grams} g of ${e.material}${spec.color ? ' in ' + spec.color : ''}, ${fmtMinutes(e.minutes)} to print, about ${money(e.price_cents)}. Printability: ${e.checks[0].value}. ${e.verdict === 'blocked' ? 'It needs a change before we can print it. ' : ''}Open it in the Design Studio to see the 3D preview, change it, and order it. If it isn't what you pictured, tell the Studio "This isn't what I wanted" and the owner will teach it. The AI is free; you only pay the normal print price.`;
+  const unknownNote = (e.gen_notes || []).filter((n) => /don't recognize|could not identify/i.test(n)).join(' ');
+  const reply = `${lead}I built this from scratch from your words (not picked from the catalog): ${(e.how || []).join('. ')}. ${unknownNote ? unknownNote + ' ' : ''}About ${e.dims.join(' × ')} mm, roughly ${e.grams} g of ${e.material}${spec.color ? ' in ' + spec.color : ''}, ${fmtMinutes(e.minutes)} to print, about ${money(e.price_cents)}. Printability: ${e.checks[0].value}. ${e.verdict === 'blocked' ? 'It needs a change before we can print it. ' : ''}Open it in the Design Studio to see the 3D preview, change it, and order it. If it isn't what you pictured, tell the Studio "This isn't what I wanted" and the owner will teach it. The AI is free; you only pay the normal print price.`;
   return { spec, reply };
 }
 /* Detect when search results do not contain the thing being requested. This must never silently trigger custom generation. */
@@ -232,14 +233,14 @@ function assistInner(text, t, res, ctx, cfg = aikb.DEFAULT_CFG) {
     const query = cleanQuery(text) || text;
     res.products = [];
     res.reply = `I found some items, but none are a close match for "${query}". I won't automatically create a different model while you're searching. You can request it, ask me to design it from scratch, or search online.`;
-    res.links = [{ label: 'Request this model', url: '#/requests' }, { label: 'Open Design Studio', url: '#/studio?prompt=' + encodeURIComponent(ctx.original || text) }];
+    res.links = [{ label: 'Request this model', url: '#/requests' }, { label: 'Open Design Studio', url: '#/studio?prompt=' + encodeURIComponent(ctx.original || text) }].concat(onlineLinks(query).slice(0, 2));
     res.unanswered = true;
   } else if (products.length) {
     res.reply = `${extra.listReply(products.length > 1 ? 'Here are the best matches from our store:' : 'This is the best match from our store:', products)} ${notes.join(' ')}${nums.color && products.some((p) => p.colors.some((c) => c.name.toLowerCase() === nums.color.toLowerCase() && !c.available)) ? ` Suggested alternatives: ${[...new Set(products.flatMap((p) => p.colors.filter((c) => c.available).map((c) => c.name)))].slice(0, 4).join(', ')}.` : ''}`.trim();
   } else {
     const query = cleanQuery(text) || text;
     res.reply = `I couldn't find "${query}" in the Isaiah 3D store (${had} products searched). I won't automatically generate a different model while you're searching. You can request it or ask me directly to design "${query}" from scratch. Online model searches are also available when you ask me to search online.`;
-    res.links = [{ label: 'Request this model', url: '#/requests' }, { label: 'Open Design Studio', url: '#/studio?prompt=' + encodeURIComponent(text) }];
+    res.links = [{ label: 'Request this model', url: '#/requests' }, { label: 'Open Design Studio', url: '#/studio?prompt=' + encodeURIComponent(text) }].concat(onlineLinks(query).slice(0, 2));
     res.unanswered = true;
   }
   return res;
