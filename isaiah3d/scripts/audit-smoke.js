@@ -166,7 +166,7 @@ async function waitForServer() {
     const uploadedModel = await request('/api/admin/ai/model-upload', {
       token, body: { data: 'data:model/stl;base64,' + tetraStl.toString('base64') }
     });
-    assert.match(uploadedModel.body.url, /^\\/uploads\\/[a-f0-9]{24}\\.stl$/i, 'AI model upload did not return a saved STL URL');
+    assert.match(uploadedModel.body.url, /^\/uploads\/[a-f0-9]{24}\.stl$/i, 'AI model upload did not return a saved STL URL');
     const taughtAnswer = await request('/api/admin/ai/kb', {
       token, body: {
         title: 'What is the audit tetrahedron?',
