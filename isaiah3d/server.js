@@ -200,7 +200,7 @@ app.delete('/api/admin/ai/learning', adminRoute('ai', (req, res) => { require('.
 app.post('/api/assistant', wrap((req, res) => { if (limited(req, res, 'ai', 1000, 600000)) return; res.json(assist(req.body?.message, req.body?.context || {})); }));
 app.post('/api/assistant/model-preview/:id', wrap(async (req, res) => {
   const row = q.get('SELECT model_file FROM ai_kb WHERE id=? AND enabled=1', +req.params.id);
-  const m = /^\\/uploads\\/([a-f0-9]{24}\\.stl)$/i.exec(row?.model_file || '');
+  const m = /^\/uploads\/([a-f0-9]{24}\.stl)$/i.exec(row?.model_file || '');
   if (!m || !files.has(m[1])) throw bad('That saved model preview is not available.', 404);
   sendPrev(res, await previewBin({ shape: 'figurine', size_mm: 80 }, req.body?.lod, m[1]));
 }));
@@ -886,7 +886,7 @@ app.put('/api/admin/ai/config', adminRoute('ai', (req, res) => { const c = aikb.
 app.post('/api/admin/ai/kb', adminRoute('aiteach', (req, res) => { const id = aikb.add(req.body || {}); if (req.body?.from_unanswered) q.run('DELETE FROM ai_unanswered WHERE id=?', +req.body.from_unanswered); logActivity(req.admin.email, 'AI knowledge added', String(id)); res.json({ id, kb: aikb.list(), unanswered: aikb.unanswered() }); }));
 app.post('/api/admin/ai/model-upload', adminRoute('aiteach', (req, res) => {
   const url = saveUpload(req.body?.data, 'any', 30 * 1048576);
-  if (!/\\.stl$/i.test(url)) { const m = /^\\/uploads\\/([a-f0-9]{24}\\.[a-z0-9]+)$/i.exec(url); if (m) files.del(m[1]); throw bad('Please upload an STL 3D model file.'); }
+  if (!/\.stl$/i.test(url)) { const m = /^\/uploads\/([a-f0-9]{24}\.[a-z0-9]+)$/i.exec(url); if (m) files.del(m[1]); throw bad('Please upload an STL 3D model file.'); }
   res.json({ url });
 }));
 app.put('/api/admin/ai/kb/:id', adminRoute('aiteach', (req, res) => { aikb.update(+req.params.id, req.body || {}); res.json({ kb: aikb.list() }); }));
