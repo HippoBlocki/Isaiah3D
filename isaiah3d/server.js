@@ -918,7 +918,7 @@ app.put('/api/admin/ai/config', adminRoute('ai', (req, res) => { const c = aikb.
 const validateAiModelAttachment = (body) => {
   const url = String(body?.model_file || '');
   if (!url) return;
-  const m = /^\\/uploads\\/([a-f0-9]{24}\\.stl)$/i.exec(url);
+  const m = /^\/uploads\/([a-f0-9]{24}\.stl)$/i.exec(url);
   if (!m || !files.has(m[1])) throw bad('Upload a valid STL model before saving this AI answer.', 400);
 };
 
