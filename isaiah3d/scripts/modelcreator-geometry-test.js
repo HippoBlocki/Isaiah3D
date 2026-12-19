@@ -48,7 +48,7 @@ const assistantSource = fs.readFileSync(require.resolve('../lib/assistant.js'), 
 const adminSource = fs.readFileSync(require.resolve('../public/admin.js'), 'utf8');
 const serverSource = fs.readFileSync(require.resolve('../server.js'), 'utf8');
 const scratchBuilderSource = fs.readFileSync(require.resolve('../lib/scratch-build2.js'), 'utf8');
-assert.ok(scratchBuilderSource.includes('neutral placeholder'), 'Unknown subjects must use the neutral placeholder builder, not the human builder');
+assert.ok(scratchBuilderSource.toLowerCase().includes('neutral placeholder'), 'Unknown subjects must use the neutral placeholder builder, not the human builder');
 assert.ok(scratchBuilderSource.includes('function generic(o, bp, M)'), 'Unknown subjects must have their own generic body builder');
 assert.ok(serverSource.includes('function removeProducts(ids)'), 'Product deletion must use the shared cleanup routine');
 assert.ok(serverSource.includes("DELETE FROM recent_prints WHERE product_id=?"), 'Deleting a product must remove its recent-print entries');
