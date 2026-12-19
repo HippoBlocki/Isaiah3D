@@ -46,7 +46,7 @@ jobs:
           node --check isaiah3d/public/admin.js
           node --check isaiah3d/public/app.js
           node --check isaiah3d/scripts/modelcreator-geometry-test.js
-      - name: Check the AI model attachments and build cat, castle, human, and unknown-word previews
+      - name: Check AI model attachments, scratch catalog behavior, and cat, castle, and unknown-word previews
         working-directory: isaiah3d
         run: node scripts/modelcreator-geometry-test.js
       - name: Upload visual regression previews
