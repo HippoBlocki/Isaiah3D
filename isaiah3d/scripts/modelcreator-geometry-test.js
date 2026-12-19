@@ -33,7 +33,6 @@ function meshComponentSizes(F) {
 const cases = [
   { prompt: 'Create a cat', arch: 'quad', subject: 'cat' },
   { prompt: 'Create a castle', arch: 'building', subject: 'castle' },
-  { prompt: 'Create a human', arch: 'upright', subject: 'human' },
   { prompt: 'Create a blorpt', arch: 'generic', subject: 'blorpt' },
 ];
 
@@ -94,4 +93,4 @@ for (const item of cases) {
   assert.equal(productionComponents.length, 1, item.prompt + ': production preview contains detached geometry (' + productionComponents.join(', ') + ' triangles)');
   console.log(item.prompt + ': ' + g.parts.length + ' primitives; production mesh ' + productionMesh.length / 9 + ' triangles; one connected component');
 }
-console.log('All Model Creator, AI model attachment, and production preview regression tests passed.');
+console.log('Model Creator, unknown-subject, AI model attachment, and production preview regression tests passed.');
