@@ -58,6 +58,9 @@ assert.ok(serverSource.includes("DELETE FROM ai_learn WHERE product_id=?"), 'Del
 assert.ok(serverSource.includes("UPDATE bundles SET active=0 WHERE id=?"), 'Bundles containing deleted products must be hidden');
 assert.ok(serverSource.includes("res.set('Cache-Control', 'no-store')"), 'The public product list must not keep deleted items in a browser/CDN cache');
 assert.ok(adminSource.includes("if (r) location.hash = '#/admin/products';"), 'Admin product deletion must not navigate as if deletion worked when it failed');
+assert.ok(adminSource.includes('data-product-delete="${p.id}"'), 'Every admin product row must show a trash-can delete control');
+assert.ok(adminSource.includes('Permanently delete'), 'Product deletion must clearly confirm permanent removal before proceeding');
+assert.ok(adminSource.includes('api("/admin/products/" + p.id, { method: "DELETE" })'), 'The product trash-can control must call the permanent product delete endpoint');
 
 assert.ok(aiKbSource.includes('model_file') && aiKbSource.includes('model_name'), 'AI knowledge entries must store optional model attachments');
 assert.ok(assistantSource.includes('res.model = { id: hit.id, name: hit.model_name || hit.title }'), 'Knowledge answers must return their attached model');
