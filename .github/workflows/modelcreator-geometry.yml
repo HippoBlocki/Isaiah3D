@@ -56,6 +56,9 @@ jobs:
       - name: Check AI model attachments, scratch catalog behavior, and cat, castle, human, and unknown-word previews
         working-directory: isaiah3d
         run: node scripts/modelcreator-geometry-test.js
+      - name: Run customer and admin integration tests
+        working-directory: isaiah3d
+        run: node scripts/audit-smoke.js
       - name: Upload visual regression previews
         if: always()
         uses: actions/upload-artifact@v4
