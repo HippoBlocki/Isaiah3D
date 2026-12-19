@@ -78,4 +78,6 @@ jobs:
             exit 0
           fi
           git commit -m "Rebuild browser 3D worker with current model engine"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase FETCH_HEAD
           git push origin "HEAD:${GITHUB_REF_NAME}"
