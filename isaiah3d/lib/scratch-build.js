@@ -110,7 +110,19 @@ function quad(o, bp, M) {
   const top = head0.length ? Math.max(...head0.map((h) => h[1] + hR)) : by + RY;
   /* tail */
   const tl = str('tail', 'none'), T0 = [-RX * .95, by + RY * .12, 0];
-  if (tl === 'long') o.chain([[...T0, 3], [T0[0] - 8 * tailP, T0[1] + 1, 0, 2.5], [T0[0] - 15 * tailP, T0[1] + 6 * tailP, 0, 2], [T0[0] - 18 * tailP, T0[1] + 14 * tailP, 0, 1.5]]);
+  if (tl === 'long') {
+    // A long animal tail should read as a soft curved tail, not a straight tapered spike.
+    const tip = [T0[0] - 5 * tailP, T0[1] + 19 * tailP, 0];
+    o.chain([
+      [...T0, 2.8],
+      [T0[0] - 6 * tailP, T0[1] + 2 * tailP, 0, 2.6],
+      [T0[0] - 10 * tailP, T0[1] + 7 * tailP, 0, 2.3],
+      [T0[0] - 11 * tailP, T0[1] + 13 * tailP, 0, 2.0],
+      [T0[0] - 8 * tailP, T0[1] + 17 * tailP, 0, 1.7],
+      [...tip, 1.45],
+    ]);
+    o.e(tip[0], tip[1], tip[2], 1.5, 1.5, 1.5);
+  }
   else if (tl === 'short') o.e(T0[0] - 3, T0[1] + 1, 0, 3.2 * tailP, 3 * tailP, 3 * tailP);
   else if (tl === 'pom') o.e(T0[0] - 3, T0[1] + 2, 0, 4.6 * tailP, 4.6 * tailP, 4.6 * tailP);
   else if (tl === 'curl') { o.e(T0[0] - 3, T0[1] + 2, 0, 2.2, 2.2, 2.2); o.e(T0[0] - 5, T0[1] + 5, 1.6, 2, 2, 2); o.e(T0[0] - 3, T0[1] + 7, 1.2, 1.8, 1.8, 1.8); }
@@ -157,16 +169,17 @@ function upright(o, bp, M) {
     /* Anchor the shoulder inside the upper torso, then let the upper and lower
        arm emerge gradually along the side. The elbow bend keeps the silhouette
        human while avoiding a straight, detached capsule on either side. */
-    const innerDepth = dino ? TW * .85 : TD * .7;
-    const outerDepth = dino ? TW * 1.12 : TD * 1.25;
-    const shoulder = [sx + .5, sy, side * innerDepth];
-    const elbow = [sx + 2.2 + row, sy - aLen * .45, side * (innerDepth + (outerDepth - innerDepth) * .72)];
-    const wrist = [sx + 3.6 + row, sy - aLen * .9, side * outerDepth];
-    o.e(shoulder[0], shoulder[1], shoulder[2], 3.0, 3.3, 2.9);
-    o.limb(shoulder, elbow, 2.55, 2.3);
-    o.e(elbow[0], elbow[1], elbow[2], 2.45, 2.55, 2.35);
-    o.limb(elbow, wrist, 2.3, 1.95);
-    o.e(wrist[0], wrist[1] - .5, wrist[2], 2.05, 2.2, 1.95);
+    // Keep both arms nested into the torso. The earlier outward elbow/wrist
+    // coordinates made the limbs look like detached tapered pods in the preview.
+    const innerDepth = dino ? TW * .72 : TD * .42;
+    const outerDepth = dino ? TW * 1.02 : TD * .96;
+    const shoulder = [sx + .2, sy, side * innerDepth];
+    const elbow = [sx + 1.2 + row * .6, sy - aLen * .4, side * (innerDepth + (outerDepth - innerDepth) * .65)];
+    const wrist = [sx + 2.1 + row * .6, sy - aLen * .82, side * outerDepth];
+    o.e(shoulder[0], shoulder[1], shoulder[2], 2.2, 2.5, 2.2);
+    o.limb(shoulder, elbow, 2.0, 1.75);
+    o.limb(elbow, wrist, 1.75, 1.45);
+    o.e(wrist[0], wrist[1] - .4, wrist[2], 1.5, 1.65, 1.5);
     hands.push(wrist);
   }
   /* tail / wings / extras */

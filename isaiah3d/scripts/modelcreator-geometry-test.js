@@ -33,6 +33,7 @@ function meshComponentSizes(F) {
 const cases = [
   { prompt: 'Create a cat', arch: 'quad', subject: 'cat' },
   { prompt: 'Create a castle', arch: 'building', subject: 'castle' },
+  { prompt: 'Create a human', arch: 'upright', subject: 'human' },
   { prompt: 'Create a blorpt', arch: 'generic', subject: 'blorpt' },
 ];
 
@@ -89,7 +90,7 @@ for (const item of cases) {
   }
   if (item.subject === 'castle') {
     const coneCount = g.parts.filter(p => p[0] === 'n').length;
-    assert.ok(coneCount >= 5, 'Castle should retain its four corner caps and central tower cap');
+    assert.equal(coneCount, 4, 'A plain castle should have its four corner caps and no extra central spire');
   }
   const mesh = buildMesh({ parts: g.parts, cuts: g.cuts, shape: 'scratch', tier: 'low' });
   assert.ok(mesh.length > 0, item.prompt + ': generated an empty mesh');

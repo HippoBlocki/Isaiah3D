@@ -2,7 +2,7 @@ name: Model Creator geometry regression
 
 on:
   push:
-    branches: [main, fix/model-creator-teaching-and-preview]
+    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
       - "isaiah3d/lib/scratch-build.js"
@@ -53,9 +53,12 @@ jobs:
           node --check isaiah3d/public/app.js
           node --check isaiah3d/public/gen-worker.js
           node --check isaiah3d/scripts/modelcreator-geometry-test.js
-      - name: Check AI model attachments, scratch catalog behavior, and cat, castle, and unknown-word previews
+      - name: Check AI model attachments, scratch catalog behavior, and cat, castle, human, and unknown-word previews
         working-directory: isaiah3d
         run: node scripts/modelcreator-geometry-test.js
+      - name: Run customer and admin integration tests
+        working-directory: isaiah3d
+        run: node scripts/audit-smoke.js
       - name: Upload visual regression previews
         if: always()
         uses: actions/upload-artifact@v4
