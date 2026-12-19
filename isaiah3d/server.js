@@ -7,7 +7,7 @@ const path = require('path');
 const core = require('./lib/core');
 const { q, tx, J, db, getSetting, setSetting, getNum, storeState, localDate, addDays, estimate, calcPrice, productView, logActivity, nowIso, QUALITY, crypto } = core;
 const { orderMail, notifyAdmin, sendMail, BASE_URL, configured: mailConfigured, esc } = require('./lib/mail');
-const { assist } = require('./lib/assistant');
+const { assist, invalidateCatalog } = require('./lib/assistant');
 const { seedIfEmpty } = require('./lib/seed');
 const { toStl } = require('./lib/stl');
 const autofill = require('./lib/autofill');
@@ -173,7 +173,7 @@ app.get('/api/products', wrap((req, res) => {
   };
   let r = run();
   if (!r.total && toks.length && core.FTS_ON()) { where.length = base; args.length = baseArgs; searchSql('like'); if (category) { const c = q.get('SELECT id FROM categories WHERE slug=?', str(category)); where.push('category_id=?'); args.push(c ? c.id : -1); } r = run(); }
-  res.set('Cache-Control', 'public, max-age=5');
+  res.set('Cache-Control', 'no-store');
   res.json({ total: r.total, page, pages: pagesOf(r.total, limit), more: !!r.more, items: r.items.map(brief) });
 }));
 app.post('/api/products/by-ids', wrap((req, res) => {
@@ -491,9 +491,11 @@ app.post('/api/admin/shutdown', adminRoute('settings', (req, res) => {
   setSetting('shutdown_active', on ? '1' : '0'); logActivity(req.admin.email, on ? 'EMERGENCY SHUTDOWN ON' : 'Emergency shutdown OFF'); res.json({ ok: true, state: storeState() });
 }));
 app.post('/api/admin/remove-sample', adminRoute('settings', (req, res) => {
-  q.run('DELETE FROM products WHERE is_sample=1'); q.run("DELETE FROM announcements WHERE text LIKE 'Welcome to Isaiah 3D! The catalog%'");
+  const ids = q.all('SELECT id FROM products WHERE is_sample=1').map((p) => p.id);
+  const removed = removeProducts(ids);
+  q.run("DELETE FROM announcements WHERE text LIKE 'Welcome to Isaiah 3D! The catalog%'");
   for (const b of q.all('SELECT * FROM bundles')) if (J(b.product_ids).some((id) => !q.get('SELECT id FROM products WHERE id=?', id))) q.run('DELETE FROM bundles WHERE id=?', b.id);
-  logActivity(req.admin.email, 'Removed sample data'); res.json({ ok: true });
+  logActivity(req.admin.email, 'Removed sample data', String(removed)); res.json({ ok: true, removed });
 }));
 app.get('/api/admin/activity', adminRoute('activity', (req, res) => res.json(q.all('SELECT * FROM activity ORDER BY id DESC LIMIT 200'))));
 app.get('/api/admin/outbox', adminRoute('settings', (req, res) => res.json(q.all('SELECT id,at,to_addr,subject,kind,status,error FROM outbox ORDER BY id DESC LIMIT 100'))));
@@ -626,16 +628,46 @@ function writeProduct(b, id, who = {}) {
   f.slug = core.uniqueSlug('products', name); f.created = nowIso(); f.vendor_id = who.partner ? who.partner.id : (who.vendor || 0);
   return q.run(`INSERT INTO products(${Object.keys(f).join(',')}) VALUES(${Object.keys(f).map(() => '?').join(',')})`, ...Object.values(f)).lastInsertRowid;
 }
+
+/* Remove a catalog item and every public feature that refers to it.
+   Order snapshots are intentionally preserved as part of order history. */
+function removeProducts(ids) {
+  const wanted = [...new Set((Array.isArray(ids) ? ids : [ids]).map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))];
+  const found = wanted.filter((id) => !!q.get('SELECT id FROM products WHERE id=?', id));
+  if (!found.length) return 0;
+  const removed = new Set(found);
+  tx(() => {
+    for (const id of found) {
+      q.run('DELETE FROM reviews WHERE product_id=?', id);
+      q.run('DELETE FROM recent_prints WHERE product_id=?', id);
+      q.run('DELETE FROM ai_learn WHERE product_id=?', id);
+      q.run('DELETE FROM products WHERE id=?', id);
+    }
+    // A bundle containing a deleted item is no longer sold publicly.
+    for (const b of q.all('SELECT id,product_ids FROM bundles WHERE active=1')) {
+      if (J(b.product_ids, []).map(Number).some((id) => removed.has(id))) q.run('UPDATE bundles SET active=0 WHERE id=?', b.id);
+    }
+    // Remove deleted IDs from item-specific discounts; disable a discount with no eligible items left.
+    for (const d of q.all("SELECT id,product_ids,active FROM discounts WHERE scope='items'")) {
+      const before = J(d.product_ids, []).map(Number), after = before.filter((id) => !removed.has(id));
+      if (after.length !== before.length) q.run('UPDATE discounts SET product_ids=?,active=? WHERE id=?', JSON.stringify(after), after.length ? d.active : 0, d.id);
+    }
+  });
+  core.bust();
+  invalidateCatalog();
+  return found.length;
+}
+
 const whoOf = (req, b = {}) => (isPartner(req.admin) ? { partner: req.admin } : (b.vendor_id !== undefined && b.vendor_id !== '' ? { vendor: Math.max(0, parseInt(b.vendor_id) || 0) } : {}));
-app.post('/api/admin/products', adminRoute('products', (req, res) => { const id = writeProduct(req.body || {}, 0, whoOf(req, req.body)); logActivity(req.admin.email, 'Product created', req.body.name); res.json({ id, product: productView(q.get('SELECT * FROM products WHERE id=?', id), { admin: true }) }); }));
+app.post('/api/admin/products', adminRoute('products', (req, res) => { const id = writeProduct(req.body || {}, 0, whoOf(req, req.body)); core.bust(); invalidateCatalog(); logActivity(req.admin.email, 'Product created', req.body.name); res.json({ id, product: productView(q.get('SELECT * FROM products WHERE id=?', id), { admin: true }) }); }));
 app.put('/api/admin/products/:id', adminRoute('products', (req, res) => {
-  const before = ownP(req, +req.params.id); const id = writeProduct(req.body || {}, +req.params.id, whoOf(req, req.body)); const after = q.get('SELECT * FROM products WHERE id=?', id);
+  const before = ownP(req, +req.params.id); const id = writeProduct(req.body || {}, +req.params.id, whoOf(req, req.body)); core.bust(); invalidateCatalog(); const after = q.get('SELECT * FROM products WHERE id=?', id);
   if (before.price_cents !== after.price_cents) logActivity(req.admin.email, 'Price changed', `${after.name}: $${before.price_cents / 100} -> $${after.price_cents / 100}`);
   if (before.stock !== after.stock) logActivity(req.admin.email, 'Inventory changed', `${after.name}: ${before.stock} -> ${after.stock}`);
   if (before.status !== after.status) logActivity(req.admin.email, `Product ${after.status}`, after.name); else logActivity(req.admin.email, 'Product edited', after.name);
   res.json({ ok: true, product: productView(after, { admin: true }) });
 }));
-app.delete('/api/admin/products/:id', adminRoute('products', (req, res) => { const p = ownP(req, +req.params.id); q.run('DELETE FROM products WHERE id=?', +req.params.id); logActivity(req.admin.email, 'Product deleted', p?.name); res.json({ ok: true }); }));
+app.delete('/api/admin/products/:id', adminRoute('products', (req, res) => { const id = +req.params.id, p = ownP(req, id); removeProducts([id]); logActivity(req.admin.email, 'Product deleted', p.name); res.json({ ok: true, removed: 1 }); }));
 app.post('/api/admin/upload', adminRoute('products', (req, res) => { res.json({ url: saveUpload(req.body?.data, 'any', 40 * 1048576) }); }));
 app.get('/api/admin/preview/:id', adminRoute('products', (req, res) => { const p = ownP(req, +req.params.id); res.json(productView(p, { admin: true })); }));
 
