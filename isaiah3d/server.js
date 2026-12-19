@@ -915,13 +915,20 @@ app.post('/api/admin/site-upload', adminRoute('design', (req, res) => { res.json
 /* ---------- AI knowledge base ---------- */
 app.get('/api/admin/ai', adminRoute('aiteach', (req, res) => res.json({ config: aikb.getCfg(), kb: aikb.list(), unanswered: aikb.unanswered(), cats: aikb.CATS })));
 app.put('/api/admin/ai/config', adminRoute('ai', (req, res) => { const c = aikb.saveCfg(req.body || {}); logActivity(req.admin.email, 'AI settings saved', ''); res.json(c); }));
-app.post('/api/admin/ai/kb', adminRoute('aiteach', (req, res) => { const id = aikb.add(req.body || {}); if (req.body?.from_unanswered) q.run('DELETE FROM ai_unanswered WHERE id=?', +req.body.from_unanswered); logActivity(req.admin.email, 'AI knowledge added', String(id)); res.json({ id, kb: aikb.list(), unanswered: aikb.unanswered() }); }));
+const validateAiModelAttachment = (body) => {
+  const url = String(body?.model_file || '');
+  if (!url) return;
+  const m = /^\\/uploads\\/([a-f0-9]{24}\\.stl)$/i.exec(url);
+  if (!m || !files.has(m[1])) throw bad('Upload a valid STL model before saving this AI answer.', 400);
+};
+
+app.post('/api/admin/ai/kb', adminRoute('aiteach', (req, res) => { validateAiModelAttachment(req.body || {}); const id = aikb.add(req.body || {}); if (req.body?.from_unanswered) q.run('DELETE FROM ai_unanswered WHERE id=?', +req.body.from_unanswered); logActivity(req.admin.email, 'AI knowledge added', String(id)); res.json({ id, kb: aikb.list(), unanswered: aikb.unanswered() }); }));
 app.post('/api/admin/ai/model-upload', adminRoute('aiteach', (req, res) => {
   const url = saveUpload(req.body?.data, 'any', 30 * 1048576);
   if (!/\.stl$/i.test(url)) { const m = /^\/uploads\/([a-f0-9]{24}\.[a-z0-9]+)$/i.exec(url); if (m) files.del(m[1]); throw bad('Please upload an STL 3D model file.'); }
   res.json({ url });
 }));
-app.put('/api/admin/ai/kb/:id', adminRoute('aiteach', (req, res) => { aikb.update(+req.params.id, req.body || {}); res.json({ kb: aikb.list() }); }));
+app.put('/api/admin/ai/kb/:id', adminRoute('aiteach', (req, res) => { validateAiModelAttachment(req.body || {}); aikb.update(+req.params.id, req.body || {}); res.json({ kb: aikb.list() }); }));
 try { require('./lib/modelcreator').install(app, { adminRoute, wrap, bad, str, limited, logActivity, files, previewBin, shapeJob, cleanSpec, sendPrev, saveUpload }); } catch (e) { console.error('modelcreator:', e.message); }
 app.delete('/api/admin/ai/kb/:id', adminRoute('ai', (req, res) => { aikb.remove(+req.params.id); res.json({ kb: aikb.list() }); }));
 app.delete('/api/admin/ai/unanswered/:id', adminRoute('aiteach', (req, res) => { if (req.params.id === 'all') q.run('DELETE FROM ai_unanswered'); else q.run('DELETE FROM ai_unanswered WHERE id=?', +req.params.id); res.json({ unanswered: aikb.unanswered() }); }));
