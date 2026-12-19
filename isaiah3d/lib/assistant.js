@@ -114,6 +114,7 @@ function productAnswer(p, text) {
 // Words the store knows: product names/tags/categories, colors, materials, and the words we react to.
 const INTENT_WORDS = 'thingiverse creality printables google online search download model models order status track pickup payment price cost available availability color colors material filament weight dimension dimensions size print printing custom design generate create compare recommend cheaper cheapest cancel delay articulated detail quality fast standard high spool stock favorite wishlist review reviews photo photos picture pictures discount coupon bundle bundles limited release'.split(' ');
 let vocabCache = null, vocabAt = 0;
+function invalidateCatalog() { vocabCache = null; vocabAt = 0; }
 function vocabulary() {
   if (vocabCache && Date.now() - vocabAt < 60000) return vocabCache;
   const words = new Set([...INTENT_WORDS, ...colorList().map((c) => c.toLowerCase()), 'pla', 'petg', 'abs', 'tpu']);
@@ -235,4 +236,4 @@ function assistInner(text, t, res, ctx, cfg = aikb.DEFAULT_CFG) {
   }
   return res;
 }
-module.exports = { learn, assist, searchProducts, parseNumbers, PRIVATE };
+module.exports = { learn, assist, searchProducts, parseNumbers, PRIVATE, invalidateCatalog };
