@@ -2,7 +2,7 @@ name: Model Creator geometry regression
 
 on:
   push:
-    branches: [main, fix/design-studio-report-button]
+    branches: [main, fix/model-creator-teaching-and-preview]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
       - "isaiah3d/lib/scratch-build.js"
@@ -12,10 +12,17 @@ on:
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
       - "isaiah3d/public/app.js"
       - "isaiah3d/lib/modelcreator.js"
+      - "isaiah3d/lib/aikb.js"
+      - "isaiah3d/lib/assistant.js"
+      - "isaiah3d/server.js"
+      - "isaiah3d/public/admin.js"
+      - "isaiah3d/public/gen-worker.js"
+      - "isaiah3d/lib/browser-gen.js"
+      - "isaiah3d/scripts/build-gen.js"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   geometry:
@@ -31,12 +38,22 @@ jobs:
       - name: Install locked dependencies
         working-directory: isaiah3d
         run: npm ci
+      - name: Rebuild the browser 3D worker from current source
+        working-directory: isaiah3d
+        run: npm run build:gen
       - name: Check generator syntax
         run: |
           node --check isaiah3d/lib/scratch-build.js
           node --check isaiah3d/lib/scratch-build2.js
+          node --check isaiah3d/lib/scratch.js
+          node --check isaiah3d/lib/aikb.js
+          node --check isaiah3d/lib/assistant.js
+          node --check isaiah3d/server.js
+          node --check isaiah3d/public/admin.js
+          node --check isaiah3d/public/app.js
+          node --check isaiah3d/public/gen-worker.js
           node --check isaiah3d/scripts/modelcreator-geometry-test.js
-      - name: Build the three exact model prompts and verify mesh connectivity
+      - name: Check AI model attachments, scratch catalog behavior, and cat, castle, and unknown-word previews
         working-directory: isaiah3d
         run: node scripts/modelcreator-geometry-test.js
       - name: Upload visual regression previews
@@ -44,5 +61,23 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: modelcreator-geometry-previews
-          path: /tmp/modelcreator-*.png
+          path: |
+            /tmp/modelcreator-*.png
+            /tmp/modelcreator-production-*.png
           if-no-files-found: ignore
+      - name: Commit rebuilt browser 3D worker
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add isaiah3d/public/gen-worker.js
+          if git diff --cached --quiet; then
+            echo "Browser worker already matches source."
+            exit 0
+          fi
+          git commit -m "Rebuild browser 3D worker with current model engine"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase FETCH_HEAD
+          git push origin "HEAD:${GITHUB_REF_NAME}"

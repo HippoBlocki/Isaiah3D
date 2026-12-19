@@ -5,6 +5,9 @@
   "compatibility_date": "2025-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "define": { "__dirname": "\"/app\"", "__filename": "\"/app/server.js\"" },
+  "previews": {
+    "define": { "__dirname": "\"/app\"", "__filename": "\"/app/server.js\"" }
+  },
   "alias": { "iconv-lite": "./cf/iconv-stub.js" },
   "assets": {
     "directory": "./public",

@@ -216,8 +216,22 @@ function shape(o, bp, M) {
   const top = kind === 'cube' || kind === 'cylinder' || kind === 'cone' ? H * 2 : S * 2; o.A = { head: [0, top, 0], hr: S * .5, headTop: [0, top, 0], back: [-S, top * .5, 0], top, front: S, rx: S, rz: S, radius: S + 4, hand: [S, top * .4, 0], side: S, backX: -S, backY: top * .5 };
 }
 
-/* a figure for anything the words do not name: a little standing character built from the other words */
-function generic(o, bp, M) { M.PRE.snout = M.PRE.snout || 0; require('./scratch-build').upright(o, bp, M); }
+/* Neutral placeholder for a word the generator does not recognize.
+   Deliberately not a person: no head, face, arms or legs are invented. Explicitly
+   described extras can still be added, but the unknown subject starts as one
+   simple printable form until the owner teaches the generator what it is. */
+function generic(o, bp, M) {
+  const R = 13 * M.pr('bulk'), H = 15 * M.pr('hgt');
+  o.s(0, H + R, 0, R, H, R * .82);
+  const spikes = clamp(M.cnt('spikes', 0), 0, 12);
+  for (let i = 0; i < spikes; i++) {
+    const a = (i / Math.max(1, spikes)) * TAU;
+    const x = Math.cos(a) * R * .72, z = Math.sin(a) * R * .65;
+    o.n(x, H + R * 1.55, z, Math.max(1.3, R * .16), Math.max(3, R * .48));
+  }
+  const top = H * 2 + R;
+  o.A = { top, head: [0, top, 0], hr: R * .35, headTop: [0, top, 0], back: [-R, H, 0], backX: -R, backY: H, front: R, rx: R, rz: R * .82, radius: R * 1.4, side: R, hand: [R, H, 0], hand2: [-R, H, 0], needsBase: false, flat: false };
+}
 
 /* ---------- accessories attach to anchors ---------- */
 function accessory(o, bp, a, i) {

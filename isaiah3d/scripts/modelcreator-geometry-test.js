@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const scratch = require('../lib/scratch');
+const core = require('../lib/core');
 const { buildMesh } = require('../lib/sdf');
 const render = require('../lib/render');
 const fs = require('node:fs');
@@ -32,22 +33,57 @@ function meshComponentSizes(F) {
 const cases = [
   { prompt: 'Create a cat', arch: 'quad', subject: 'cat' },
   { prompt: 'Create a castle', arch: 'building', subject: 'castle' },
-  { prompt: 'Create a human', arch: 'upright', subject: 'human' },
+  { prompt: 'Create a blorpt', arch: 'generic', subject: 'blorpt' },
 ];
 
 const appSource = fs.readFileSync(require.resolve('../public/app.js'), 'utf8');
 const reportServer = fs.readFileSync(require.resolve('../lib/modelcreator.js'), 'utf8');
 assert.ok(appSource.includes('function mountModelReport('), 'Design Studio must define its report UI synchronously');
-assert.ok(appSource.includes("mountModelReport($('#chk'), { res, st })"), 'Every generated preview must mount the report UI');
+assert.ok(appSource.includes("mountModelReport($('#model-report'), { res, st })"), 'Every generated preview must mount the report UI directly below the preview');
 assert.ok(!appSource.includes("import('./modelcreator-ui.js')"), 'Customer report UI must not depend on a delayed dynamic import');
 assert.ok(appSource.includes("This isn't what I wanted"), 'Customer-facing flag button label is missing');
+assert.ok(appSource.includes('mountModelReport(reportHost'), 'Scratch models generated in the shopping chat must also have a flag control');
 assert.ok(reportServer.includes("app.post('/api/design/report'"), 'Report submission endpoint is missing');
+const aiKbSource = fs.readFileSync(require.resolve('../lib/aikb.js'), 'utf8');
+const assistantSource = fs.readFileSync(require.resolve('../lib/assistant.js'), 'utf8');
+const adminSource = fs.readFileSync(require.resolve('../public/admin.js'), 'utf8');
+const serverSource = fs.readFileSync(require.resolve('../server.js'), 'utf8');
+const scratchBuilderSource = fs.readFileSync(require.resolve('../lib/scratch-build2.js'), 'utf8');
+assert.ok(scratchBuilderSource.toLowerCase().includes('neutral placeholder'), 'Unknown subjects must use the neutral placeholder builder, not the human builder');
+assert.ok(scratchBuilderSource.includes('function generic(o, bp, M)'), 'Unknown subjects must have their own generic body builder');
+assert.ok(serverSource.includes('function removeProducts(ids)'), 'Product deletion must use the shared cleanup routine');
+assert.ok(serverSource.includes("DELETE FROM recent_prints WHERE product_id=?"), 'Deleting a product must remove its recent-print entries');
+assert.ok(serverSource.includes("DELETE FROM reviews WHERE product_id=?"), 'Deleting a product must remove its reviews');
+assert.ok(serverSource.includes("DELETE FROM ai_learn WHERE product_id=?"), 'Deleting a product must clear learned references');
+assert.ok(serverSource.includes("UPDATE bundles SET active=0 WHERE id=?"), 'Bundles containing deleted products must be hidden');
+assert.ok(serverSource.includes("res.set('Cache-Control', 'no-store')"), 'The public product list must not keep deleted items in a browser/CDN cache');
+assert.ok(adminSource.includes("if (r) location.hash = '#/admin/products';"), 'Admin product deletion must not navigate as if deletion worked when it failed');
+
+assert.ok(aiKbSource.includes('model_file') && aiKbSource.includes('model_name'), 'AI knowledge entries must store optional model attachments');
+assert.ok(assistantSource.includes('res.model = { id: hit.id, name: hit.model_name || hit.title }'), 'Knowledge answers must return their attached model');
+assert.ok(adminSource.includes("api('/admin/ai/model-upload'"), 'AI teaching UI must upload attached STL models');
+assert.ok(serverSource.includes("req.path.includes('/model-upload')"), 'STL uploads must use the larger bounded JSON parser');
+assert.ok(serverSource.includes('model_file, model_name, enabled })'), 'AI knowledge export must preserve model attachments');
+assert.ok(appSource.includes('addAssistantModelPreview(d, box, data)'), 'Customer chat must render attached model previews');
+assert.ok(serverSource.includes("app.post('/api/assistant/model-preview/:id'"), 'Public chat model preview endpoint is missing');
+assert.ok(fs.readFileSync(require.resolve('../lib/sdf.js'), 'utf8').includes("if (shape === 'scratch') return L;"), 'Scratch meshes must not receive the mesh engine\'s default human-shaped extras');
+const productSearchStart = assistantSource.indexOf('// default: product search');
+assert.ok(productSearchStart >= 0, 'Assistant product-search path must exist');
+assert.ok(!assistantSource.slice(productSearchStart).includes('scratchConcept('), 'A failed product search must not silently generate a scratch model');
+
+
 
 for (const item of cases) {
+  const slug = item.subject;
   const g = scratch.generate(item.prompt, []);
   assert.equal(g.arch, item.arch, item.prompt + ': wrong body plan');
   assert.equal(g.subject, item.subject, item.prompt + ': wrong subject');
-  assert.ok(g.parts.length >= 5, item.prompt + ': too few geometry parts');
+  assert.ok(g.parts.length >= 1, item.prompt + ': generated no geometry');
+  if (item.subject === 'blorpt') {
+    assert.equal(g.parts.length, 1, 'An unknown subject should be a single neutral placeholder, not invented human anatomy');
+    assert.equal(g.parts[0][0], 's', 'Unknown subject placeholder should be a neutral rounded solid');
+    assert.ok(g.notes.some(n => /neutral placeholder/.test(n)), 'Unknown subject should be clearly identified as a placeholder');
+  }
   if (item.subject === 'castle') {
     const coneCount = g.parts.filter(p => p[0] === 'n').length;
     assert.ok(coneCount >= 5, 'Castle should retain its four corner caps and central tower cap');
@@ -55,9 +91,25 @@ for (const item of cases) {
   const mesh = buildMesh({ parts: g.parts, cuts: g.cuts, shape: 'scratch', tier: 'low' });
   assert.ok(mesh.length > 0, item.prompt + ': generated an empty mesh');
   const components = meshComponentSizes(mesh);
-  const slug = item.subject;
   fs.writeFileSync('/tmp/modelcreator-' + slug + '.png', render.renderPng(mesh, { color: '#2f6bff', yaw: -Math.PI / 2 + 0.55, pitch: 0.3, size: 420, stage: true }));
-  assert.equal(components.length, 1, item.prompt + ': mesh contains detached floating geometry (' + components.join(', ') + ' triangles)');
-  console.log(item.prompt + ': ' + g.parts.length + ' primitives, ' + mesh.length / 9 + ' triangles, one connected mesh');
+  assert.equal(components.length, 1, item.prompt + ': low-detail mesh contains detached geometry (' + components.join(', ') + ' triangles)');
+
+  // Exercise the same estimation, size-normalization, and medium-detail build
+  // used by server.js for the customer's production 3D preview.
+  const spec = { shape: 'scratch', prompt: item.prompt, size_mm: 80, detail: 'high', material: 'PLA' };
+  const estimate = core.estimate(spec);
+  const base = core.partsFor({ shape: 'scratch', prompt: item.prompt }).parts[0];
+  const scale = estimate.parts[0][4] / base[4];
+  const off = [
+    estimate.parts[0][1] - scale * base[1],
+    estimate.parts[0][2] - scale * base[2],
+    estimate.parts[0][3] - scale * base[3],
+  ];
+  const productionMesh = buildMesh({ parts: estimate.parts, cuts: estimate.cuts, shape: 'scratch', s: scale, off, tier: 'medium' });
+  assert.ok(productionMesh.length > 0, item.prompt + ': production preview returned an empty mesh');
+  const productionComponents = meshComponentSizes(productionMesh);
+  fs.writeFileSync('/tmp/modelcreator-production-' + slug + '.png', render.renderPng(productionMesh, { color: '#2f6bff', yaw: 0.7, pitch: 0.32, size: 520, stage: true }));
+  assert.equal(productionComponents.length, 1, item.prompt + ': production preview contains detached geometry (' + productionComponents.join(', ') + ' triangles)');
+  console.log(item.prompt + ': ' + g.parts.length + ' primitives; production mesh ' + productionMesh.length / 9 + ' triangles; one connected component');
 }
-console.log('All three Model Creator geometry regression tests passed.');
+console.log('Model Creator, unknown-subject, AI model attachment, and production preview regression tests passed.');

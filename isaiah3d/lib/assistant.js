@@ -53,14 +53,22 @@ function scratchConcept(text, nums, lead) {
   const prompt = String(text || '').replace(/\b(please|can you|could you|i want|i need|i'd like|make me|build me|create|design|generate)\b/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) || 'a figure';
   const spec = { shape: 'scratch', prompt, size_mm: nums.sizeMm || 80, detail: nums.detail || 'medium', material: nums.material || 'PLA', color: nums.color || '', max_filament_g: nums.maxGrams || 0, articulated: !!nums.articulated, quality: nums.articulated ? 'high' : 'standard' };
   const e = estimate(spec);
-  const reply = `${lead}I built this from scratch from your words (not picked from the catalog): ${(e.how || []).join('. ')}. About ${e.dims.join(' × ')} mm, roughly ${e.grams} g of ${e.material}${spec.color ? ' in ' + spec.color : ''}, ${fmtMinutes(e.minutes)} to print, about ${money(e.price_cents)}. Printability: ${e.checks[0].value}. ${e.verdict === 'blocked' ? 'It needs a change before we can print it. ' : ''}Open it in the Design Studio to see the 3D preview, change it, and order it. If it isn't what you pictured, tell the Studio "This isn't what I wanted" and the owner will teach it. The AI is free; you only pay the normal print price.`;
+  const unknownNote = (e.gen_notes || []).filter((n) => /don't recognize|could not identify/i.test(n)).join(' ');
+  const reply = `${lead}I built this from scratch from your words (not picked from the catalog): ${(e.how || []).join('. ')}. ${unknownNote ? unknownNote + ' ' : ''}About ${e.dims.join(' × ')} mm, roughly ${e.grams} g of ${e.material}${spec.color ? ' in ' + spec.color : ''}, ${fmtMinutes(e.minutes)} to print, about ${money(e.price_cents)}. Printability: ${e.checks[0].value}. ${e.verdict === 'blocked' ? 'It needs a change before we can print it. ' : ''}Open it in the Design Studio to see the 3D preview, change it, and order it. If it isn't what you pictured, tell the Studio "This isn't what I wanted" and the owner will teach it. The AI is free; you only pay the normal print price.`;
   return { spec, reply };
 }
-/* A catalog hit only counts when it really is what was asked for; otherwise we build the thing from scratch instead of showing the "closest" product. */
+/* Detect when search results do not contain the thing being requested. This must never silently trigger custom generation. */
 function scratchWanted(text, products) {
-  const toks = cleanQuery(text.toLowerCase()).replace(/[^a-z ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w) && !colorList().some((c) => c.toLowerCase() === w));
-  if (toks.length < 2 || /\b(do you (have|sell|carry|stock)|have you got|in stock|available|popular|best|cheapest)\b/i.test(text)) return false;
-  return !products.some((p) => { const hay = `${p.name} ${p.tags}`.toLowerCase(); return toks.every((w) => hay.includes(w) || hay.includes(w.replace(/(ing|ed|es|s)$/, ''))); });
+  const modifiers = new Set('small smaller tiny mini medium large larger big huge cute articulated articulating flexible flexi moving jointed detailed detail simple basic fast slow cheap cheapest affordable blue red green black white orange purple yellow pink grey gray silver gold teal clear pla petg abs tpu'.split(' '));
+  const toks = cleanQuery(text.toLowerCase()).replace(/[^a-z ]/g, ' ').split(/\s+/)
+    .filter((w) => w.length > 2 && !STOP.has(w) && !modifiers.has(w) && !colorList().some((c) => c.toLowerCase() === w));
+  if (!toks.length || /\b(popular|best|cheapest)\b/i.test(text)) return false;
+  // A candidate is reasonably relevant when it matches at least one core subject
+  // word. Descriptive constraints can be discussed separately.
+  return !products.some((p) => {
+    const hay = `${p.name} ${p.tags} ${p.description}`.toLowerCase();
+    return toks.some((w) => hay.includes(w) || hay.includes(w.replace(/(ing|ed|es|s)$/, '')));
+  });
 }
 function searchProducts(text, f) {
   const toks = text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w) && !colorList().some((c) => c.toLowerCase() === w));
@@ -114,6 +122,7 @@ function productAnswer(p, text) {
 // Words the store knows: product names/tags/categories, colors, materials, and the words we react to.
 const INTENT_WORDS = 'thingiverse creality printables google online search download model models order status track pickup payment price cost available availability color colors material filament weight dimension dimensions size print printing custom design generate create compare recommend cheaper cheapest cancel delay articulated detail quality fast standard high spool stock favorite wishlist review reviews photo photos picture pictures discount coupon bundle bundles limited release'.split(' ');
 let vocabCache = null, vocabAt = 0;
+function invalidateCatalog() { vocabCache = null; vocabAt = 0; }
 function vocabulary() {
   if (vocabCache && Date.now() - vocabAt < 60000) return vocabCache;
   const words = new Set([...INTENT_WORDS, ...colorList().map((c) => c.toLowerCase()), 'pla', 'petg', 'abs', 'tpu']);
@@ -139,7 +148,7 @@ function assistCore(message, ctx, cfg) {
   if (original && (PRIVATE.some((re) => re.test(original)) || PRIVATE.some((re) => re.test(text)))) { res.reply = "I can't help with that — that information isn't available. I can help with products, colors, ordering, pickup, and designing a model."; return res; }
   if (original && (ACTION_ATTEMPT.test(original) || ACTION_ATTEMPT.test(text))) { res.reply = "I can't do that. I'm a read-only helper: I can't change prices, discounts, orders, products, settings or accounts, and I don't learn anything that would. I can show you what we sell, answer questions, and help you design a model."; res.noLearn = true; return res; }
   if (original && !ctx.product_slug && extra.faq(text.toLowerCase(), res)) return res;
-  if (original && !ctx.product_slug) { const hit = learn.aliasMatch(text) || aikb.match(text); if (hit) { if (!ctx.noLog) aikb.bump(hit.id); res.reply = hit.answer; if (hit.link_url) res.links.push({ label: hit.link_label || 'Learn more', url: hit.link_url }); res.source = 'knowledge'; res.kb_id = hit.id; return res; } }
+  if (original && !ctx.product_slug) { const hit = learn.aliasMatch(text) || aikb.match(text); if (hit) { if (!ctx.noLog) aikb.bump(hit.id); res.reply = hit.answer; if (hit.link_url) res.links.push({ label: hit.link_label || 'Learn more', url: hit.link_url }); if (hit.model_file) res.model = { id: hit.id, name: hit.model_name || hit.title }; res.source = 'knowledge'; res.kb_id = hit.id; return res; } }
   const out = assistInner(text, t, res, { ...ctx, original }, cfg);
   if (fx.changed && out.reply && !out.scratch) out.reply = `(I read that as “${text}”.) ${out.reply}`;
   return out;
@@ -221,18 +230,19 @@ function assistInner(text, t, res, ctx, cfg = aikb.DEFAULT_CFG) {
     const mats = nums.material ? [nums.material] : ['PLA', 'PETG'];
     res.reply = `I couldn't find a match in ${nums.color}. Colors in stock: ${[...new Set(mats.flatMap((m) => availableColorsFor(m)))].join(', ') || 'none right now'}.`;
   } else if (products.length && scratchWanted(text, products)) {
-    const sc = scratchConcept(ctx.original || text, nums, ''); res.reply = sc.reply; res.scratch = true; res.design = { prompt: text, spec: sc.spec };
-    res.links.push({ label: 'Open in Design Studio', url: '#/studio?prompt=' + encodeURIComponent(ctx.original || text) });
-    res.reply += ' (Ready-made models that are only loosely related are shown below.)';
+    const query = cleanQuery(text) || text;
+    res.products = [];
+    res.reply = `I found some items, but none are a close match for "${query}". I won't automatically create a different model while you're searching. You can request it, ask me to design it from scratch, or search online.`;
+    res.links = [{ label: 'Request this model', url: '#/requests' }, { label: 'Open Design Studio', url: '#/studio?prompt=' + encodeURIComponent(ctx.original || text) }].concat(onlineLinks(query).slice(0, 2));
+    res.unanswered = true;
   } else if (products.length) {
     res.reply = `${extra.listReply(products.length > 1 ? 'Here are the best matches from our store:' : 'This is the best match from our store:', products)} ${notes.join(' ')}${nums.color && products.some((p) => p.colors.some((c) => c.name.toLowerCase() === nums.color.toLowerCase() && !c.available)) ? ` Suggested alternatives: ${[...new Set(products.flatMap((p) => p.colors.filter((c) => c.available).map((c) => c.name)))].slice(0, 4).join(', ')}.` : ''}`.trim();
   } else {
     const query = cleanQuery(text) || text;
-    res.reply = `I couldn't find "${query}" in the Isaiah 3D store (${had} products searched). Options: design it in the Design Studio, request it so we can add it, or look online (online results are not our products).`;
-    const sc = scratchConcept(ctx.original || text, nums, `We don't have "${query}" ready-made, so `); res.reply = sc.reply; res.scratch = true; res.design = { prompt: text, spec: sc.spec };
-    res.links = [{ label: 'Open in Design Studio', url: '#/studio?prompt=' + encodeURIComponent(text) }, { label: 'Request this model', url: '#/requests' }].concat(onlineLinks(query).slice(0, 1));
+    res.reply = `I couldn't find "${query}" in the Isaiah 3D store (${had} products searched). I won't automatically generate a different model while you're searching. You can request it or ask me directly to design "${query}" from scratch. Online model searches are also available when you ask me to search online.`;
+    res.links = [{ label: 'Request this model', url: '#/requests' }, { label: 'Open Design Studio', url: '#/studio?prompt=' + encodeURIComponent(text) }].concat(onlineLinks(query).slice(0, 2));
     res.unanswered = true;
   }
   return res;
 }
-module.exports = { learn, assist, searchProducts, parseNumbers, PRIVATE };
+module.exports = { learn, assist, searchProducts, parseNumbers, PRIVATE, invalidateCatalog };

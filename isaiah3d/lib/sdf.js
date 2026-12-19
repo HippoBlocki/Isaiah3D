@@ -202,6 +202,9 @@ function boatExtras(add0, cut0) {
 function extras(shape) {
   const L = [];
   const add = (t, ...p) => L.push(E(t, 'a', p)), cut = (t, ...p) => L.push(E(t, 's', p));
+  // Scratch models already contain all geometry generated from the customer's
+  // words. Do not append the generic figurine extras (arms, torso, feet, etc.).
+  if (shape === 'scratch') return L;
   if (shape === 'boat') { boatExtras(add, cut); return L; }
   if (shape === 'dragon') { dragonExtras(add, cut);
   } else if (shape === 'animal') {

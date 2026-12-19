@@ -404,7 +404,7 @@ async function studio(page, _s, q) {
     if (!res) { right.innerHTML = `<div class="panel center"><div class="viewer" style="display:grid;place-items:center"><p class="muted pad">Your 3D preview will appear here.</p></div></div>`; return; }
     const e = res.estimate;
     if (!keepViewer || !vw) {
-      right.innerHTML = `<div class="panel"><h2>2. Your model</h2><div class="viewer" id="sv" role="img" aria-label="3D preview of your design"></div><p class="small muted">Drag to rotate. This is a concept preview — the owner reviews custom designs before printing.</p>
+      right.innerHTML = `<div class="panel"><h2>2. Your model</h2><div class="viewer" id="sv" role="img" aria-label="3D preview of your design"></div><div id="model-report" style="margin:10px 0"></div><p class="small muted">Drag to rotate. This is a concept preview — the owner reviews custom designs before printing.</p>
       <h2>4. Can I actually print this?</h2><div id="chk"></div><div id="ord"></div></div>`; vw = null;
     }
     const hex = (colors.find((c) => c.name === st.color) || {}).hex || '#2f6bff';
@@ -413,7 +413,7 @@ async function studio(page, _s, q) {
     const ic = { ok: '✓', warn: '!', bad: '✕' };
     $('#chk').innerHTML = `${e.checks.map((c) => `<div class="check ${c.level}"><div class="ic">${ic[c.level]}</div><div><b>${esc(c.label)}: ${esc(c.value)}</b>${c.hint ? `<span>${esc(c.hint)}</span>` : ''}</div></div>`).join('')}
     <div class="check ok"><div class="ic">≈</div><div><b>Size: ${e.dims.join(' × ')} mm</b></div></div>`;
-    mountModelReport($('#chk'), { res, st });
+    mountModelReport($('#model-report'), { res, st });
     const can = e.verdict !== 'blocked' && S.state.canOrder && !busy;
     $('#ord').innerHTML = `<div class="row" style="margin:16px 0"><div class="grow"><div class="small muted">Price (no AI fee)</div><div class="price" style="font-size:2rem">${money(e.price_cents)}</div></div><span class="pill ${e.verdict === 'pass' ? 'ok' : e.verdict === 'caution' ? 'warn' : 'bad'}">${e.verdict === 'pass' ? 'Ready to print' : e.verdict === 'caution' ? 'Printable with care' : 'Needs changes'}</span></div>
     <button class="btn primary big" id="print" style="width:100%" ${can ? '' : 'disabled'}>PRINT THIS FOR ME</button>
@@ -538,15 +538,32 @@ async function requests(page) {
 
 /* ---------------- AI assistant ---------------- */
 let chatHist = []; let chatCtx = {};
+const inlineModelViewers = new Set();
+function addAssistantModelPreview(d, box, data) {
+  const id = Number(data.model?.id);
+  if (!Number.isInteger(id) || id <= 0) return;
+  const card = document.createElement('div'); card.className = 'panel'; card.style.marginTop = '10px';
+  const title = document.createElement('b'); title.textContent = data.model.name || 'Example 3D model';
+  const caption = document.createElement('p'); caption.className = 'small muted'; caption.textContent = 'Example model attached to this answer. Drag to rotate the preview.';
+  const surface = document.createElement('div'); surface.className = 'viewer'; surface.style.height = '250px';
+  card.append(title, caption, surface); d.append(card);
+  import('./viewer.js').then((m) => m.mountViewer(surface, [], { color: '#2f6bff', meshSpec: () => ({ url: '/api/assistant/model-preview/' + id }) })).then((v) => {
+    if (!v) return;
+    if (d.isConnected) inlineModelViewers.add({ box, viewer: v }); else v.destroy();
+  }).catch(() => { if (surface.isConnected) surface.textContent = 'The saved 3D preview could not be loaded.'; });
+}
 function renderMsg(box, who, data) {
   const d = document.createElement('div'); d.className = 'msg ' + (who === 'me' ? 'me' : 'bot');
   if (who === 'me') d.textContent = data; else {
     d.dataset.q = data.__q || '';
     d.innerHTML = esc(data.reply).replace(/\n/g, '<br>') + (data.products || []).map((p) => `<a class="mini" href="#/product/${esc(p.slug)}">${p.images?.[0] ? `<img src="${esc(p.images[0])}" alt="">` : art(p)}<span><b>${esc(p.name)}</b><br><span class="small muted">${money(p.price_cents)} · ${esc(p.badges?.[0] || '')} · Isaiah 3D product</span></span></a>`).join('')
       + (data.links?.length ? `<div class="row" style="margin-top:8px">${data.links.map((l) => `<a class="chip" href="${esc(l.url)}" ${/^https?:/.test(l.url) ? 'target="_blank" rel="noopener noreferrer"' : ''}>${esc(l.label)}${/^https?:/.test(l.url) ? ' ↗' : ''}</a>`).join('')}</div>` : '');
+    if (data.model?.id) addAssistantModelPreview(d, box, data);
     if (data.design?.spec) {
       const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px';
       row.innerHTML = '<button type="button" class="btn sm primary" data-d="high">⬇ Download this model free (STL)</button><button type="button" class="btn sm" data-d="ultra">⬇ Ultra detail</button><button type="button" class="btn sm" data-d="master">⬇ Master detail (down to 0.1 mm, ~1 min, big file)</button>'; d.append(row);
+      const reportHost = document.createElement('div'); reportHost.style.marginTop = '8px'; d.append(reportHost);
+      mountModelReport(reportHost, { res: { spec: data.design.spec }, st: { prompt: data.design.prompt || data.design.spec.prompt || '' } });
       row.addEventListener('click', async (e) => { const b = e.target.closest('[data-d]'); if (!b) return; const old = b.textContent; b.disabled = true; b.textContent = 'Building your model…';
         try { const r = await fetch('/api/design/stl', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data.design.spec, prompt: data.design.prompt, detail: b.dataset.d }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Download failed'); const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = (data.design.spec.shape || 'model') + '.stl'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Downloaded. It is free to print on any printer.'); } catch (x) { toast(x.message, 'bad'); } b.disabled = false; b.textContent = old; });
     }
@@ -592,7 +609,7 @@ function addVoice(form, input) {
 let chatMem = {};
 function initChat(box, form, input, o = {}) {
   const hist = o.hist || chatHist; const ctx = o.ctx || (() => chatCtx);
-  const draw = () => { box.innerHTML = ''; if (!hist.length) renderMsg(box, 'bot', { reply: o.greet || window.__SITE?.ai?.greeting || 'Hi! I can find models, check colors in stock, compare products, estimate prices, and help design something new. Try: “find me a small blue dragon under $15”.' }); hist.forEach((m) => renderMsg(box, m.who, m.data)); };
+  const draw = () => { for (const item of [...inlineModelViewers]) if (item.box === box) { item.viewer.destroy(); inlineModelViewers.delete(item); } box.innerHTML = ''; if (!hist.length) renderMsg(box, 'bot', { reply: o.greet || window.__SITE?.ai?.greeting || 'Hi! I can find models, check colors in stock, compare products, estimate prices, and help design something new. Try: “find me a small blue dragon under $15”.' }); hist.forEach((m) => renderMsg(box, m.who, m.data)); };
   draw();
   const voice = addVoice(form, input);
   form.addEventListener('submit', async (e) => {

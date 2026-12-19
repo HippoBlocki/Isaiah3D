@@ -136,7 +136,7 @@ async function productForm(el, id) {
     if (r) { if (id === 'new') location.hash = '#/admin/products/' + r.id; else reload(); }
   };
   $('#pf').onsubmit = (e) => { e.preventDefault(); save(); }; $('#pub').onclick = () => save('published');
-  $('#del')?.addEventListener('click', async () => { if (confirm('Delete this product permanently? Consider hiding it instead.')) { await run(() => api('/admin/products/' + id, { method: 'DELETE' }), 'Deleted'); location.hash = '#/admin/products'; } });
+  $('#del')?.addEventListener('click', async () => { if (confirm('Delete this product permanently? Its reviews, recent-print entries, and bundle listings will also be removed or disabled.')) { const r = await run(() => api('/admin/products/' + id, { method: 'DELETE' }), 'Deleted'); if (r) location.hash = '#/admin/products'; } });
 }
 
 /* ---------- inventory ---------- */
@@ -390,7 +390,8 @@ const withCreator = (fn) => async (el) => { const a = document.createElement('di
 async function aiBrain(el, teacher = false) {
   let d = await api('/admin/ai'); let editing = null, prefill = null;
   const paint = () => {
-    const c = d.config; const f = editing || prefill || { title: '', answer: '', keywords: '', category: 'general', link_label: '', link_url: '', enabled: 1 };
+    const c = d.config; const f = editing || prefill || { title: '', answer: '', keywords: '', category: 'general', link_label: '', link_url: '', model_file: '', model_name: '', enabled: 1 };
+    let modelFile = f.model_file || '', modelName = f.model_name || '';
     el.innerHTML = `<div class="panel"><h2>AI knowledge</h2><p class="muted">Teach the assistant. Anything you write here is something it may tell <b>any visitor</b>, so never put private details (phone, email, home address, passwords) in it. It already knows your products, colors and prices on its own.</p></div>
     <div class="grid two" style="margin-top:16px">
     <form class="panel" id="aikb"><h3>${editing ? 'Edit this answer' : prefill ? 'Teach it an answer' : 'Add an answer'}</h3>
@@ -399,6 +400,7 @@ async function aiBrain(el, teacher = false) {
       <label for="k_k">Extra words that should trigger it (comma separated, optional)</label><input id="k_k" maxlength="300" value="${esc(f.keywords)}" placeholder="custom color, special color, color request">
       <div class="form2"><div><label for="k_c">Topic</label><select id="k_c">${d.cats.map((x) => `<option ${f.category === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="chk" style="align-self:end"><input type="checkbox" id="k_e" ${f.enabled ? 'checked' : ''}><label for="k_e" style="margin:0">Turned on</label></div></div>
       <div class="form2"><div><label for="k_ll">Button text (optional)</label><input id="k_ll" maxlength="60" value="${esc(f.link_label)}" placeholder="See colors"></div><div><label for="k_lu">Button link (optional)</label><input id="k_lu" maxlength="300" value="${esc(f.link_url)}" placeholder="#/shop"></div></div>
+      <div class="panel" style="margin-top:10px;padding:12px"><label for="k_model"><b>3D model to show with this answer (optional)</b></label><input id="k_model" type="file" accept=".stl,model/stl,application/sla"><p id="k_model_status" class="small muted" style="margin:6px 0">${modelFile ? "Attached: " + esc(modelName || "3D model") : "Attach an STL. When this answer matches, the assistant will show an interactive 3D preview."}</p><button type="button" class="btn sm" id="k_model_remove" ${modelFile ? "" : "hidden"}>Remove attached model</button></div>
       <p class="err" id="k_err" role="alert"></p><div class="row"><button class="btn primary">${editing ? 'Save changes' : 'Add to the assistant'}</button>${editing || prefill ? '<button type="button" class="btn" id="k_cancel">Cancel</button>' : ''}</div></form>
     <div class="panel"><h3>Try it</h3><p class="small muted">Ask it something the way a customer would (misspellings are fine).</p><div class="row"><input id="t_q" placeholder="do u ship stuff?" style="flex:1"><button class="btn primary" id="t_go">Ask</button></div><div id="t_res" class="callout" style="margin-top:10px" hidden></div>
       <h3 style="margin-top:20px">Assistant settings</h3><form id="aicfg"><label class="chk"><input type="checkbox" id="c_on" ${c.enabled ? 'checked' : ''}> Assistant is on</label><label for="c_n">Name</label><input id="c_n" maxlength="40" value="${esc(c.name)}"><label for="c_g">First message</label><textarea id="c_g" maxlength="300">${esc(c.greeting)}</textarea><label for="c_f">Add this to answers it can’t find (optional)</label><input id="c_f" maxlength="300" value="${esc(c.fallback)}" placeholder="You can also send us a Product Request."><label for="c_o">Message when it is switched off</label><input id="c_o" maxlength="300" value="${esc(c.offMessage)}"><button class="btn" style="margin-top:10px">Save settings</button></form></div></div>
@@ -406,11 +408,31 @@ async function aiBrain(el, teacher = false) {
       ${d.unanswered.length ? `<div class="tablewrap"><table class="data"><tbody>${d.unanswered.map((u) => `<tr><td>${esc(u.text)}</td><td class="small muted">asked ${u.n}×</td><td class="right nowrap"><button class="btn sm primary" data-teach="${u.id}">Teach it</button> <button class="btn sm" data-dismiss="${u.id}" aria-label="Dismiss">✕</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Nothing yet — questions it can’t answer will show up here.</p>'}</div>
     <div class="panel" style="margin-top:16px" id="lrn"><div class="head"><h3>What it has learned on its own</h3><button class="btn sm" id="lrn_reset">Reset learning</button></div><p class="small muted">It learns from visitors, with nothing personal stored: which model people open after a question, which answers get a thumbs up, and follow-ups like “cheaper” or “in green”. Answers marked 👎 show in the list of unanswered questions above so you can teach it a better one.</p><div id="lrn_body" class="small muted">Loading…</div></div>
     <div class="panel" style="margin-top:16px"><div class="head"><h3>Everything it has learned (${d.kb.length})</h3><span class="row"><a class="btn sm" href="/api/admin/ai/export" download>Export</a><label class="btn sm">Import<input type="file" id="k_imp" accept="application/json" hidden></label></span></div>
-      <div class="tablewrap"><table class="data"><thead><tr><th>Question</th><th>Answer</th><th>Used</th><th></th></tr></thead><tbody>${d.kb.map((k) => `<tr style="${k.enabled ? '' : 'opacity:.5'}"><td><b>${esc(k.title)}</b><br><span class="small muted">${esc(k.category)}${k.keywords ? ' · ' + esc(k.keywords) : ''}</span></td><td class="small">${esc(k.answer.slice(0, 140))}${k.answer.length > 140 ? '…' : ''}</td><td>${k.uses}</td><td class="right nowrap"><button class="btn sm" data-edit="${k.id}">Edit</button> <button class="btn sm danger" data-del="${k.id}">Delete</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nothing yet.</td></tr>'}</tbody></table></div></div>`;
-    const body = () => ({ title: $('#k_t').value, answer: $('#k_a').value, keywords: $('#k_k').value, category: $('#k_c').value, enabled: $('#k_e').checked, link_label: $('#k_ll').value, link_url: $('#k_lu').value });
+      <div class="tablewrap"><table class="data"><thead><tr><th>Question</th><th>Answer</th><th>Used</th><th></th></tr></thead><tbody>${d.kb.map((k) => `<tr style="${k.enabled ? '' : 'opacity:.5'}"><td><b>${esc(k.title)}</b><br><span class="small muted">${esc(k.category)}${k.keywords ? ' · ' + esc(k.keywords) : ''}</span>${k.model_file ? '<br><span class="small muted">3D model attached: ' + esc(k.model_name || 'Model') + '</span>' : ''}</td><td class="small">${esc(k.answer.slice(0, 140))}${k.answer.length > 140 ? '…' : ''}</td><td>${k.uses}</td><td class="right nowrap"><button class="btn sm" data-edit="${k.id}">Edit</button> <button class="btn sm danger" data-del="${k.id}">Delete</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nothing yet.</td></tr>'}</tbody></table></div></div>`;
+    const body = () => ({ title: $('#k_t').value, answer: $('#k_a').value, keywords: $('#k_k').value, category: $('#k_c').value, enabled: $('#k_e').checked, link_label: $('#k_ll').value, link_url: $('#k_lu').value, model_file: modelFile, model_name: modelName });
     if (!teacher) api('/admin/ai/learning').then((L) => { const el2 = $('#lrn_body'); if (!el2) return; el2.innerHTML = `<div class="row" style="gap:18px;flex-wrap:wrap"><span><b>${L.up}</b> 👍</span><span><b>${L.down}</b> 👎</span><span><b>${L.tags}</b> learned word→product links</span><span><b>${L.aliases}</b> learned ways to ask a question</span></div>${L.top.length ? '<p style="margin:10px 0 4px">Strongest links it has learned:</p>' + L.top.map((x) => `<div>“${esc(x.term)}” → ${esc(x.name)} <span class="muted">(${x.n}×)</span></div>`).join('') : '<p>Nothing learned yet. It starts once visitors use the chat.</p>'}`; }).catch(() => {});
     $('#lrn_reset').onclick = async () => { if (confirm('Forget everything it learned from visitors? Answers you taught it stay.') && await run(() => api('/admin/ai/learning', { method: 'DELETE' }), 'Learning reset')) paint(); };
     $('#aikb').onsubmit = async (e) => { e.preventDefault(); $('#k_err').textContent = ''; try { if (editing) { const r = await api('/admin/ai/kb/' + editing.id, { method: 'PUT', body: body() }); d.kb = r.kb; } else { const r = await api('/admin/ai/kb', { body: { ...body(), from_unanswered: prefill?.uid } }); d.kb = r.kb; d.unanswered = r.unanswered; } toast('Saved. The assistant knows this now.'); editing = null; prefill = null; paint(); } catch (x) { $('#k_err').textContent = x.message; } };
+    $('#k_model').onchange = async (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      if (!/\.stl$/i.test(file.name)) { $('#k_err').textContent = 'Choose an STL 3D model file.'; e.target.value = ''; return; }
+      if (file.size > 30 * 1048576) { $('#k_err').textContent = 'The STL must be 30 MB or smaller.'; e.target.value = ''; return; }
+      $('#k_err').textContent = '';
+      const status = $('#k_model_status'); status.textContent = 'Uploading 3D model…';
+      try {
+        const up = await api('/admin/ai/model-upload', { body: { data: await fileToB64(file) } });
+        modelFile = up.url; modelName = file.name.slice(0, 100);
+        status.textContent = 'Attached: ' + modelName + '. It will appear in the assistant when this answer matches.';
+        $('#k_model_remove').hidden = false;
+      } catch (error) { status.textContent = modelFile ? 'Previous model is still attached: ' + (modelName || '3D model') : 'No model attached.'; $('#k_err').textContent = error.message || 'Model upload failed.'; }
+      e.target.value = '';
+    };
+    $('#k_model_remove').onclick = () => {
+      modelFile = ''; modelName = '';
+      $('#k_model_status').textContent = 'No 3D model attached.';
+      $('#k_model_remove').hidden = true;
+      $('#k_model').value = '';
+    };
     $('#k_cancel')?.addEventListener('click', () => { editing = null; prefill = null; paint(); });
     $('#t_go').onclick = async () => { const m = $('#t_q').value.trim(); if (!m) return; const r = await run(() => api('/admin/ai/test', { body: { message: m } })); if (!r) return; const b = $('#t_res'); b.hidden = false; b.innerHTML = `<b>${r.source === 'knowledge' ? '✓ From your knowledge' : 'Built-in answer'}</b><br>${esc(r.reply)}${(r.links || []).length ? '<br>' + r.links.map((l) => `<span class="pill">${esc(l.label)}</span>`).join(' ') : ''}${(r.products || []).length ? `<br><span class="small muted">Shows ${r.products.length} product(s)</span>` : ''}`; };
     $('#t_q').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#t_go').click(); } };
