@@ -61,7 +61,7 @@ function scratchWanted(text, products) {
   const modifiers = new Set('small smaller tiny mini medium large larger big huge cute articulated articulating flexible flexi moving jointed detailed detail simple basic fast slow cheap cheapest affordable blue red green black white orange purple yellow pink grey gray silver gold teal clear pla petg abs tpu'.split(' '));
   const toks = cleanQuery(text.toLowerCase()).replace(/[^a-z ]/g, ' ').split(/\s+/)
     .filter((w) => w.length > 2 && !STOP.has(w) && !modifiers.has(w) && !colorList().some((c) => c.toLowerCase() === w));
-  if (!toks.length || /\b(do you (have|sell|carry|stock)|have you got|in stock|available|popular|best|cheapest)\b/i.test(text)) return false;
+  if (!toks.length || /\b(popular|best|cheapest)\b/i.test(text)) return false;
   // A candidate is reasonably relevant when it matches at least one core subject
   // word. Descriptive constraints can be discussed separately.
   return !products.some((p) => {
