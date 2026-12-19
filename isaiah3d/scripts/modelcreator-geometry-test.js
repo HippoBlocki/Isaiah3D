@@ -61,6 +61,8 @@ assert.ok(adminSource.includes("if (r) location.hash = '#/admin/products';"), 'A
 assert.ok(aiKbSource.includes('model_file') && aiKbSource.includes('model_name'), 'AI knowledge entries must store optional model attachments');
 assert.ok(assistantSource.includes('res.model = { id: hit.id, name: hit.model_name || hit.title }'), 'Knowledge answers must return their attached model');
 assert.ok(adminSource.includes("api('/admin/ai/model-upload'"), 'AI teaching UI must upload attached STL models');
+assert.ok(serverSource.includes("req.path.includes('/model-upload')"), 'STL uploads must use the larger bounded JSON parser');
+assert.ok(serverSource.includes('model_file, model_name, enabled })'), 'AI knowledge export must preserve model attachments');
 assert.ok(appSource.includes('addAssistantModelPreview(d, box, data)'), 'Customer chat must render attached model previews');
 assert.ok(serverSource.includes("app.post('/api/assistant/model-preview/:id'"), 'Public chat model preview endpoint is missing');
 assert.ok(fs.readFileSync(require.resolve('../lib/sdf.js'), 'utf8').includes("if (shape === 'scratch') return L;"), 'Scratch meshes must not receive the mesh engine\'s default human-shaped extras');
