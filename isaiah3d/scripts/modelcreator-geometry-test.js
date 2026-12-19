@@ -33,6 +33,7 @@ function meshComponentSizes(F) {
 const cases = [
   { prompt: 'Create a cat', arch: 'quad', subject: 'cat' },
   { prompt: 'Create a castle', arch: 'building', subject: 'castle' },
+  { prompt: 'Create a human', arch: 'upright', subject: 'human' },
   { prompt: 'Create a blorpt', arch: 'generic', subject: 'blorpt' },
 ];
 
