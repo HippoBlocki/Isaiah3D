@@ -41,7 +41,7 @@ app.use((req, res, next) => {
   next();
 });
 const smallJson = express.json({ limit: '200kb' }), bigJson = express.json({ limit: '45mb' });
-app.use((req, res, next) => (req.path.includes('/upload') || req.path.endsWith('/ai-finish') ? bigJson : smallJson)(req, res, (err) => (err ? res.status(400).json({ error: 'Invalid or too large request.' }) : next())));
+app.use((req, res, next) => (req.path.includes('/upload') || req.path.includes('/model-upload') || req.path.endsWith('/ai-finish') ? bigJson : smallJson)(req, res, (err) => (err ? res.status(400).json({ error: 'Invalid or too large request.' }) : next())));
 app.use('/api', (req, res, next) => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !(req.headers['content-type'] || '').includes('application/json')) return res.status(415).json({ error: 'JSON required' });
   res.set('Cache-Control', 'no-store'); next();
