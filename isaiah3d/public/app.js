@@ -562,6 +562,8 @@ function renderMsg(box, who, data) {
     if (data.design?.spec) {
       const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px';
       row.innerHTML = '<button type="button" class="btn sm primary" data-d="high">⬇ Download this model free (STL)</button><button type="button" class="btn sm" data-d="ultra">⬇ Ultra detail</button><button type="button" class="btn sm" data-d="master">⬇ Master detail (down to 0.1 mm, ~1 min, big file)</button>'; d.append(row);
+      const reportHost = document.createElement('div'); reportHost.style.marginTop = '8px'; d.append(reportHost);
+      mountModelReport(reportHost, { res: { spec: data.design.spec }, st: { prompt: data.design.prompt || data.design.spec.prompt || '' } });
       row.addEventListener('click', async (e) => { const b = e.target.closest('[data-d]'); if (!b) return; const old = b.textContent; b.disabled = true; b.textContent = 'Building your model…';
         try { const r = await fetch('/api/design/stl', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data.design.spec, prompt: data.design.prompt, detail: b.dataset.d }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Download failed'); const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = (data.design.spec.shape || 'model') + '.stl'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Downloaded. It is free to print on any printer.'); } catch (x) { toast(x.message, 'bad'); } b.disabled = false; b.textContent = old; });
     }
