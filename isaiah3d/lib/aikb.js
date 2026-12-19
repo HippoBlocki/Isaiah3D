@@ -5,9 +5,10 @@
 const { db, q, nowIso } = require('./core');
 const fuzzy = require('./fuzzy');
 
-db.exec(`CREATE TABLE IF NOT EXISTS ai_kb(id INTEGER PRIMARY KEY, title TEXT, answer TEXT, keywords TEXT DEFAULT '', category TEXT DEFAULT 'general', link_label TEXT DEFAULT '', link_url TEXT DEFAULT '', enabled INTEGER DEFAULT 1, uses INTEGER DEFAULT 0, created TEXT, updated TEXT);
+db.exec(`CREATE TABLE IF NOT EXISTS ai_kb(id INTEGER PRIMARY KEY, title TEXT, answer TEXT, keywords TEXT DEFAULT '', category TEXT DEFAULT 'general', link_label TEXT DEFAULT '', link_url TEXT DEFAULT '', model_file TEXT DEFAULT '', model_name TEXT DEFAULT '', enabled INTEGER DEFAULT 1, uses INTEGER DEFAULT 0, created TEXT, updated TEXT);
 CREATE TABLE IF NOT EXISTS ai_unanswered(id INTEGER PRIMARY KEY, text TEXT UNIQUE, n INTEGER DEFAULT 1, first TEXT, last TEXT);
 CREATE TABLE IF NOT EXISTS site_config(k TEXT PRIMARY KEY, v TEXT);`);
+for (const col of ["model_file TEXT DEFAULT ''", "model_name TEXT DEFAULT ''"]) { try { db.exec('ALTER TABLE ai_kb ADD COLUMN ' + col); } catch { /* existing column */ } }
 
 const CATS = ['general', 'ordering', 'printing', 'materials', 'pickup', 'custom', 'policy'];
 const DEFAULT_CFG = { enabled: true, name: 'Isaiah 3D Assistant', greeting: 'Ask me anything about our models, colors, prices, ordering, or describe something you want designed.', fallback: '', offMessage: 'The assistant is resting right now. Browse the shop or send us a Product Request and we will get back to you.' };
@@ -23,11 +24,11 @@ function entryFrom(b = {}) {
   const title = str(b.title, 160), answer = str(b.answer, 1500); if (!title || !answer) throw Object.assign(new Error('Both the question and the answer are needed.'), { status: 400 });
   for (const [re, what] of PRIVATE_LOOKING) if (re.test(title + ' ' + answer + ' ' + (b.keywords || ''))) throw Object.assign(new Error(`This looks like it contains ${what}. The assistant tells everything here to every visitor, so keep private details out. Use the store's public contact info instead.`), { status: 400 });
   const link = str(b.link_url, 300); if (link && !/^(#\/|\/|https:\/\/)/.test(link)) throw Object.assign(new Error('A link must start with #/ (a store page) or https://.'), { status: 400 });
-  return { title, answer, keywords: str(b.keywords, 300), category: CATS.includes(b.category) ? b.category : 'general', link_label: str(b.link_label, 60), link_url: link, enabled: b.enabled === false || b.enabled === 0 ? 0 : 1 };
+  const modelFile = /^\\/uploads\\/[a-f0-9]{24}\\.stl$/i.test(b.model_file || '') ? String(b.model_file) : '';\n  return { title, answer, keywords: str(b.keywords, 300), category: CATS.includes(b.category) ? b.category : 'general', link_label: str(b.link_label, 60), link_url: link, model_file: modelFile, model_name: modelFile ? str(b.model_name, 100) : '', enabled: b.enabled === false || b.enabled === 0 ? 0 : 1 };
 }
 const list = () => q.all('SELECT * FROM ai_kb ORDER BY enabled DESC, uses DESC, id DESC');
-function add(b) { const e = entryFrom(b); const r = q.run('INSERT INTO ai_kb(title,answer,keywords,category,link_label,link_url,enabled,created,updated) VALUES(?,?,?,?,?,?,?,?,?)', e.title, e.answer, e.keywords, e.category, e.link_label, e.link_url, e.enabled, nowIso(), nowIso()); return r.lastInsertRowid ?? q.get('SELECT MAX(id) i FROM ai_kb').i; }
-function update(id, b) { const e = entryFrom(b); q.run('UPDATE ai_kb SET title=?,answer=?,keywords=?,category=?,link_label=?,link_url=?,enabled=?,updated=? WHERE id=?', e.title, e.answer, e.keywords, e.category, e.link_label, e.link_url, e.enabled, nowIso(), id); }
+function add(b) { const e = entryFrom(b); const r = q.run('INSERT INTO ai_kb(title,answer,keywords,category,link_label,link_url,model_file,model_name,enabled,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)', e.title, e.answer, e.keywords, e.category, e.link_label, e.link_url, e.model_file, e.model_name, e.enabled, nowIso(), nowIso()); return r.lastInsertRowid ?? q.get('SELECT MAX(id) i FROM ai_kb').i; }
+function update(id, b) { const e = entryFrom(b); q.run('UPDATE ai_kb SET title=?,answer=?,keywords=?,category=?,link_label=?,link_url=?,model_file=?,model_name=?,enabled=?,updated=? WHERE id=?', e.title, e.answer, e.keywords, e.category, e.link_label, e.link_url, e.model_file, e.model_name, e.enabled, nowIso(), id); }
 const remove = (id) => q.run('DELETE FROM ai_kb WHERE id=?', id);
 
 const STOP = new Set('a an the is are was were do does did can could would should will i you we my me your our it its of to in on at for and or but with about any some what how when where why who which this that there please tell show want need get have has has be been am if so as by from up out'.split(' '));
