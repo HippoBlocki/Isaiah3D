@@ -926,7 +926,7 @@ try { require('./lib/modelcreator').install(app, { adminRoute, wrap, bad, str, l
 app.delete('/api/admin/ai/kb/:id', adminRoute('ai', (req, res) => { aikb.remove(+req.params.id); res.json({ kb: aikb.list() }); }));
 app.delete('/api/admin/ai/unanswered/:id', adminRoute('aiteach', (req, res) => { if (req.params.id === 'all') q.run('DELETE FROM ai_unanswered'); else q.run('DELETE FROM ai_unanswered WHERE id=?', +req.params.id); res.json({ unanswered: aikb.unanswered() }); }));
 app.post('/api/admin/ai/test', adminRoute('aiteach', (req, res) => res.json(assist(str(req.body?.message, 600), { noLog: true }))));
-app.get('/api/admin/ai/export', adminRoute('ai', (req, res) => { res.set('Content-Disposition', 'attachment; filename="ai-knowledge.json"'); res.json({ entries: aikb.list().map(({ title, answer, keywords, category, link_label, link_url, enabled }) => ({ title, answer, keywords, category, link_label, link_url, enabled })) }); }));
+app.get('/api/admin/ai/export', adminRoute('ai', (req, res) => { res.set('Content-Disposition', 'attachment; filename="ai-knowledge.json"'); res.json({ entries: aikb.list().map(({ title, answer, keywords, category, link_label, link_url, model_file, model_name, enabled }) => ({ title, answer, keywords, category, link_label, link_url, model_file, model_name, enabled })) }); }));
 app.post('/api/admin/ai/import', adminRoute('ai', (req, res) => { let n = 0, skipped = 0; for (const e of (req.body?.entries || []).slice(0, 300)) { try { aikb.add(e); n++; } catch { skipped++; } } logActivity(req.admin.email, 'AI knowledge imported', `${n} added, ${skipped} skipped`); res.json({ added: n, skipped, kb: aikb.list() }); }));
 
 /* ---------- SEO + static ---------- */
