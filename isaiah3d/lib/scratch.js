@@ -305,10 +305,11 @@ function understand(text, lessons = []) {
     notes.push(`Used the owner's correction for "${L.phrase}".`);
   }
   if (!bp.subject) {
-    /* nothing recognisable: build a generic creature if it has creature parts, otherwise a generic figure */
-    const live = bp.t.legs || bp.t.eyes || bp.t.tail || bp.t.heads || bp.t.wings || bp.t.ears || bp.t.horns;
-    bp.arch = live ? 'quad' : 'generic'; bp.subject = { name: bp.unknown[0] || 'figure', arch: bp.arch, preset: {} }; bp.preset = live ? { ears: 'round', snout: .7 } : {};
-    if (bp.unknown.length) notes.push(`I don't know the word "${bp.unknown[0]}" yet, so I built a general ${live ? 'creature' : 'figure'} from the other words. The owner can teach me what it looks like.`);
+    /* An unknown noun must not silently become a human or animal. Keep it as a
+       neutral placeholder; a saved owner lesson can give it a real body plan. */
+    bp.arch = 'generic'; bp.subject = { name: bp.unknown[0] || 'unknown object', arch: 'generic', preset: {} }; bp.preset = {};
+    if (bp.unknown.length) notes.push(`I don't recognize "${bp.unknown[0]}" yet, so I made a neutral placeholder instead of guessing it is a person. The owner can teach me what it should look like.`);
+    else notes.push('I could not identify the main object, so I made a neutral placeholder instead of guessing it is a person.');
   }
   return { bp, applied, notes };
 }
