@@ -109,14 +109,23 @@ async function waitForServer() {
 
     const product = await request('/api/admin/products', { token, body: {
       name: 'Automated Audit Product', description: 'Disposable test product',
-      status: 'draft', material: 'PLA', shape: 'figurine', size_mm: 40, detail: 'low',
+      status: 'published', material: 'PLA', shape: 'figurine', size_mm: 40, detail: 'low',
       colors: ['Blue'], qualities: ['standard'], stock: 1
     }});
     assert.ok(product.body.id > 0, 'Admin product create failed');
     const products = await request('/api/admin/products', { token });
     assert.ok(products.body.some(p => p.id === product.body.id), 'New product missing from admin list');
+    const publicBeforeDelete = await request('/api/products?q=Automated%20Audit%20Product');
+    assert.ok(publicBeforeDelete.body.items.some(p => p.id === product.body.id), 'Published test product did not appear in the public catalog');
+    await request('/api/admin/recent-prints', { token, body: { product_id: product.body.id, image: '/audit-placeholder.jpg', caption: 'Audit print' }});
+    const homeBeforeDelete = await request('/api/home');
+    assert.ok(homeBeforeDelete.body.prints.some(p => p.name === 'Automated Audit Product'), 'Recent-print entry was not visible before deletion');
     await request('/api/admin/products/' + product.body.id, { token, method: 'DELETE' });
-    passed.push('admin product create, list and delete');
+    const publicAfterDelete = await request('/api/products?q=Automated%20Audit%20Product');
+    assert.ok(!publicAfterDelete.body.items.some(p => p.id === product.body.id), 'Deleted product is still present in the public catalog');
+    const homeAfterDelete = await request('/api/home');
+    assert.ok(!homeAfterDelete.body.prints.some(p => p.name === 'Automated Audit Product'), 'Deleted product still appears in the public recent-prints section');
+    passed.push('admin product create, public catalog, recent-print cleanup and permanent deletion');
 
 
     const created = await request('/api/admin/modelcreator/lessons', { token, body: {
@@ -138,6 +147,46 @@ async function waitForServer() {
     await request('/api/admin/modelcreator/reports/' + reportRow.id, { token, method: 'DELETE' });
     passed.push('visitor model report submission and admin dismissal');
 
+    // Exercise the actual owner workflow: upload an STL, attach it to an AI answer,
+    // match that answer in customer chat, and load the interactive preview mesh.
+    const tetraFaces = [
+      [[0, 0, 0], [0, 20, 0], [20, 0, 0]],
+      [[0, 0, 0], [20, 0, 0], [0, 0, 20]],
+      [[0, 0, 0], [0, 0, 20], [0, 20, 0]],
+      [[20, 0, 0], [0, 20, 0], [0, 0, 20]]
+    ];
+    const tetraStl = Buffer.alloc(84 + tetraFaces.length * 50);
+    tetraStl.write('Isaiah 3D audit tetrahedron', 0, 'ascii');
+    tetraStl.writeUInt32LE(tetraFaces.length, 80);
+    tetraFaces.forEach((face, i) => {
+      const offset = 84 + i * 50;
+      [0, 0, 1, ...face.flat()].forEach((v, j) => tetraStl.writeFloatLE(v, offset + j * 4));
+      tetraStl.writeUInt16LE(0, offset + 48);
+    });
+    const uploadedModel = await request('/api/admin/ai/model-upload', {
+      token, body: { data: 'data:model/stl;base64,' + tetraStl.toString('base64') }
+    });
+    assert.match(uploadedModel.body.url, /^\\/uploads\\/[a-f0-9]{24}\\.stl$/i, 'AI model upload did not return a saved STL URL');
+    const taughtAnswer = await request('/api/admin/ai/kb', {
+      token, body: {
+        title: 'What is the audit tetrahedron?',
+        answer: 'This is the automated AI model attachment test.',
+        keywords: 'audit tetrahedron preview',
+        category: 'general',
+        model_file: uploadedModel.body.url,
+        model_name: 'Audit tetrahedron',
+        enabled: 1
+      }
+    });
+    assert.ok(taughtAnswer.body.id > 0, 'AI answer with attached STL was not saved');
+    const matchedAnswer = await request('/api/assistant', { body: { message: 'What is the audit tetrahedron?' } });
+    assert.equal(matchedAnswer.body.model?.id, taughtAnswer.body.id, 'Customer assistant did not return the attached model');
+    assert.equal(matchedAnswer.body.model?.name, 'Audit tetrahedron', 'Customer assistant returned the wrong model name');
+    const attachedPreview = await request('/api/assistant/model-preview/' + taughtAnswer.body.id, { body: { lod: 'low' } });
+    assert.ok(attachedPreview.body instanceof ArrayBuffer && attachedPreview.body.byteLength > 32, 'Attached AI STL preview did not return a mesh');
+    await request('/api/admin/ai/kb/' + taughtAnswer.body.id, { token, method: 'DELETE' });
+    passed.push('admin STL upload, AI knowledge attachment, customer matching and 3D preview');
+
     const preview = await request('/api/admin/modelcreator/preview', {
       token, body: { prompt: 'cupcake', draft: { phrase: 'cupcake', arch: 'food', fix_text: '', traits: {}, p: {} } }
     });
@@ -154,7 +203,9 @@ async function waitForServer() {
 
     const assistant = await request('/api/assistant', { body: { message: 'What is Isaiah 3D?' } });
     assert.ok(assistant.body && typeof assistant.body === 'object', 'Customer assistant returned invalid data');
-    passed.push('customer AI assistant');
+    const unmatchedSearch = await request('/api/assistant', { body: { message: 'find me a blorpt' } });
+    assert.ok(!unmatchedSearch.body.design && !unmatchedSearch.body.scratch, 'An unmatched product search must not silently create a scratch human');
+    passed.push('customer AI assistant and no-silent-scratch catalog search behavior');
 
     const catalog = await request('/api/products');
     const dragon = catalog.body.items.find(p => p.slug === 'mini-articulated-dragon');
