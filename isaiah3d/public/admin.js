@@ -88,8 +88,18 @@ async function products(el, [id]) {
   const hq = hashQ(), page = Math.max(1, +hq.get('page') || 1), sq = hq.get('q') || '';
   const { items: list, total } = await apiPage(`/admin/products?limit=${PAGE}&page=${page}&q=${encodeURIComponent(sq)}`);
   el.innerHTML = `${head('Products', '<a class="btn primary" href="#/admin/products/new">+ Add product</a>')}${searchBox(sq, 'Search products')}
-  ${table(['Product', 'Status', 'Price', 'Stock', 'Colors', ''], list.map((p) => `<tr><td><b>${esc(p.name)}</b>${p.vendor_id ? ` <span class="pill">${esc(p.maker)}</span>` : ''}${p.is_sample ? ' <span class="muted small">(sample)</span>' : ''}</td><td>${pill(p.status === 'published' ? 'ok' : p.status === 'draft' ? 'warn' : '', p.status.replace('_', ' '))}</td><td>${money(p.price_cents)}${p.price_override ? ' <span class="small muted">(manual)</span>' : ''}</td><td>${p.stock == null ? 'Made to order' : p.stock}</td><td>${p.colors.map((c) => `<span title="${esc(c.name)}${c.available ? '' : ' (unavailable)'}" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c.hex};margin-right:3px;opacity:${c.available ? 1 : .25};border:1px solid #fff4"></span>`).join('')}</td><td><a class="btn sm" href="#/admin/products/${p.id}">Edit</a></td></tr>`))}${pager(total, page, '#/admin/products?q=' + encodeURIComponent(sq) + '&')}`;
+  ${table(['Product', 'Status', 'Price', 'Stock', 'Colors', ''], list.map((p) => `<tr><td><b>${esc(p.name)}</b>${p.vendor_id ? ` <span class="pill">${esc(p.maker)}</span>` : ''}${p.is_sample ? ' <span class="muted small">(sample)</span>' : ''}</td><td>${pill(p.status === 'published' ? 'ok' : p.status === 'draft' ? 'warn' : '', p.status.replace('_', ' '))}</td><td>${money(p.price_cents)}${p.price_override ? ' <span class="small muted">(manual)</span>' : ''}</td><td>${p.stock == null ? 'Made to order' : p.stock}</td><td>${p.colors.map((c) => `<span title="${esc(c.name)}${c.available ? '' : ' (unavailable)'}" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c.hex};margin-right:3px;opacity:${c.available ? 1 : .25};border:1px solid #fff4"></span>`).join('')}</td><td><a class="btn sm" href="#/admin/products/${p.id}">Edit</a> <button class="btn sm danger" type="button" data-product-delete="${p.id}" title="Delete product" aria-label="Delete ${esc(p.name)}">🗑</button></td></tr>`))}${pager(total, page, '#/admin/products?q=' + encodeURIComponent(sq) + '&')}`;
   wireSearch('#/admin/products');
+  el.onclick = async (e) => {
+    const b = e.target.closest("[data-product-delete]");
+    if (!b) return;
+    const p = list.find((x) => x.id === +b.dataset.productDelete);
+    if (!p) return;
+    if (!confirm(`Permanently delete "${p.name}" from the website? Its reviews and printed-photo entries will be removed, and bundles containing it will be disabled. This cannot be undone.`)) return;
+    b.disabled = true;
+    const r = await run(() => api("/admin/products/" + p.id, { method: "DELETE" }), "Product permanently deleted");
+    if (r) reload(); else b.disabled = false;
+  };
 }
 async function productForm(el, id) {
   const [cats, p0, spoolList] = await Promise.all([api('/admin/category-choices'), id === 'new' ? null : api('/admin/preview/' + id), api('/admin/spools').catch(() => [])]);
