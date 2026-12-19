@@ -42,6 +42,7 @@ assert.ok(appSource.includes('function mountModelReport('), 'Design Studio must 
 assert.ok(appSource.includes("mountModelReport($('#model-report'), { res, st })"), 'Every generated preview must mount the report UI directly below the preview');
 assert.ok(!appSource.includes("import('./modelcreator-ui.js')"), 'Customer report UI must not depend on a delayed dynamic import');
 assert.ok(appSource.includes("This isn't what I wanted"), 'Customer-facing flag button label is missing');
+assert.ok(appSource.includes('mountModelReport(reportHost'), 'Scratch models generated in the shopping chat must also have a flag control');
 assert.ok(reportServer.includes("app.post('/api/design/report'"), 'Report submission endpoint is missing');
 const aiKbSource = fs.readFileSync(require.resolve('../lib/aikb.js'), 'utf8');
 const assistantSource = fs.readFileSync(require.resolve('../lib/assistant.js'), 'utf8');
