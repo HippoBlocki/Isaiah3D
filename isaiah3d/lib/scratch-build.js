@@ -136,21 +136,7 @@ function upright(o, bp, M) {
   if (dino) { o.s(4, ty + 2, 0, TW * 1.5, TY * .95, TD * 1.25); o.s(-8, ty - 1, 0, TW * 1.3, TY * .9, TD * 1.2); } else { o.s(0, ty, 0, TW, TY, TD); o.s(0, ty - TY * .35, 0, TW * 1.06, TY * .72, TD * 1.06); }
   /* legs */
   if (fishtail) { const pts = [[0, ty - TY * .6, 0, TW * .95], [-5, ty - TY * 1.3, 0, TW * .75], [-13, 7, 0, TW * .5], [-21, 5, 0, TW * .38]]; o.chain(pts); o.w([-21, 5, 0], [-33, 14, 11], [-29, 5, 0], 1.7); o.w([-21, 5, 0], [-33, 14, -11], [-29, 5, 0], 1.7); o.w([-21, 5, 0], [-33, -0.5, 9], [-29, 5, 0], 1.7); }
-  else if (dino) for (const z of [1, -1]) {
-    const hx = -3, lw = TD * .72;
-    o.limb([hx, ty - TY * .6, z * lw], [hx + 1, 2.6, z * lw], TW * .48, TW * .34);
-    o.e(hx + 3.4, 2.4, z * lw, TW * .62, 2.6, TW * .4);
-  }
-  else for (const z of [1, -1]) {
-    /* Start each leg deep inside the lower torso. A surface-mounted leg root
-       can survive as a separate capsule in the finer production mesh. */
-    const lw = TD * .26, root = [0, ty - TY * .38, z * lw], knee = [1, 10, z * lw], ankle = [1.5, 3.4, z * lw];
-    o.e(root[0], root[1], root[2], TW * .48, 5.2, TD * .62);
-    o.limb(root, knee, TW * .42, TW * .36);
-    o.e(knee[0], knee[1], knee[2], TW * .38, 3.8, TD * .5);
-    o.limb(knee, ankle, TW * .36, TW * .32);
-    o.e(3.2, 2.5, z * lw, TW * .58, 2.6, TD * .58);
-  }
+  else for (const z of [1, -1]) { const hx = dino ? -3 : 0, lw = TD * .58 * (dino ? 1.25 : 1); o.limb([hx, ty - TY * .6, z * lw], [hx + (dino ? 1 : 0), 2.6, z * lw], TW * .38 * (dino ? 1.5 : 1), TW * .3 * (dino ? 1.1 : 1)); o.e(hx + 3.4, 2.4, z * lw, TW * .62 * (dino ? 1.1 : 1), 2.6, TW * .4); }
   /* head */
   const HR = 7.8 * headP; const neckTop = ty + TY * .9 + (dino ? 2 : 0);
   const hx = dino ? TW * 1.7 : 0, hy = neckTop + HR * (dino ? 1.1 : .75);
@@ -167,20 +153,20 @@ function upright(o, bp, M) {
   const hands = [];
   for (let i = 0; i < nArms; i++) {
     const side = i % 2 ? -1 : 1, row = Math.floor(i / 2);
-    const sy = ty + TY * (dino ? .6 : .48) - row * 4, sx = dino ? TW * 1.2 : 0;
-    /* Human shoulders start near the centreline of the torso, not at its
-       outside edge. Upper arms and forearms overlap the torso generously so
-       the production-resolution mesh fuses them instead of leaving two pods. */
-    const innerDepth = dino ? TW * .85 : TD * .14;
-    const outerDepth = dino ? TW * 1.12 : TD * 1.02;
-    const shoulder = [sx + .4, sy, side * innerDepth];
-    const elbow = [sx + 1.4 + row, sy - aLen * .45, side * (innerDepth + (outerDepth - innerDepth) * .78)];
-    const wrist = [sx + 2.2 + row, sy - aLen * .9, side * outerDepth];
-    o.e(shoulder[0], shoulder[1], shoulder[2], dino ? 3.0 : 4.8, dino ? 3.3 : 4.8, dino ? 2.9 : 4.4);
-    o.limb(shoulder, elbow, dino ? 2.55 : 4.0, dino ? 2.3 : 3.7);
-    o.e(elbow[0], elbow[1], elbow[2], dino ? 2.45 : 3.8, dino ? 2.55 : 4.0, dino ? 2.35 : 3.6);
-    o.limb(elbow, wrist, dino ? 2.3 : 3.6, dino ? 1.95 : 3.2);
-    o.e(wrist[0], wrist[1] - .5, wrist[2], dino ? 2.05 : 3.2, dino ? 2.2 : 3.3, dino ? 1.95 : 2.9);
+    const sy = ty + TY * .6 - row * 4, sx = dino ? TW * 1.2 : 0;
+    /* Anchor the shoulder inside the upper torso, then let the upper and lower
+       arm emerge gradually along the side. The elbow bend keeps the silhouette
+       human while avoiding a straight, detached capsule on either side. */
+    const innerDepth = dino ? TW * .85 : TD * .7;
+    const outerDepth = dino ? TW * 1.12 : TD * 1.25;
+    const shoulder = [sx + .5, sy, side * innerDepth];
+    const elbow = [sx + 2.2 + row, sy - aLen * .45, side * (innerDepth + (outerDepth - innerDepth) * .72)];
+    const wrist = [sx + 3.6 + row, sy - aLen * .9, side * outerDepth];
+    o.e(shoulder[0], shoulder[1], shoulder[2], 3.0, 3.3, 2.9);
+    o.limb(shoulder, elbow, 2.55, 2.3);
+    o.e(elbow[0], elbow[1], elbow[2], 2.45, 2.55, 2.35);
+    o.limb(elbow, wrist, 2.3, 1.95);
+    o.e(wrist[0], wrist[1] - .5, wrist[2], 2.05, 2.2, 1.95);
     hands.push(wrist);
   }
   /* tail / wings / extras */
