@@ -47,6 +47,17 @@ const aiKbSource = fs.readFileSync(require.resolve('../lib/aikb.js'), 'utf8');
 const assistantSource = fs.readFileSync(require.resolve('../lib/assistant.js'), 'utf8');
 const adminSource = fs.readFileSync(require.resolve('../public/admin.js'), 'utf8');
 const serverSource = fs.readFileSync(require.resolve('../server.js'), 'utf8');
+const scratchBuilderSource = fs.readFileSync(require.resolve('../lib/scratch-build2.js'), 'utf8');
+assert.ok(scratchBuilderSource.includes('neutral placeholder'), 'Unknown subjects must use the neutral placeholder builder, not the human builder');
+assert.ok(scratchBuilderSource.includes('function generic(o, bp, M)'), 'Unknown subjects must have their own generic body builder');
+assert.ok(serverSource.includes('function removeProducts(ids)'), 'Product deletion must use the shared cleanup routine');
+assert.ok(serverSource.includes("DELETE FROM recent_prints WHERE product_id=?"), 'Deleting a product must remove its recent-print entries');
+assert.ok(serverSource.includes("DELETE FROM reviews WHERE product_id=?"), 'Deleting a product must remove its reviews');
+assert.ok(serverSource.includes("DELETE FROM ai_learn WHERE product_id=?"), 'Deleting a product must clear learned references');
+assert.ok(serverSource.includes("UPDATE bundles SET active=0 WHERE id=?"), 'Bundles containing deleted products must be hidden');
+assert.ok(serverSource.includes("res.set('Cache-Control', 'no-store')"), 'The public product list must not keep deleted items in a browser/CDN cache');
+assert.ok(adminSource.includes("if (r) location.hash = '#/admin/products';"), 'Admin product deletion must not navigate as if deletion worked when it failed');
+
 assert.ok(aiKbSource.includes('model_file') && aiKbSource.includes('model_name'), 'AI knowledge entries must store optional model attachments');
 assert.ok(assistantSource.includes('res.model = { id: hit.id, name: hit.model_name || hit.title }'), 'Knowledge answers must return their attached model');
 assert.ok(adminSource.includes("api('/admin/ai/model-upload'"), 'AI teaching UI must upload attached STL models');
