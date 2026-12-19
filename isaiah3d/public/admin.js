@@ -136,7 +136,7 @@ async function productForm(el, id) {
     if (r) { if (id === 'new') location.hash = '#/admin/products/' + r.id; else reload(); }
   };
   $('#pf').onsubmit = (e) => { e.preventDefault(); save(); }; $('#pub').onclick = () => save('published');
-  $('#del')?.addEventListener('click', async () => { if (confirm('Delete this product permanently? Consider hiding it instead.')) { await run(() => api('/admin/products/' + id, { method: 'DELETE' }), 'Deleted'); location.hash = '#/admin/products'; } });
+  $('#del')?.addEventListener('click', async () => { if (confirm('Delete this product permanently? Its reviews, recent-print entries, and bundle listings will also be removed or disabled.')) { const r = await run(() => api('/admin/products/' + id, { method: 'DELETE' }), 'Deleted'); if (r) location.hash = '#/admin/products'; } });
 }
 
 /* ---------- inventory ---------- */
