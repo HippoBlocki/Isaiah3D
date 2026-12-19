@@ -98,7 +98,9 @@ function building(o, bp, M) {
     const W = 46 * pr('len'), D = 36, H = 26 * sc; o.b(0, H / 2, 0, W, H, D);
     for (let i = 0; i < Math.max(2, nTow); i++) { const a = (i / Math.max(2, nTow)) * TAU + Math.PI / 4, tx = Math.cos(a) * (W / 2 + 1) * (nTow <= 4 ? 1 : .95), tz = Math.sin(a) * (D / 2 + 1) * (nTow <= 4 ? 1 : .95); o.c(tx, 19 * sc + 4, tz, 7.2, 38 * sc + 1.5); o.c(tx, 38 * sc + 3.6, tz, 8.4, 4); o.n(tx, 38 * sc + 11.5, tz, 9.4, 18); }
     for (let i = 0; i < 9; i++) { o.b(-W / 2 + 4 + i * ((W - 8) / 8), H + 2, D / 2 - 1.6, 3.6, 4, 3); o.b(-W / 2 + 4 + i * ((W - 8) / 8), H + 2, -D / 2 + 1.6, 3.6, 4, 3); }
-    o.c(0, H + 7.5, 0, 8.2, 17); o.n(0, H + 23, 0, 10, 17); o.cut('b', 0, 8, D / 2, 11, 16, 3); for (const x of [-14, 14]) win(x, 18, D / 2, 'z');
+    // The four corner towers already define this as a castle. Do not add
+    // a second, oversized central spire that reads as an unrelated missile.
+    o.cut('b', 0, 8, D / 2, 11, 16, 3); for (const x of [-14, 14]) win(x, 18, D / 2, 'z');
     o.A = { head: [0, H + 8, 0], hr: 9, headTop: [0, H + 30, 0], back: [0, H, 0], top: H + 32, front: W / 2, rx: W / 2, rz: D / 2, radius: W * .75, hand: [W / 2 + 4, 8, 0], side: D / 2 + 2, backX: -W / 2, backY: H };
   } else if (kind === 'tower' || kind === 'lighthouse' || kind === 'windmill') {
     const H = (kind === 'lighthouse' ? 56 : kind === 'windmill' ? 38 : 48 * fl * .8) * sc, r0 = kind === 'tower' ? 11 * pr('bulk') : 12 * pr('bulk'), r1 = kind === 'lighthouse' ? 6.5 : kind === 'windmill' ? 7 : 9;
