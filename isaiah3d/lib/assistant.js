@@ -139,7 +139,7 @@ function assistCore(message, ctx, cfg) {
   if (original && (PRIVATE.some((re) => re.test(original)) || PRIVATE.some((re) => re.test(text)))) { res.reply = "I can't help with that — that information isn't available. I can help with products, colors, ordering, pickup, and designing a model."; return res; }
   if (original && (ACTION_ATTEMPT.test(original) || ACTION_ATTEMPT.test(text))) { res.reply = "I can't do that. I'm a read-only helper: I can't change prices, discounts, orders, products, settings or accounts, and I don't learn anything that would. I can show you what we sell, answer questions, and help you design a model."; res.noLearn = true; return res; }
   if (original && !ctx.product_slug && extra.faq(text.toLowerCase(), res)) return res;
-  if (original && !ctx.product_slug) { const hit = learn.aliasMatch(text) || aikb.match(text); if (hit) { if (!ctx.noLog) aikb.bump(hit.id); res.reply = hit.answer; if (hit.link_url) res.links.push({ label: hit.link_label || 'Learn more', url: hit.link_url }); res.source = 'knowledge'; res.kb_id = hit.id; return res; } }
+  if (original && !ctx.product_slug) { const hit = learn.aliasMatch(text) || aikb.match(text); if (hit) { if (!ctx.noLog) aikb.bump(hit.id); res.reply = hit.answer; if (hit.link_url) res.links.push({ label: hit.link_label || 'Learn more', url: hit.link_url }); if (hit.model_file) res.model = { id: hit.id, name: hit.model_name || hit.title }; res.source = 'knowledge'; res.kb_id = hit.id; return res; } }
   const out = assistInner(text, t, res, { ...ctx, original }, cfg);
   if (fx.changed && out.reply && !out.scratch) out.reply = `(I read that as “${text}”.) ${out.reply}`;
   return out;
