@@ -144,6 +144,7 @@ async function waitForServer() {
     const stateWithReport = await request('/api/admin/modelcreator', { token });
     const reportRow = stateWithReport.body.reports.find(x => x.prompt === 'audit test model report');
     assert.ok(reportRow, 'Visitor report was not visible to admin');
+    assert.equal(reportRow.note, 'Automated smoke test', 'Visitor correction text was not stored with the report');
     await request('/api/admin/modelcreator/reports/' + reportRow.id, { token, method: 'DELETE' });
     passed.push('visitor model report submission and admin dismissal');
 
