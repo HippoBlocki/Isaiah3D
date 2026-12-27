@@ -11,6 +11,7 @@ on:
       - "isaiah3d/lib/sdf.js"
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
       - "isaiah3d/public/app.js"
+      - "isaiah3d/public/compute.js"
       - "isaiah3d/lib/modelcreator.js"
       - "isaiah3d/lib/aikb.js"
       - "isaiah3d/lib/assistant.js"
@@ -53,7 +54,7 @@ jobs:
           node --check isaiah3d/public/app.js
           node --check isaiah3d/public/gen-worker.js
           node --check isaiah3d/scripts/modelcreator-geometry-test.js
-      - name: Check AI model attachments, scratch catalog behavior, and cat, castle, human, and unknown-word previews
+      - name: Check AI model attachments, scratch catalog behavior, and cat, castle, human, dragon, and unknown-word previews
         working-directory: isaiah3d
         run: node scripts/modelcreator-geometry-test.js
       - name: Run customer and admin integration tests
