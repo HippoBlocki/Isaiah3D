@@ -59,7 +59,7 @@ const q = {
   run: (sql, ...p) => db.prepare(sql).run(...p),
 };
 for (const col of ["visibility TEXT DEFAULT 'secret'", "scope TEXT DEFAULT 'all'", "product_ids TEXT DEFAULT '[]'", "label TEXT DEFAULT ''"]) { try { db.exec('ALTER TABLE discounts ADD COLUMN ' + col); } catch { /* column already exists */ } }
-for (const col of ["photo_labels TEXT DEFAULT '{}'", "ai_gallery TEXT DEFAULT '[]'", 'auto_colors INTEGER DEFAULT 0', "model_source TEXT DEFAULT ''", "ai_images TEXT DEFAULT '[]'", "show_model INTEGER DEFAULT 0""]) { try { db.exec('ALTER TABLE products ADD COLUMN ' + col); } catch { /* column already exists */ } }
+for (const col of ["photo_labels TEXT DEFAULT '{}'", "ai_gallery TEXT DEFAULT '[]'", 'auto_colors INTEGER DEFAULT 0', "model_source TEXT DEFAULT ''", "ai_images TEXT DEFAULT '[]'", "show_model INTEGER DEFAULT 0"]) { try { db.exec('ALTER TABLE products ADD COLUMN ' + col); } catch { /* column already exists */ } }
 for (const [t, cols] of [['admins', ["codename TEXT DEFAULT ''", "business TEXT DEFAULT ''", 'auto_publish INTEGER DEFAULT 1']], ['products', ['vendor_id INTEGER DEFAULT 0']], ['spools', ['vendor_id INTEGER DEFAULT 0']], ['orders', ['vendor_id INTEGER DEFAULT 0', "group_no TEXT DEFAULT ''"]]]) for (const col of cols) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${col}`); } catch { /* column already exists */ } }
 try { require('./modelcreator').init(db, q); } catch (e) { console.error('Model creator tables:', e.message); }
 db.exec('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, partner_id INTEGER, sender TEXT, body TEXT, at TEXT, read INTEGER DEFAULT 0); CREATE INDEX IF NOT EXISTS idx_msg_partner ON messages(partner_id)');
