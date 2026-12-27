@@ -324,13 +324,14 @@ function mountModelReport(host, { res, st, onRetry }) {
       toast('Please enter the model description again before reporting it.', 'bad');
       return;
     }
+    const note = box.querySelector('[data-report-note]').value.trim();
     send.disabled = true;
     send.textContent = 'Sending report…';
     try {
       await api('/design/report', {
         body: {
           prompt,
-          note: box.querySelector('[data-report-note]').value.trim(),
+          note,
           ref: String(st?.ref || '').slice(0, 200)
         }
       });
@@ -374,8 +375,8 @@ async function studio(page, _s, q) {
     const original = String(st.prompt || res?.spec?.prompt || '').trim();
     const correction = String(note || '').trim().slice(0, 120);
     const suffix = correction
-      ? `. Correction: ${correction}. Make the subject recognizable with its defining parts; do not return a plain circle or sphere.`
-      : '. Make a different, more recognizable version with the subject’s defining parts; do not return a plain circle or sphere.';
+      ? `. Correction: ${correction}. Make the subject recognizable with its defining parts.`
+      : '. Make a different, more recognizable version with the subject’s defining parts.';
     st.prompt = (original.slice(0, Math.max(2, 240 - suffix.length)) + suffix).slice(0, 240);
     st.shape = '';
     st.dims_mm = null;
