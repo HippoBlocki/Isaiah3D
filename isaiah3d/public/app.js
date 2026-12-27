@@ -290,7 +290,7 @@ async function product(page, [slug]) {
   $('#rform').addEventListener('submit', async (e) => { e.preventDefault(); $('#rerr').textContent = ''; try { let image = ''; const f = $('#rp').files[0]; if (f) image = (await api('/upload/review', { body: { data: await shrinkImage(f) } })).url; const r = await api('/reviews', { body: { slug: p.slug, name: $('#rn').value, rating: +$('#rr').value, body: $('#rb').value, image, number: $('#ro').value, email: $('#re').value } }); toast(r.verified ? 'Thanks! Your Verified Purchase review will appear after a quick check.' : 'Thanks! Your review will appear after a quick check.'); e.target.reset(); } catch (er) { $('#rerr').textContent = er.message; } });
 }
 
-function mountModelReport(host, { res, st }) {
+function mountModelReport(host, { res, st, onRetry }) {
   if (!host || !res) return;
   // A preview redraw must not leave a duplicate or detached report control.
   host.querySelector('[data-model-report]')?.remove();
@@ -306,7 +306,7 @@ function mountModelReport(host, { res, st }) {
       <div data-report-form hidden style="display:none;margin-top:8px">
         <label>What did the generator get wrong or leave out? (optional)</label>
         <textarea data-report-note maxlength="300" rows="2" placeholder="Describe what should have been different." style="width:100%"></textarea>
-        <button type="button" class="btn sm primary" data-report-send style="margin-top:6px">Send report to the owner</button>
+        <button type="button" class="btn sm primary" data-report-send style="margin-top:6px">Send report and build a better version</button>
       </div>
     </div>`;
   host.append(box);
@@ -334,10 +334,14 @@ function mountModelReport(host, { res, st }) {
           ref: String(st?.ref || '').slice(0, 200)
         }
       });
-      box.querySelector('b').textContent = 'Thank you — your report was sent to the owner.';
+      box.querySelector('b').textContent = 'Report saved. Using your correction to build a new version…';
       form.hidden = true;
       form.style.display = 'none';
       open.remove();
+      if (typeof onRetry === 'function') {
+        try { await onRetry(note); }
+        catch (retryError) { toast('Your report was saved, but I could not build the revised model: ' + (retryError.message || 'Please try again.'), 'bad'); }
+      }
     } catch (error) {
       toast(error.message || 'The report could not be sent. Please try again.', 'bad');
       send.disabled = false;
@@ -366,6 +370,18 @@ async function studio(page, _s, q) {
     busy = true; paint(); try { res = await api('/design/generate', { body: body() }); st.size_mm = res.spec.size_mm; } catch (e) { toast(e.message, 'bad'); } busy = false; paint(true);
   }
   const later = () => { clearTimeout(timer); stage = Math.max(stage, 2); timer = setTimeout(gen, 450); };
+  async function retryWithFeedback(note) {
+    const original = String(st.prompt || res?.spec?.prompt || '').trim();
+    const correction = String(note || '').trim().slice(0, 120);
+    const suffix = correction
+      ? `. Correction: ${correction}. Make the subject recognizable with its defining parts; do not return a plain circle or sphere.`
+      : '. Make a different, more recognizable version with the subject’s defining parts; do not return a plain circle or sphere.';
+    st.prompt = (original.slice(0, Math.max(2, 240 - suffix.length)) + suffix).slice(0, 240);
+    st.shape = '';
+    st.dims_mm = null;
+    stage = 2;
+    await gen();
+  }
   page.innerHTML = `<div class="studiohead"><span class="pill2">${ic('sparkles', 14)} AI model creation — no AI fee</span><h1>Isaiah 3D Design Studio</h1><p class="muted lead2">Describe an idea, see a 3D preview, check that it can really be printed, and order it. Using the AI is free — you only pay the normal print price at pickup.</p></div><div class="steps" id="steps"></div><div class="cols"><div id="left"></div><div id="right"></div></div>`;
   const left = $('#left'), right = $('#right');
   function paint(keepViewer) {
@@ -413,7 +429,7 @@ async function studio(page, _s, q) {
     const ic = { ok: '✓', warn: '!', bad: '✕' };
     $('#chk').innerHTML = `${e.checks.map((c) => `<div class="check ${c.level}"><div class="ic">${ic[c.level]}</div><div><b>${esc(c.label)}: ${esc(c.value)}</b>${c.hint ? `<span>${esc(c.hint)}</span>` : ''}</div></div>`).join('')}
     <div class="check ok"><div class="ic">≈</div><div><b>Size: ${e.dims.join(' × ')} mm</b></div></div>`;
-    mountModelReport($('#model-report'), { res, st });
+    mountModelReport($('#model-report'), { res, st, onRetry: retryWithFeedback });
     const can = e.verdict !== 'blocked' && S.state.canOrder && !busy;
     $('#ord').innerHTML = `<div class="row" style="margin:16px 0"><div class="grow"><div class="small muted">Price (no AI fee)</div><div class="price" style="font-size:2rem">${money(e.price_cents)}</div></div><span class="pill ${e.verdict === 'pass' ? 'ok' : e.verdict === 'caution' ? 'warn' : 'bad'}">${e.verdict === 'pass' ? 'Ready to print' : e.verdict === 'caution' ? 'Printable with care' : 'Needs changes'}</span></div>
     <button class="btn primary big" id="print" style="width:100%" ${can ? '' : 'disabled'}>PRINT THIS FOR ME</button>
