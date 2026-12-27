@@ -623,7 +623,7 @@ function writeProduct(b, id, who = {}) {
   let status = ['draft', 'published', 'hidden', 'coming_soon', 'pending'].includes(b.status) ? b.status : cur?.status || 'draft';
   if (who.partner && status === 'published' && !who.partner.auto_publish && cur?.status !== 'published') status = 'pending'; /* needs the owner's OK first */
   if (who.partner && status === 'published' && !who.partner.auto_publish && cur?.status === 'published' && (str(b.name, 80) !== cur.name)) status = 'pending';
-  const f = { name, description: str(b.description, 3000), category_id: b.category_id ? Number(b.category_id) : null, price_cents: price, price_override: override ? 1 : 0, status, made_to_order: b.made_to_order ? 1 : 0, limited: b.limited ? 1 : 0, stock: Math.max(0, parseInt(b.stock) || 0), low_stock_at: Math.max(0, parseInt(b.low_stock_at ?? cur?.low_stock_at ?? 3)), auto_colors: b.auto_colors !== undefined ? (b.auto_colors ? 1 : 0) : (cur?.auto_colors || 0), colors: JSON.stringify((b.colors || []).map((c) => str(c, 30)).filter(Boolean)), qualities: JSON.stringify((b.qualities || ['standard']).filter((x) => QUALITY[x])), material, compat_materials: str(b.compat_materials, 120), size_mm: size, shape, detail, dims, weight_g: weight, print_min: minutes, filament_g: grams, filament_m: meters, images: JSON.stringify((b.images || []).filter((u) => /^\/uploads\/[\w.-]+$/.test(u) || /^https:\/\//.test(u)).slice(0, 12)), videos: JSON.stringify((b.videos || []).filter((u) => /^\/uploads\/[\w.-]+$/.test(u)).slice(0, 4)), model_file: /^\/uploads\/[\w.-]+\.stl$/.test(b.model_file || '') ? b.model_file : '', tags: str(b.tags, 200), is_custom: b.is_custom ? 1 : 0, featured: b.featured ? 1 : 0, release_date: str(b.release_date, 10), updated: nowIso() };
+  const f = { name, description: str(b.description, 3000), category_id: b.category_id ? Number(b.category_id) : null, price_cents: price, price_override: override ? 1 : 0, status, made_to_order: b.made_to_order ? 1 : 0, limited: b.limited ? 1 : 0, stock: Math.max(0, parseInt(b.stock) || 0), low_stock_at: Math.max(0, parseInt(b.low_stock_at ?? cur?.low_stock_at ?? 3)), auto_colors: b.auto_colors !== undefined ? (b.auto_colors ? 1 : 0) : (cur?.auto_colors || 0), colors: JSON.stringify((b.colors || []).map((c) => str(c, 30)).filter(Boolean)), qualities: JSON.stringify((b.qualities || ['standard']).filter((x) => QUALITY[x])), material, compat_materials: str(b.compat_materials, 120), size_mm: size, shape, detail, dims, weight_g: weight, print_min: minutes, filament_g: grams, filament_m: meters, images: JSON.stringify((b.images || []).filter((u) => /^\/uploads\/[\w.-]+$/.test(u) || /^https:\/\//.test(u)).slice(0, 10)), videos: JSON.stringify((b.videos || []).filter((u) => /^\/uploads\/[\w.-]+$/.test(u)).slice(0, 5)), model_file: /^\/uploads\/[\w.-]+\.stl$/.test(b.model_file || '') ? b.model_file : '', show_model: b.show_model !== undefined ? (b.show_model ? 1 : 0) : (cur?.show_model || 0), tags: str(b.tags, 200), is_custom: b.is_custom ? 1 : 0, featured: b.featured ? 1 : 0, release_date: str(b.release_date, 10), updated: nowIso() };
   if (id) { if (who.vendor !== undefined && !who.partner) f.vendor_id = who.vendor; q.run(`UPDATE products SET ${Object.keys(f).map((k) => k + '=?').join(',')} WHERE id=?`, ...Object.values(f), id); return id; }
   f.slug = core.uniqueSlug('products', name); f.created = nowIso(); f.vendor_id = who.partner ? who.partner.id : (who.vendor || 0);
   return q.run(`INSERT INTO products(${Object.keys(f).join(',')}) VALUES(${Object.keys(f).map(() => '?').join(',')})`, ...Object.values(f)).lastInsertRowid;
@@ -802,8 +802,8 @@ async function detailedStl(spec, name) {
 const sendBuf = (res, buf, name) => { res.set({ 'Content-Type': 'model/stl', 'Content-Disposition': `attachment; filename="${slugify(name)}.stl"`, 'Cache-Control': 'public, max-age=300' }); res.send(buf); };
 app.get('/api/products/:slug/model.stl', wrap(async (req, res) => {
   const p = q.get(`SELECT * FROM products WHERE slug=? AND ${PUBLIC_WHERE}`, req.params.slug); if (!p) throw bad('Not found', 404);
-  if (/^\/uploads\/[\w.-]+\.stl$/.test(p.model_file || '') && files.has(path.basename(p.model_file))) return sendBuf(res, files.get(path.basename(p.model_file)), p.slug);
-  sendBuf(res, await detailedStl({ shape: p.shape, size_mm: p.size_mm, detail: p.detail === 'high' ? 'ultra' : 'high', material: p.material }, p.name), p.slug);
+  if (!p.show_model || !/^\/uploads\/[\w.-]+\.stl$/.test(p.model_file || '') || !files.has(path.basename(p.model_file))) throw bad('This product does not have a customer-visible 3D model.', 404);
+  return sendBuf(res, files.get(path.basename(p.model_file)), p.slug);
 }));
 app.post('/api/design/stl', wrap(async (req, res) => {
   if (limited(req, res, 'stl', 60, 600000)) return;
@@ -827,8 +827,9 @@ async function previewBin(spec, lod, file) {
 const sendPrev = (res, buf) => res.set({ 'Content-Type': 'application/octet-stream', 'Cache-Control': 'public, max-age=300' }).send(buf);
 app.get('/api/products/:slug/preview.bin', wrap(async (req, res) => {
   const p = q.get(`SELECT * FROM products WHERE slug=? AND ${PUBLIC_WHERE}`, req.params.slug); if (!p) throw bad('Not found', 404);
-  const f = /^\/uploads\/[\w.-]+\.stl$/.test(p.model_file || '') && path.basename(p.model_file); const lod = req.query.lod === 'low' ? 'low' : 'medium';
-  sendPrev(res, await previewBin({ shape: p.shape, size_mm: p.size_mm, material: p.material }, lod, f && files.has(f) ? f : ''));
+  if (!p.show_model || !/^\/uploads\/[\w.-]+\.stl$/.test(p.model_file || '') || !files.has(path.basename(p.model_file))) throw bad('This product does not have a customer-visible 3D model.', 404);
+  const f = path.basename(p.model_file); const lod = req.query.lod === 'low' ? 'low' : 'medium';
+  sendPrev(res, await previewBin({ shape: p.shape, size_mm: p.size_mm, material: p.material }, lod, f));
 }));
 app.post('/api/design/preview', wrap(async (req, res) => {
   if (limited(req, res, 'prev', 240, 600000)) return;
@@ -864,8 +865,8 @@ async function completeProduct(id, labels = {}) {
     const view = productView(p, { admin: true }); const colors = view.colors.filter((c) => c.available).slice(0, 3).map((c) => ({ name: c.name, hex: c.hex })); if (!colors.length && view.colors[0]) colors.push({ name: view.colors[0].name, hex: view.colors[0].hex });
     const lab = labelsOf(p, labels); const label = (u) => (['front', 'back', 'side', 'top'].includes(lab[u]) ? lab[u] : 'front');
     const base = { sizeMm: p.size_mm || 80, colors, shape: shapeJob(p), name: p.name, density: core.DENS[p.material] || 1.24 };
-    if (CF) throw Object.assign(new Error('browser'), { status: 501, computeJob: { file: 'pipeline-worker.js', data: { ...base, photos: own.slice(0, 4).map((u) => ({ url: u, label: label(u) })) }, finish: { url: `/api/admin/products/${id}/ai-finish`, body: { labels: lab } } } });
-    const r = await inWorker('pipeline-worker.js', { ...base, photos: own.slice(0, 4).map((u) => ({ buf: files.get(path.basename(u)), label: label(u) })) });
+    if (CF) throw Object.assign(new Error('browser'), { status: 501, computeJob: { file: 'pipeline-worker.js', data: { ...base, photos: own.slice(0, 10).map((u) => ({ url: u, label: label(u) })) }, finish: { url: `/api/admin/products/${id}/ai-finish`, body: { labels: lab } } } });
+    const r = await inWorker('pipeline-worker.js', { ...base, photos: own.slice(0, 10).map((u) => ({ buf: files.get(path.basename(u)), label: label(u) })) });
     return finishProduct(id, r, lab);
   } finally { busy.delete(id); }
 }
@@ -875,15 +876,16 @@ function finishProduct(id, r, lab) {
   const { mine, own } = ownMine(p);
   for (const u of mine) files.del(path.basename(u));
   if (/^\/uploads\/[\w.-]+\.stl$/.test(p.model_file || '')) files.del(path.basename(p.model_file));
-  const made = []; const gallery = []; for (const pic of r.pics) { const url = saveUpload(Buffer.isBuffer(pic.png) || typeof pic.png !== 'string' ? Buffer.from(pic.png).toString('base64') : pic.png, 'image', 6 * 1048576); made.push(url); gallery.push({ url, name: pic.name }); }
   const file = crypto.randomBytes(12).toString('hex') + '.stl'; files.put(file, b64buf(r.stl));
   const dens = core.DENS[p.material] || 1.24; const grams = +Math.max(1, (r.vol / 1000) * dens * 0.32).toFixed(1); const minutes = Math.max(15, Math.round(grams * 4.6));
-  const f = { images: JSON.stringify(own.concat(made).slice(0, 18)), ai_images: JSON.stringify(made), ai_gallery: JSON.stringify(gallery), photo_labels: JSON.stringify(lab), model_file: '/uploads/' + file, model_source: r.source, updated: nowIso() };
+  const f = { images: JSON.stringify(own.slice(0, 10)), ai_images: '[]', ai_gallery: '[]', photo_labels: JSON.stringify(lab), model_file: '/uploads/' + file, model_source: r.source, updated: nowIso() };
   if (r.source !== 'shape') { Object.assign(f, { filament_g: grams, weight_g: grams, print_min: minutes, filament_m: +((grams / dens) * 1000 / (Math.PI * 0.875 ** 2) / 1000).toFixed(1), dims: r.dims.join(' × ') + ' mm' }); if (!p.price_override) f.price_cents = calcPrice({ grams, meters: f.filament_m }); }
-  const note = "Some pictures are computer-made previews generated from the owner's photos. They are not photos of a finished print.";
-  if (!/computer-made previews/.test(p.description || '')) f.description = ((p.description || '') + '\n\n' + note).trim();
+  const oldPreviewNote = "\n\nSome pictures are computer-made previews generated from the owner's photos. They are not photos of a finished print.";
+  const description = String(p.description || '');
+  const cleanDescription = description.endsWith(oldPreviewNote) ? description.slice(0, -oldPreviewNote.length).trim() : description;
+  if (cleanDescription !== description) f.description = cleanDescription;
   q.run(`UPDATE products SET ${Object.keys(f).map((k) => k + '=?').join(',')} WHERE id=?`, ...Object.values(f), id);
-  return { source: r.source, made: made.length, steps: r.steps, message: `${r.steps.join(' → ')}. Made ${made.length} pictures (angles and staged shots). ${r.note}` };
+  return { source: r.source, made: 0, steps: r.steps, message: `3D model created. Kept ${Math.min(own.length, 10)} original uploaded photo(s). ${r.note}` };
 }
 /* the browser finished building the model (Cloudflare version): save everything it made */
 app.post('/api/admin/products/:id/ai-finish', adminRoute('products', (req, res) => {
@@ -897,8 +899,9 @@ app.post('/api/admin/quick-add', adminRoute('products', async (req, res) => {
   const b = req.body || {}; const name = str(b.name, 80); if (!name) throw bad('Please type the item name.');
   const price = Number(b.price); const material = core.DENS[b.material] ? b.material : 'PLA';
   const a = autofill.autoComplete({ name, material, size_mm: b.size_mm, description: str(b.description, 600) });
-  const images = (b.images || []).filter((u) => /^\/uploads\/[\w.-]+$/.test(u)).slice(0, 8);
-  const body = { name, description: a.description, category_id: a.category_id, status: b.publish ? 'published' : 'draft', tags: a.tags, shape: a.shape, material, size_mm: a.size_mm, detail: a.detail, filament_g: a.filament_g, weight_g: a.weight_g, print_min: a.print_min, dims: a.dims, colors: (b.colors || []).map((c) => str(c, 30)).filter(Boolean), auto_colors: b.auto_colors !== false, qualities: ['fast', 'standard', 'high'], stock: Number(b.stock) || 0, made_to_order: b.made_to_order !== false, images };
+  const images = (b.images || []).filter((u) => /^\/uploads\/[\w.-]+$/.test(u)).slice(0, 10);
+  const videos = (b.videos || []).filter((u) => /^\/uploads\/[\w.-]+$/.test(u)).slice(0, 5);
+  const body = { name, description: a.description, category_id: a.category_id, status: b.publish ? 'published' : 'draft', tags: a.tags, shape: a.shape, material, size_mm: a.size_mm, detail: a.detail, filament_g: a.filament_g, weight_g: a.weight_g, print_min: a.print_min, dims: a.dims, colors: (b.colors || []).map((c) => str(c, 30)).filter(Boolean), auto_colors: b.auto_colors !== false, qualities: ['fast', 'standard', 'high'], stock: Number(b.stock) || 0, made_to_order: b.made_to_order !== false, images, videos, show_model: !!b.show_model };
   if (price > 0) { body.price = price; body.price_override = true; } else { body.price_override = false; }
   const id = writeProduct(body, 0, whoOf(req, b)); const r = await completeProduct(id, b.labels || {}); logActivity(req.admin.email, 'Quick-added product', name);
   res.json({ id, note: r.message, source: r.source, product: productView(q.get('SELECT * FROM products WHERE id=?', id), { admin: true }) });

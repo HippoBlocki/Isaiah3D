@@ -14,17 +14,17 @@ function run(job) {
   const { photos = [], sizeMm = 80, colors = [], shape = null, material = 'PLA', density = 1.24 } = job; const steps = [];
   const found = []; let failure = '';
   for (const ph of photos) { try { const f = photo3d.findObject(photo3d.decode(Buffer.from(ph.buf))); if (f.ok) found.push({ found: f, label: ph.label || 'front' }); else failure ||= f.reason; } catch (e) { failure ||= e.message; } }
-  let draft, tris, source, note, color = (colors[0] && colors[0].hex) || null, cutout = null;
+  let draft, tris, source, note, color = (colors[0] && colors[0].hex) || null;
   // A single photo of a recognisable item (boat, dragon, car...) cannot give a trustworthy back or sides, and carving a
   // photo gives a puffy blob. So: build the clean, detailed template model for that item and show it in your in-stock filament colours.
   const template = found.length === 1 && shape && shape.shape && shape.shape !== 'figurine';
   if (template) {
-    cutout = photo3d.cutoutPicture(found[0].found); steps.push('Read your picture and recognised a ' + shape.shape);
+steps.push('Read your picture and recognised a ' + shape.shape);
     tris = sdf.buildMesh({ parts: shape.parts, shape: shape.shape, s: shape.s, off: shape.off, tier: 'high' }); source = 'photo'; steps.push('Built a clean, detailed ' + shape.shape + ' model');
     note = 'Built from a detailed ' + shape.shape + ' template in your in-stock filament colours, because one photo cannot show the back or sides. Add more photos (back, side, top) to model your exact item.';
     color = color || found[0].found.color || '#2f6bff'; /* pictures use real filament colours the shop has in stock */
   } else if (found.length) {
-    cutout = photo3d.cutoutPicture(found[0].found); steps.push(`Read ${found.length} picture${found.length > 1 ? 's' : ''}`);
+steps.push(`Read ${found.length} picture${found.length > 1 ? 's' : ''}`);
     draft = require('./render').flatten(photo3d.orient(photo3d.reliefTriangles(found[0].found, sizeMm))); steps.push('Made a first 3D draft');
     // draw the draft from several angles, then rebuild the model from that set of pictures (plus any real side/top photos)
     const c = mv.carve({ photos: found, draft, sizeMm, res: found.length > 1 ? 150 : 170 }); tris = c.tris; note = c.note; source = c.realViews > 1 ? 'photos' : 'photo'; steps.push('Built the model from ' + (c.realViews > 1 ? 'your real photo angles' : 'the generated angles'));
@@ -34,13 +34,6 @@ function run(job) {
     tris = sdf.buildMesh({ parts: shape.parts, shape: shape.shape, s: shape.s, off: shape.off, tier: 'high' }); source = 'shape'; note = failure || 'No picture could be used, so a standard shape was detailed instead.'; color = color || '#2f6bff'; steps.push('Detailed a standard shape');
   }
   const bb = stl.flatBounds(tris); const vol = stl.flatVolume(tris); const dims = [0, 1, 2].map((i) => +(bb.mx[i] - bb.mn[i]).toFixed(1)).sort((a, b) => b - a);
-  const pics = []; const add = (name, png) => pics.push({ name, png });
-  if (cutout) add('Original photo, cut out', cutout);
-  for (const [name, yaw, pitch] of ANGLES) add(name, render.renderPng(tris, { color, yaw, pitch, size: 560 }));
-  steps.push(`Drew ${ANGLES.length} angles`);
-  const list = (colors.length ? colors : [{ hex: color }]).slice(0, 3);
-  list.forEach((c, i) => add(`Staged ${i + 1}`, render.renderPng(tris, { color: c.hex || color, yaw: -Math.PI / 2 + 0.55 - i * 0.25, pitch: 0.3, size: 640, stage: true, bg: i % 4 })));
-  add('Staged detail', render.renderPng(tris, { color, yaw: -Math.PI / 2 - 0.4, pitch: 0.2, size: 640, stage: true, bg: 2 })); steps.push('Staged product shots');
   return { ok: true, source, note, color, steps, pics, vol, dims, stl: stl.flatToStl(tris, job.name || 'model'), tris: tris.length / 9 };
 }
 module.exports = { run };

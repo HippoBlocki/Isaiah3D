@@ -19,7 +19,7 @@ async function run(file, w) {
     const photos = []; for (const p of w.photos) photos.push({ buf: await grab(p.url), label: p.label });
     const r = pipeline.run({ ...w, photos });
     if (!r.ok) return { json: { ok: false, reason: r.reason } };
-    return { json: { ok: true, source: r.source, note: r.note, color: r.color, steps: r.steps, vol: r.vol, dims: r.dims, tris: r.tris, stl: b64(new Uint8Array(r.stl)), pics: r.pics.map((p) => ({ name: p.name, png: b64(new Uint8Array(p.png)) })) } };
+    return { json: { ok: true, source: r.source, note: r.note, color: r.color, steps: r.steps, vol: r.vol, dims: r.dims, tris: r.tris, stl: b64(new Uint8Array(r.stl)) } };
   }
   throw new Error('Unknown job');
 }

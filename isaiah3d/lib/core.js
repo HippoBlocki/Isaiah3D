@@ -59,7 +59,7 @@ const q = {
   run: (sql, ...p) => db.prepare(sql).run(...p),
 };
 for (const col of ["visibility TEXT DEFAULT 'secret'", "scope TEXT DEFAULT 'all'", "product_ids TEXT DEFAULT '[]'", "label TEXT DEFAULT ''"]) { try { db.exec('ALTER TABLE discounts ADD COLUMN ' + col); } catch { /* column already exists */ } }
-for (const col of ["photo_labels TEXT DEFAULT '{}'", "ai_gallery TEXT DEFAULT '[]'", 'auto_colors INTEGER DEFAULT 0', "model_source TEXT DEFAULT ''", "ai_images TEXT DEFAULT '[]'"]) { try { db.exec('ALTER TABLE products ADD COLUMN ' + col); } catch { /* column already exists */ } }
+for (const col of ["photo_labels TEXT DEFAULT '{}'", "ai_gallery TEXT DEFAULT '[]'", 'auto_colors INTEGER DEFAULT 0', "model_source TEXT DEFAULT ''", "ai_images TEXT DEFAULT '[]'", "show_model INTEGER DEFAULT 0""]) { try { db.exec('ALTER TABLE products ADD COLUMN ' + col); } catch { /* column already exists */ } }
 for (const [t, cols] of [['admins', ["codename TEXT DEFAULT ''", "business TEXT DEFAULT ''", 'auto_publish INTEGER DEFAULT 1']], ['products', ['vendor_id INTEGER DEFAULT 0']], ['spools', ['vendor_id INTEGER DEFAULT 0']], ['orders', ['vendor_id INTEGER DEFAULT 0', "group_no TEXT DEFAULT ''"]]]) for (const col of cols) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${col}`); } catch { /* column already exists */ } }
 try { require('./modelcreator').init(db, q); } catch (e) { console.error('Model creator tables:', e.message); }
 db.exec('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, partner_id INTEGER, sender TEXT, body TEXT, at TEXT, read INTEGER DEFAULT 0); CREATE INDEX IF NOT EXISTS idx_msg_partner ON messages(partner_id)');
@@ -384,10 +384,11 @@ function productView(p, { admin = false, light = false } = {}) {
   const est = p.shape && (!light || admin) ? estimateCached({ shape: p.shape, size_mm: p.size_mm, detail: p.detail, material: p.material }) : null;
   const rating = ratingMap().get(p.id) || { c: 0, a: 0 };
   const cat = p.category_id ? catMap().get(p.category_id) || null : null;
+  const generatedImages = new Set(J(p.ai_images));
   const v = {
     id: p.id, slug: p.slug, name: p.name, description: p.description, category: cat, price_cents: p.price_cents, ...(() => { const s = publicSale(p.id, p.price_cents); return s ? { sale_cents: p.price_cents - s.off, sale_label: s.d.label || (s.d.kind === 'percent' ? `${s.d.value}% off` : `$${s.d.value} off`) } : {}; })(), status: p.status, availability, badges, orderable,
     colors, qualities: J(p.qualities).filter((x) => QUALITY[x]), material: p.material, compat_materials: p.compat_materials, dims: p.dims, weight_g: p.weight_g, print_min: p.print_min,
-    filament_g: p.filament_g, filament_m: p.filament_m, images: J(p.images), videos: J(p.videos), model_file: p.model_file, model_source: p.model_source || '', ai_gallery: J(p.ai_gallery), tags: p.tags, limited: !!p.limited, stock: p.made_to_order ? null : p.stock,
+    filament_g: p.filament_g, filament_m: p.filament_m, images: J(p.images).filter((u) => !generatedImages.has(u)), videos: J(p.videos), model_file: (admin || p.show_model) ? p.model_file : '', show_model: !!p.show_model, model_source: p.model_source || '', ai_gallery: [], tags: p.tags, limited: !!p.limited, stock: p.made_to_order ? null : p.stock,
     made_to_order: !!p.made_to_order, release_date: p.release_date, rating: rating.c ? +rating.a.toFixed(1) : 0, rating_count: rating.c, shape: p.shape, size_mm: p.size_mm, detail: p.detail,
     preview: est ? est.parts : [], is_custom: !!p.is_custom,
   };
