@@ -44,6 +44,8 @@ assert.ok(appSource.includes('function mountModelReport('), 'Design Studio must 
 assert.ok(appSource.includes("mountModelReport($('#model-report'), { res, st })"), 'Every generated preview must mount the report UI directly below the preview');
 assert.ok(!appSource.includes("import('./modelcreator-ui.js')"), 'Customer report UI must not depend on a delayed dynamic import');
 assert.ok(appSource.includes("This isn't what I wanted"), 'Customer-facing flag button label is missing');
+assert.ok(appSource.includes('await onRetry(note)'), 'Submitting a model report should automatically build a revised version from the correction');
+assert.ok(appSource.includes('onRetry: retryWithFeedback'), 'Design Studio must connect model reports to the revised-generation flow');
 assert.ok(appSource.includes('mountModelReport(reportHost'), 'Scratch models generated in the shopping chat must also have a flag control');
 const computeSource = fs.readFileSync(require.resolve('../public/compute.js'), 'utf8');
 assert.ok(computeSource.includes('i3d-gen-v3'), 'Browser generation cache must be versioned so old previews cannot override updated model code');
