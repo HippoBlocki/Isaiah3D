@@ -2,7 +2,7 @@ name: Model Creator geometry regression
 
 on:
   push:
-    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression]
+    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
       - "isaiah3d/lib/scratch-build.js"
@@ -12,6 +12,7 @@ on:
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
       - "isaiah3d/public/app.js"
       - "isaiah3d/public/compute.js"
+      - "isaiah3d/wrangler.jsonc"
       - "isaiah3d/lib/modelcreator.js"
       - "isaiah3d/lib/aikb.js"
       - "isaiah3d/lib/assistant.js"
@@ -85,3 +86,16 @@ jobs:
           git fetch origin "${GITHUB_REF_NAME}"
           git rebase FETCH_HEAD
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Deploy tested Worker to Cloudflare
+        if: success() && github.ref == 'refs/heads/main'
+        working-directory: isaiah3d
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::Add a GitHub Actions repository secret named CLOUDFLARE_API_TOKEN with permission to deploy the Isaiah 3D Worker."
+            exit 1
+          fi
+          npx wrangler deploy

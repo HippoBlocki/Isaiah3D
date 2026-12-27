@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "isaiah3d",
+  "account_id": "31543cd943ab265525250f9c89491f68",
   "main": "cf/worker.js",
   "compatibility_date": "2025-11-01",
   "compatibility_flags": ["nodejs_compat"],
