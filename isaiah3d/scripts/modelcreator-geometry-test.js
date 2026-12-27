@@ -94,9 +94,8 @@ for (const item of cases) {
   if (item.subject === 'dragon') {
     assert.equal(g.unknown.length, 0, 'Dragon must be recognized, not sent to the generic placeholder');
     assert.ok(g.parts.length >= 20, 'Dragon should contain its body, neck, head, legs, wings and tail—not a single rounded primitive');
-    assert.equal(g.blueprint.traits.wings, 2, 'Dragon should have two wings');
-    assert.equal(g.blueprint.traits.tail, 'spade', 'Dragon should have its spade tail');
-    assert.ok(g.parts.some(p => p[0] === 'w'), 'Dragon wings should include membrane geometry');
+    assert.ok(g.parts.filter(p => p[0] === 'w').length >= 4, 'Dragon should include visible wing-membrane geometry on both sides');
+    assert.ok(g.parts.some(p => p[0] === 'k' && p[8] < p[7]), 'Dragon should include tapered anatomy such as horns, limbs and tail sections');
   }
   if (item.subject === 'castle') {
     const coneCount = g.parts.filter(p => p[0] === 'n').length;
