@@ -34,6 +34,7 @@ const cases = [
   { prompt: 'Create a cat', arch: 'quad', subject: 'cat' },
   { prompt: 'Create a castle', arch: 'building', subject: 'castle' },
   { prompt: 'Create a human', arch: 'upright', subject: 'human' },
+  { prompt: 'Create a dragon', arch: 'quad', subject: 'dragon' },
   { prompt: 'Create a blorpt', arch: 'generic', subject: 'blorpt' },
 ];
 
@@ -44,6 +45,8 @@ assert.ok(appSource.includes("mountModelReport($('#model-report'), { res, st })"
 assert.ok(!appSource.includes("import('./modelcreator-ui.js')"), 'Customer report UI must not depend on a delayed dynamic import');
 assert.ok(appSource.includes("This isn't what I wanted"), 'Customer-facing flag button label is missing');
 assert.ok(appSource.includes('mountModelReport(reportHost'), 'Scratch models generated in the shopping chat must also have a flag control');
+const computeSource = fs.readFileSync(require.resolve('../public/compute.js'), 'utf8');
+assert.ok(computeSource.includes('i3d-gen-v3'), 'Browser generation cache must be versioned so old previews cannot override updated model code');
 assert.ok(reportServer.includes("app.post('/api/design/report'"), 'Report submission endpoint is missing');
 const aiKbSource = fs.readFileSync(require.resolve('../lib/aikb.js'), 'utf8');
 const assistantSource = fs.readFileSync(require.resolve('../lib/assistant.js'), 'utf8');
@@ -87,6 +90,13 @@ for (const item of cases) {
     assert.equal(g.parts.length, 1, 'An unknown subject should be a single neutral placeholder, not invented human anatomy');
     assert.equal(g.parts[0][0], 's', 'Unknown subject placeholder should be a neutral rounded solid');
     assert.ok(g.notes.some(n => /neutral placeholder/.test(n)), 'Unknown subject should be clearly identified as a placeholder');
+  }
+  if (item.subject === 'dragon') {
+    assert.equal(g.unknown.length, 0, 'Dragon must be recognized, not sent to the generic placeholder');
+    assert.ok(g.parts.length >= 20, 'Dragon should contain its body, neck, head, legs, wings and tail—not a single rounded primitive');
+    assert.equal(g.blueprint.traits.wings, 2, 'Dragon should have two wings');
+    assert.equal(g.blueprint.traits.tail, 'spade', 'Dragon should have its spade tail');
+    assert.ok(g.parts.some(p => p[0] === 'w'), 'Dragon wings should include membrane geometry');
   }
   if (item.subject === 'castle') {
     const coneCount = g.parts.filter(p => p[0] === 'n').length;
