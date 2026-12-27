@@ -800,6 +800,7 @@ async function detailedStl(spec, name) {
   } finally { if (tier === 'master') masterBusy = false; }
 }
 const sendBuf = (res, buf, name) => { res.set({ 'Content-Type': 'model/stl', 'Content-Disposition': `attachment; filename="${slugify(name)}.stl"`, 'Cache-Control': 'public, max-age=300' }); res.send(buf); };
+/* Product STL downloads and previews are opt-in per item. */
 app.get('/api/products/:slug/model.stl', wrap(async (req, res) => {
   const p = q.get(`SELECT * FROM products WHERE slug=? AND ${PUBLIC_WHERE}`, req.params.slug); if (!p) throw bad('Not found', 404);
   if (!p.show_model || !/^\/uploads\/[\w.-]+\.stl$/.test(p.model_file || '') || !files.has(path.basename(p.model_file))) throw bad('This product does not have a customer-visible 3D model.', 404);
