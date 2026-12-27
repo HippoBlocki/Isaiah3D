@@ -41,7 +41,7 @@ const cases = [
 const appSource = fs.readFileSync(require.resolve('../public/app.js'), 'utf8');
 const reportServer = fs.readFileSync(require.resolve('../lib/modelcreator.js'), 'utf8');
 assert.ok(appSource.includes('function mountModelReport('), 'Design Studio must define its report UI synchronously');
-assert.ok(appSource.includes("mountModelReport($('#model-report'), { res, st })"), 'Every generated preview must mount the report UI directly below the preview');
+assert.ok(appSource.includes("mountModelReport($('#model-report'), { res, st, onRetry: retryWithFeedback })"), 'Every generated preview must mount the report UI and automatic correction retry directly below the preview');
 assert.ok(!appSource.includes("import('./modelcreator-ui.js')"), 'Customer report UI must not depend on a delayed dynamic import');
 assert.ok(appSource.includes("This isn't what I wanted"), 'Customer-facing flag button label is missing');
 assert.ok(appSource.includes('await onRetry(note)'), 'Submitting a model report should automatically build a revised version from the correction');
