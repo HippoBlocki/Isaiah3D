@@ -61,7 +61,7 @@ const lessons = () => {
   if (cache) return cache;
   try {
     const saved = Q.all('SELECT * FROM model_lessons WHERE active=1 ORDER BY id').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) }));
-    const learned = Q.all("SELECT word,meaning FROM model_unknown_words WHERE status='taught' AND meaning<>''").map((r) => ({ id: 0, phrase: r.word, fix_text: r.meaning, arch: 'auto', traits: {}, p: {}, active: 1 }));
+    const learned = Q.all("SELECT word,meaning,kind FROM model_unknown_words WHERE status='taught' AND meaning<>''").map((r) => ({ id: 0, phrase: r.word, fix_text: r.kind === 'held' ? '' : r.meaning, arch: 'auto', traits: {}, p: {}, active: 1 }));
     cache = saved.concat(learned);
   } catch { cache = []; }
   return cache;
