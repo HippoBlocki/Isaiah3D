@@ -155,7 +155,7 @@ const expandedCases = [
   ['Create a screwdriver', 'object'],
   ['Create a wrench', 'object'],
   ['Create a pair of scissors', 'object'],
-  ['Create a cordless drill', 'object'],
+  ['Create a drill', 'object'],
   ['Create a laptop', 'object'],
   ['Create a camera', 'object'],
   ['Create a flashlight', 'object'],
