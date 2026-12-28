@@ -60,11 +60,11 @@ function vehicle(o, bp, M) {
       const pairs=kind==='bus'||kind==='truck'?3:2, wheelY=kind==='tractor'?11:wr;
       const radius=kind==='tractor'?6:kind==='truck'?6.5:kind==='bus'?6:wr;
       for(let i=0;i<pairs;i++) {
-        const x=pairs===1?0:(i-(pairs-1)/2)*A.rx*.72;
+        const x=pairs===1?0:(i-(pairs-1)/2)*A.rx*.62;
         for(const z of [-1,1]) {
-          o.ring(x,wheelY,z*(side+1),radius*.56,1.0,12,'xy',1.0);
-          o.e(x,wheelY,z*(side+1.5),radius*.2,radius*.2,1.1);
-          for(let spoke=0;spoke<6;spoke++){const an=spoke*Math.PI/3;o.k([x+Math.cos(an)*radius*.2,wheelY+Math.sin(an)*radius*.2,z*(side+2.1)],[x+Math.cos(an)*radius*.5,wheelY+Math.sin(an)*radius*.5,z*(side+2.1)],.62,.62);}
+          o.ring(x,wheelY,z*(side-1),radius*.56,1.0,12,'xy',1.0);
+          o.e(x,wheelY,z*(side-.5),radius*.2,radius*.2,1.1);
+          for(let spoke=0;spoke<6;spoke++){const an=spoke*Math.PI/3;o.k([x+Math.cos(an)*radius*.2,wheelY+Math.sin(an)*radius*.2,z*(side+.1)],[x+Math.cos(an)*radius*.5,wheelY+Math.sin(an)*radius*.5,z*(side+2.1)],.62,.62);}
         }
       }
     }
@@ -97,6 +97,29 @@ function craft(o, bp, M) {
     if (/blimp|airship|zeppelin/.test(bp.raw || '')) { o.e(0, 24, 0, 38, 13, 13); for (const z of [1, -1]) o.w([-30, 24, 0], [-42, 24, z * 14], [-34, 24, 0], 1.8); o.w([-30, 24, 0], [-42, 38, 0], [-34, 24, 0], 1.8); o.w([-30, 24, 0], [-42, 10, 0], [-34, 24, 0], 1.8); o.e(0, 10, 0, 10, 3.6, 4.6); o.k([-4, 12, 0], [-2, 4, 0], 1.2, 1.2); o.k([6, 12, 0], [4, 4, 0], 1.2, 1.2); o.e(0, 3, 0, 8, 2.6, 5); o.A = { head: [30, 24, 0], hr: 8, headTop: [0, 38, 0], back: [0, 37, 0], top: 38, front: 40, rx: 40, rz: 14, radius: 30, hand: [0, 10, 12], side: 14, backX: -40, backY: 24, needsBase: true }; }
     else { const R = 17 * pr('bulk'); o.e(0, 40, 0, R, R * 1.25, R); o.lathe(0, 0, [[32, R * .35], [24, R * .22]]); o.b(0, 7, 0, 12, 8, 12); for (const sx of [1, -1]) for (const sz of [1, -1]) o.k([sx * 5, 11, sz * 5], [sx * R * .52, 33, sz * R * .52], .9, .9); o.cut('b', 0, 8.5, 0, 9, 7, 9); o.c(0, 1.5, 0, 9, 3); o.A = { head: [0, 40, 0], hr: R, headTop: [0, 40 + R * 1.25, 0], back: [-R, 40, 0], top: 40 + R * 1.3, front: R, rx: R, rz: R, radius: R, hand: [0, 8, 10], side: 8, backX: -R, backY: 40, needsBase: true }; }
   }
+  /* Passenger windows, cockpit glass, engine intakes and panel seams. */
+  const A=o.A, L=A.rx||36, W=A.rz||12;
+  if(kind==='plane') {
+    o.e(L*.56,19,0,7.8,2.4,4.8);
+    for(const z of [-1,1]) {
+      for(let i=0;i<7;i++) o.e(-L*.45+i*L*.13,16.5,z*4.9,1.0,1.15,.75);
+      o.k([-L*.35,12,z*5],[-L*.15,12,z*W*.8],.75,.55);
+      o.k([L*.48,14,z*4],[L*.48,12,z*W*.86],.7,.5);
+      for(let i=0;i<3;i++) o.k([-L*.28+i*L*.12,13,z*5],[-L*.32+i*L*.12,13,z*W*.9],.65,.5);
+    }
+    for(let i=0;i<5;i++) o.e(-L*.35+i*L*.15,14,0,1.0,.65,1.0);
+  } else if(kind==='heli') {
+    for(const z of [-1,1]) { o.e(8,25,z*8,5,6,2);o.k([8,25,z*10],[8,25,z*13],.7,.7); }
+    o.ring(-4,39,0,20,.9,8,'xz',.9);
+    for(let i=0;i<4;i++){const an=i*Math.PI/2;o.k([-4,39,0],[-4+Math.cos(an)*20,39+Math.sin(an)*20,0],1.1,.75);}
+  } else if(kind==='rocket') {
+    for(let y=8;y<40;y+=8) o.ring(0,y,0,8,.85,12,'xz',.85);
+    for(const z of [-1,1]) o.e(3,32,z*5,1.2,1.4,1.0);
+  } else if(kind==='ship'||kind==='ufo') {
+    for(const z of [-1,1]) for(let i=0;i<5;i++) o.e(-L*.4+i*L*.18, A.top*.7,z*W*.72,1.3,1.4,1.0);
+    o.ring(0,A.top*.55,0,W*.88,1.0,20,'xz',1.0);
+  }
+
 }
 
 function vessel(o, bp, M) {
