@@ -44,6 +44,34 @@ function vehicle(o, bp, M) {
     o.A = { head: [-R * .7, R * 3, 0], hr: 6, headTop: [-R * .7, R * 3.4, 0], back: [-R * 1.6, R * 2, 0], top: R * 2.6, front: R * 3.2, rx: R * 3, rz: 4, radius: R * 3.4, hand: [0, R, 8], side: 5, backX: -R * 3, backY: R * 2, needsBase: true };
   }
   o.A.needsBase = o.A.needsBase || false;
+  /* Production details: lamp lenses, front grille, wheel hubs, tread ribs and mirrors. */
+  const A=o.A, F=A.front||30, side=A.side||14;
+  if(['car','jeep','van','bus','truck','tractor','digger','train','tank'].includes(kind)) {
+    const lightY=kind==='train'?24:kind==='tank'?13:kind==='tractor'?18:10;
+    for(const z of [-1,1]) {
+      o.e(F*.91,lightY,z*side*.64,2.7,2.0,1.45);
+      o.e(F*.91,lightY,z*side*.64,1.45,1.25,1.0);
+      o.e(F*.55,lightY+4,z*side*.9,1.2,1.0,1.1);
+    }
+    for(let y=lightY-4;y<=lightY+2;y+=2.8) o.k([F*.93,y,-side*.28],[F*.93,y,side*.28],.55,.55);
+    o.k([F*.86,lightY-6,-side*.43],[F*.86,lightY-6,side*.43],1.0,1.0);
+    for(const z of [-1,1]) o.k([F*.38,A.top-2,z*side*.85],[F*.45,A.top+3,z*side*1.12],.85,.85);
+    if(['car','jeep','van','bus','truck','tractor'].includes(kind)) {
+      const pairs=kind==='bus'||kind==='truck'?3:2, wheelY=kind==='tractor'?11:wr;
+      const radius=kind==='tractor'?6:kind==='truck'?6.5:kind==='bus'?6:wr;
+      for(let i=0;i<pairs;i++) {
+        const x=pairs===1?0:(i-(pairs-1)/2)*A.rx*.72;
+        for(const z of [-1,1]) {
+          o.ring(x,wheelY,z*(side+1),radius*.56,1.0,12,'xy',1.0);
+          o.e(x,wheelY,z*(side+1.5),radius*.2,radius*.2,1.1);
+          for(let spoke=0;spoke<6;spoke++){const an=spoke*Math.PI/3;o.k([x+Math.cos(an)*radius*.2,wheelY+Math.sin(an)*radius*.2,z*(side+2.1)],[x+Math.cos(an)*radius*.5,wheelY+Math.sin(an)*radius*.5,z*(side+2.1)],.62,.62);}
+        }
+      }
+    }
+  } else if(kind==='bike'||kind==='moto') {
+    for(const x of [-A.rx*.7,A.rx*.7]) for(let spoke=0;spoke<8;spoke++){const an=spoke*Math.PI/4;o.k([x+Math.cos(an)*7,10+Math.sin(an)*7,-2],[x-Math.cos(an)*7,10-Math.sin(an)*7,2],.55,.55);}
+    o.e(A.front*.48,A.top*.7,0,3.0,2.0,2.0);
+  }
 }
 
 function craft(o, bp, M) {
