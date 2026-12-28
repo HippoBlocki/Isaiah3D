@@ -49,9 +49,76 @@ function wings(o, root, n, span, side = 1, sweepBack = 1, lift = 1) {
 function crownTop(o, x, y, z, r, nPts = 6, h = 8) { o.c(x, y + 2, z, r, 5); for (let i = 0; i < nPts; i++) { const a = (i / nPts) * TAU; o.n(x + Math.cos(a) * r * .9, y + 6 + h / 2, z + Math.sin(a) * r * .9, r * .28 + .6, h); } o.cut('c', x, y + 3, z, r - 1.6, 12); }
 
 /* ---------- animals on four (or any number of) legs ---------- */
+function speciesQuad(o, bp, M, species) {
+  const { pr } = M, bulk = pr('bulk'), len = pr('len');
+  const body = (x,y,z,a,b,d) => o.s(x,y,z,a,b,d), head=(x,y,z,a,b,d)=>o.e(x,y,z,a,b,d);
+  const limb=(a,b,r1,r2)=>o.limb(a,b,r1,r2), tail=(pts)=>o.chain(pts);
+  let A;
+  if (species === 'elephant') {
+    body(-2,22,0,25*bulk,20*bulk,18*bulk); head(22,34,0,13,14,12);
+    for(const z of [-1,1]){head(17,35,z*14,10,13,2.2);o.k([29,29,z*7],[38,25,z*9],2.2,.4);}
+    for(const x of [-18,16])for(const z of [-1,1])limb([x,20,z*11],[x+1,3,z*12],7,6);
+    tail([[-26,23,0,3],[-32,18,0,2.2],[-35,13,0,1.2],[31,27,0,3],[35,20,0,2],[38,11,0,1]]);
+    A={head:[22,34,0],hr:13,headTop:[22,48,0],mouth:[38,11,0],back:[-4,39,0],top:49,front:44,rx:29,rz:19,side:20,hand:[10,20,22],radius:34,backX:-28,backY:35};
+  } else if (species === 'giraffe') {
+    body(-3,19,0,24*len,13*bulk,10*bulk);
+    for(const x of [-18,15])for(const z of [-1,1])limb([x,18,z*6],[x+1,2.5,z*7],3.2,2.5);
+    o.k([13,24,0],[18,51,0],6,4.5);head(21,56,0,7,8,6);
+    for(const z of [-1,1]){o.k([20,62,z*3],[19,69,z*3],1.3,1.2);head(19,70,z*3,1.7,1.7,1.7);}
+    tail([[-25,23,0,2],[-29,18,0,1.5],[-30,14,0,2]]);
+    A={head:[21,56,0],hr:7,headTop:[21,65,0],mouth:[29,55,0],back:[-3,30,0],top:72,front:30,rx:29,rz:12,side:14,hand:[10,22,16],radius:32,backX:-25,backY:25};
+  } else if (species === 'rabbit') {
+    body(-1,14,0,15,12,12);head(15,25,0,8,8,7);
+    for(const z of [-1,1]){o.k([14,31,z*3],[11,52,z*4],2.8,1.8);head(11,52,z*4,2,2,1.4);}
+    for(const z of [-1,1]){limb([-7,13,z*6],[-12,3,z*8],5,4);limb([7,13,z*6],[12,3,z*8],4,3);}
+    head(-16,16,0,4,4,4);
+    A={head:[15,25,0],hr:8,headTop:[15,34,0],mouth:[24,23,0],back:[-2,24,0],top:54,front:25,rx:20,rz:13,side:14,hand:[14,17,15],radius:26,backX:-16,backY:18};
+  } else if (species === 'bear') {
+    body(0,20,0,24*bulk,19*bulk,17*bulk);head(19,40,0,12,12,11);
+    for(const z of [-1,1])head(14,51,z*8,4.2,4.2,3);
+    head(28,36,0,6,5,7);
+    for(const x of [-17,15])for(const z of [-1,1])limb([x,20,z*10],[x+1,3,z*11],7,6);
+    A={head:[19,40,0],hr:12,headTop:[19,52,0],mouth:[35,35,0],back:[0,38,0],top:54,front:35,rx:27,rz:18,side:20,hand:[12,20,22],radius:32,backX:-26,backY:30};
+  } else if (species === 'turtle') {
+    body(0,16,0,22,10,17);head(25,19,0,8,7,7);o.e(0,27,0,21,14,17);o.e(0,17,0,22,3,18);
+    for(const x of [-15,15])for(const z of [-1,1]){limb([x,14,z*10],[x+2,3,z*13],5,4);head(x+2,2.5,z*13,4,2,3);}
+    tail([[-23,14,0,3],[-30,10,0,1]]);
+    A={head:[25,19,0],hr:8,headTop:[25,27,0],mouth:[34,18,0],back:[0,36,0],top:42,front:34,rx:25,rz:19,side:20,hand:[10,15,22],radius:31,backX:-23,backY:23};
+  } else if (species === 'pig') {
+    body(0,17,0,22,15,15);head(20,25,0,10,9,10);head(29,22,0,6,5,8);
+    for(const z of [-1,1]){o.e(31,23,z*3,1.2,1.5,1);head(15,34,z*7,2.8,3,2.4);}
+    for(const x of [-15,15])for(const z of [-1,1])limb([x,15,z*9],[x,3,z*10],5,4);
+    tail([[-23,20,0,2],[-28,24,0,1.5],[-25,28,0,1.2]]);
+    A={head:[20,25,0],hr:10,headTop:[20,35,0],mouth:[35,22,0],back:[0,29,0],top:38,front:36,rx:25,rz:17,side:18,hand:[12,18,20],radius:30,backX:-25,backY:25};
+  } else if (['horse','donkey','deer','fox','cat','lion'].includes(species)) {
+    const feline=['cat','lion','fox'].includes(species), deer=species==='deer';
+    const neckTop=['horse','donkey'].includes(species)?50:deer?43:31;
+    body(-3,19,0,(species==='cat'?22:26)*len,12*bulk,10*bulk);
+    for(const x of [-19,15])for(const z of [-1,1])limb([x,18,z*6],[x+(x>0?2:-2),2.5,z*7],feline?3.6:3.1,2.3);
+    o.k([13,23,0],[18,neckTop,0],feline?5.5:5,3.6);head(20,neckTop+4,0,8,8,6);
+    if(feline){for(const z of [-1,1])o.n(15,neckTop+13,z*4,3,8);if(species==='lion')for(let i=0;i<12;i++){const a=i*Math.PI/6;head(20+Math.cos(a)*9,neckTop+4+Math.sin(a)*9,Math.sin(a)*8,3,3,3);}}
+    else if(deer){for(const z of [-1,1]){o.k([19,neckTop+10,z*3],[16,neckTop+22,z*6],1.8,.5);o.k([16,neckTop+17,z*6],[11,neckTop+23,z*8],1.2,.4);}}
+    else {for(const z of [-1,1])o.k([19,neckTop+7,z*3],[17,neckTop+21,z*4],1.7,1.3);}
+    tail([[-28,24,0,2],[-34,18,0,1.5],[-36,14,0,1]]);
+    if(species==='horse')for(const z of [-1,1])for(let i=0;i<5;i++)head(14-i*2,neckTop-3-i*3,z*2,1.4,2.5,1.4);
+    if(species==='donkey')for(const z of [-1,1])o.k([18,neckTop+8,z*3],[15,neckTop+25,z*4],2,1.1);
+    A={head:[20,neckTop+4,0],hr:8,headTop:[20,neckTop+13,0],mouth:[29,neckTop+1,0],back:[-3,30,0],top:neckTop+26,front:31,rx:30,rz:12,side:14,hand:[10,18,16],radius:35,backX:-28,backY:25};
+  } else if (species === 'dragon') {
+    body(-1,21,0,27,15,14);head(24,34,0,10,9,9);o.k([17,28,0],[23,32,0],7,5);
+    for(const x of [-17,16])for(const z of [-1,1])limb([x,18,z*9],[x+1,3,z*10],5.2,4);
+    tail([[-25,23,0,4],[-36,19,0,3.5],[-46,14,0,2.5],[-55,10,0,1.5]]);
+    for(const z of [-1,1]){o.w([3,31,z*8],[0,56,z*25],[-18,28,z*15],2);o.w([3,31,z*8],[-18,28,z*15],[-10,22,z*8],2);o.k([22,40,z*4],[17,49,z*5],2,.4);}
+    for(let i=0;i<7;i++)o.n(10-i*7,35,0,2.3,7);
+    A={head:[24,34,0],hr:10,headTop:[24,44,0],mouth:[34,30,0],back:[0,35,0],top:57,front:36,rx:32,rz:27,side:28,hand:[12,20,28],radius:40,backX:-28,backY:27};
+  } else return false;
+  A.needsBase=true;o.A=A;return true;
+}
+
 function quad(o, bp, M) {
   const { cnt, str, pr } = M; const T = M.T;
   const len = pr('len'), hgt = pr('hgt'), bulk = pr('bulk'), legP = pr('leg'), headP = pr('head'), neckP = pr('neck'), earP = pr('ear'), tailP = pr('tail'), eyeP = pr('eye'), snoutP = pr('snout'), hornP = pr('horn');
+  const species = bp.subject && bp.subject.species;
+  if (species && speciesQuad(o, bp, M, species)) return;
   const RX = 24 * len, RY = 12.5 * hgt * Math.sqrt(bulk), RZ = 11.5 * bulk, nLegs = cnt('legs', 4);
   const legH = nLegs ? 15 * legP * Math.pow(hgt, .3) : 2, by = legH + RY * .85, thick = bulk > 1.2 ? 1.2 : 1;
   const shell = cnt('shell', 0);
