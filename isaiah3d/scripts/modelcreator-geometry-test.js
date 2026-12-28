@@ -35,6 +35,11 @@ const cases = [
   { prompt: 'Create a cat', arch: 'quad', subject: 'cat' },
   { prompt: 'Create a castle', arch: 'building', subject: 'castle' },
   { prompt: 'Create a human', arch: 'upright', subject: 'human' },
+  { prompt: 'Create a human holding a dragon', arch: 'upright', subject: 'human + dragon', relation: 'holding', subjects: ['human', 'dragon'] },
+  { prompt: 'Create a human eating an apple', arch: 'upright', subject: 'human + apple', relation: 'eating', subjects: ['human', 'apple'] },
+  { prompt: 'Create a human fighting a soldier', arch: 'upright', subject: 'human + soldier', relation: 'fighting', subjects: ['human', 'soldier'] },
+  { prompt: 'Create a human fighting a dragon', arch: 'upright', subject: 'human + dragon', relation: 'fighting', subjects: ['human', 'dragon'] },
+  { prompt: 'Create a human riding a horse', arch: 'quad', subject: 'horse + human', relation: 'riding', subjects: ['horse', 'human'] },
   { prompt: 'Create a dragon', arch: 'quad', subject: 'dragon' },
   { prompt: 'Create a blorpt', arch: 'generic', subject: 'blorpt' },
 ];
@@ -122,7 +127,7 @@ assert.ok(!assistantSource.slice(productSearchStart).includes('scratchConcept(')
 
 
 for (const item of cases) {
-  const slug = item.subject;
+  const slug = (item.relation ? item.relation + '-' : '') + item.subject;
   const g = scratch.generate(item.prompt, []);
   assert.equal(g.arch, item.arch, item.prompt + ': wrong body plan');
   assert.equal(g.subject, item.subject, item.prompt + ': wrong subject');
@@ -131,6 +136,23 @@ for (const item of cases) {
     assert.equal(g.parts.length, 1, 'An unknown subject should be a single neutral placeholder, not invented human anatomy');
     assert.equal(g.parts[0][0], 's', 'Unknown subject placeholder should be a neutral rounded solid');
     assert.ok(g.notes.some(n => /neutral placeholder/.test(n)), 'Unknown subject should be clearly identified as a placeholder');
+  }
+  if (item.relation) {
+    assert.equal(g.unknown.length, 0, item.prompt + ': both subjects must be recognized');
+    assert.equal(g.blueprint.relation, item.relation, item.prompt + ': the action word must create a relationship');
+    assert.deepEqual(g.blueprint.subjects, item.subjects, item.prompt + ': both subjects must enter the geometry builder in scene order');
+    const minSceneParts = item.relation === 'eating' ? 20 : item.relation === 'fighting' ? 30 : 40;
+    assert.ok(g.parts.length >= minSceneParts, item.prompt + ': the scene must contain geometry for both subjects');
+    if (item.relation === 'holding') {
+      assert.ok(g.how.some(n => /dragon.*placed in the figure’s hand/.test(n)), 'The explanation must confirm the dragon was placed in the hand');
+      assert.ok(g.blueprint.interactionScales[1] >= .45, 'Held objects must be large enough to read as a separate model');
+    }
+    if (item.relation === 'eating') assert.ok(g.how.some(n => /positioned at the mouth/.test(n)), 'Food must be positioned at the character’s mouth');
+    if (item.relation === 'fighting') assert.ok(g.how.some(n => /facing each other/.test(n)), 'Fighting subjects must be arranged facing one another');
+    if (item.relation === 'riding') {
+      assert.ok(g.how.some(n => /riding on horse/.test(n)), 'The rider must be placed on the mount');
+      assert.ok(g.blueprint.interactionScales[1] >= .65, 'The rider must remain large enough to be visibly recognizable above the mount');
+    }
   }
   if (item.subject === 'dragon') {
     assert.equal(g.unknown.length, 0, 'Dragon must be recognized, not sent to the generic placeholder');
