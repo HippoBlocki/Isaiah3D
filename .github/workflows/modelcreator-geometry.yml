@@ -59,6 +59,7 @@ jobs:
           node --check isaiah3d/lib/scratch-build.js
           node --check isaiah3d/lib/scratch-build2.js
           node --check isaiah3d/lib/scratch.js
+          node --check isaiah3d/lib/character-vocabulary.js
           node --check isaiah3d/lib/aikb.js
           node --check isaiah3d/lib/assistant.js
           node --check isaiah3d/server.js
