@@ -300,6 +300,15 @@ function understand(text, lessons = []) {
     bp.arch = background.arch;
     bp.preset = { ...background.preset };
   }
+  /* In "rider riding a mount", the second noun is the animal/object being ridden;
+     build it as the ground-contacting subject and place the rider on its back. */
+  if (bp.relation === 'riding' && bp.subjects.length === 2) {
+    const rider = bp.subjects[0], mount = bp.subjects[1];
+    bp.subjects = [mount, rider];
+    bp.subject = mount;
+    bp.arch = mount.arch;
+    bp.preset = { ...mount.preset };
+  }
   /* global adjectives apply to the subject */
   const allAdj = []; for (const s of bp.subjects.slice(0, 1)) for (const a of s.adj) allAdj.push(a);
   for (const a of allAdj) { const g = GLOBAL_ADJ.find(([re]) => re.test(a)); if (g) for (const [k, v] of Object.entries(g[1])) bump(bp.p, k, v); }
