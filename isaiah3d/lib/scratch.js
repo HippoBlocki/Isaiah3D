@@ -243,8 +243,8 @@ function understand(text, lessons = []) {
   applied.sort((a, b) => String(b.phrase).length - String(a.phrase).length);
   for (const L of applied.slice(0, 2)) if (L.fix_text) raw += ' ' + String(L.fix_text).toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ');
   for (const [phrase, token] of CHARACTER_VOCAB.phraseAliases) {
-    const pattern = phrase.split(/\\s+/).join('\\\\s+');
-    raw = raw.replace(new RegExp('\\\\b' + pattern + '\\\\b', 'g'), token);
+    const pattern = phrase.split(/\s+/).join('\\s+');
+    raw = raw.replace(new RegExp('\\b' + pattern + '\\b', 'g'), token);
   }
   raw = raw.replace(/\b(ice cream)\b/g, 'icecream').replace(/\bteddy bear\b/g, 'teddy').replace(/\bhot air balloon\b/g, 'balloon').replace(/\bspace ?ship\b/g, 'spaceship').replace(/\bt[- ]rex\b/g, 'trex').replace(/\bsnow ?man\b/g, 'snowman').replace(/\b(?:christmas|xmas) tree\b/g, 'pine').replace(/\blady ?bug\b/g, 'ladybug').replace(/\bflying saucer\b/g, 'ufo').replace(/\bkey ?chain\b/g, 'keychain').replace(/\bname ?tag\b/g, 'nametag').replace(/\blight ?house\b/g, 'lighthouse').replace(/\bwind ?mill\b/g, 'windmill').replace(/\bcup ?cake\b/g, 'cupcake').replace(/\bpickup truck\b/g, 'truck').replace(/\bmotor ?cycle\b/g, 'motorcycle').replace(/\bbook ?shelf\b/g, 'shelf').replace(/\bflower ?pot\b/g, 'flowerpot').replace(/\btea ?pot\b/g, 'teapot');
   /* "three-headed", "six legged", "two winged" */
