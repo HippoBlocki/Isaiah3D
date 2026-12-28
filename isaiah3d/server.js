@@ -615,9 +615,10 @@ function writeProduct(b, id, who = {}) {
   const name = str(b.name, 80) || cur?.name; if (!name) throw bad('Product name is required.');
   const shape = core.SHAPES[b.shape] ? b.shape : /^scratch:./.test(b.shape || '') ? String(b.shape).slice(0, 320) : cur?.shape || core.shapeFromText(name + ' ' + (b.tags || ''));
   const material = core.DENS[b.material] ? b.material : cur?.material || 'PLA'; const size = Number(b.size_mm) || cur?.size_mm || 80; const detail = ['low', 'medium', 'high'].includes(b.detail) ? b.detail : cur?.detail || 'medium';
-  let grams = b.filament_g !== undefined && b.filament_g !== '' ? Number(b.filament_g) : cur?.filament_g, minutes = b.print_min !== undefined && b.print_min !== '' ? Math.round(Number(b.print_min)) : cur?.print_min, dims = b.dims !== undefined ? str(b.dims, 60) : cur?.dims, meters = cur?.filament_m || 0, weight = b.weight_g !== undefined && b.weight_g !== '' ? Number(b.weight_g) : cur?.weight_g;
-  if (!grams || !minutes) { const e = estimate({ shape, size_mm: size, detail, material }); grams = grams || e.grams; minutes = minutes || e.minutes; dims = dims || e.dims.join(' × ') + ' mm'; meters = e.length_m; weight = weight || e.grams; }
-  else meters = +((grams / (core.DENS[material] || 1.24)) * 1000 / (Math.PI * 0.875 ** 2) / 1000).toFixed(1);
+  const enteredMeters = b.filament_m !== undefined && b.filament_m !== '' && Number.isFinite(Number(b.filament_m)) && Number(b.filament_m) >= 0 ? Number(b.filament_m) : undefined;
+  let grams = b.filament_g !== undefined && b.filament_g !== '' ? Number(b.filament_g) : cur?.filament_g, minutes = b.print_min !== undefined && b.print_min !== '' ? Math.round(Number(b.print_min)) : cur?.print_min, dims = b.dims !== undefined ? str(b.dims, 60) : cur?.dims, meters = 0, weight = b.weight_g !== undefined && b.weight_g !== '' ? Number(b.weight_g) : cur?.weight_g;
+  if (!grams || !minutes) { const e = estimate({ shape, size_mm: size, detail, material }); grams = grams || e.grams; minutes = minutes || e.minutes; dims = dims || e.dims.join(' × ') + ' mm'; meters = enteredMeters ?? e.length_m; weight = weight || e.grams; }
+  else meters = enteredMeters ?? +((grams / (core.DENS[material] || 1.24)) * 1000 / (Math.PI * 0.875 ** 2) / 1000).toFixed(1);
   const override = !!b.price_override; let price = override && b.price !== undefined ? cents(b.price) : calcPrice({ grams, meters });
   if (!override && cur && b.price !== undefined && cents(b.price) !== cur.price_cents && !b.auto_price) price = cents(b.price);
   let status = ['draft', 'published', 'hidden', 'coming_soon', 'pending'].includes(b.status) ? b.status : cur?.status || 'draft';

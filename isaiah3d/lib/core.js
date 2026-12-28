@@ -392,7 +392,7 @@ function productView(p, { admin = false, light = false } = {}) {
     made_to_order: !!p.made_to_order, release_date: p.release_date, rating: rating.c ? +rating.a.toFixed(1) : 0, rating_count: rating.c, shape: p.shape, size_mm: p.size_mm, detail: p.detail,
     preview: est ? est.parts : [], is_custom: !!p.is_custom,
   };
-  if (admin) Object.assign(v, { auto_colors: !!p.auto_colors, price_override: !!p.price_override, low_stock_at: p.low_stock_at, category_id: p.category_id, featured: !!p.featured, is_sample: !!p.is_sample, sales: p.sales, suggested_price_cents: calcPrice({ grams: p.filament_g, minutes: p.print_min }), updated: p.updated, vendor_id: p.vendor_id || 0, maker: makerName(p.vendor_id) });
+  if (admin) Object.assign(v, { auto_colors: !!p.auto_colors, price_override: !!p.price_override, low_stock_at: p.low_stock_at, category_id: p.category_id, featured: !!p.featured, is_sample: !!p.is_sample, sales: p.sales, suggested_price_cents: calcPrice({ grams: p.filament_g, meters: p.filament_m, minutes: p.print_min }), updated: p.updated, vendor_id: p.vendor_id || 0, maker: makerName(p.vendor_id) });
   return v;
 }
 
