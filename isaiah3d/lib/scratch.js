@@ -446,9 +446,11 @@ function generate(text, lessons = []) {
       const back = main.back || [main.backX || -10, main.torsoY || 24, 0];
       const sourceBounds = boundsOfParts(r.o.P);
       const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
-      const scale = .42;
+      const scale = .68;
       const seat = r.o.A?.seat || center;
-      const target = [back[0], back[1] + 8, back[2] || 0];
+      /* Leave the rider's feet on the mount's back while keeping the torso and
+         head well above its silhouette; a tiny rider gets hidden by the mount. */
+      const target = [back[0] - 6, back[1] + 11, back[2] || 0];
       transform = (part) => placeScaled(part, scale, target[0] - seat[0] * scale, target[1] - seat[1] * scale, target[2] - seat[2] * scale);
       interactionScales[i] = scale;
     } else if (underLayout) {
