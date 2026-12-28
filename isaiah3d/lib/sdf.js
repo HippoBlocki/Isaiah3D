@@ -355,7 +355,7 @@ function buildMesh({ parts, shape, s = 1, off = [0, 0, 0], tier = 'medium', cuts
   const pad = h * 3 + size * 0.02;
   const o = [bb.mn[0] - pad, bb.mn[1] - pad, bb.mn[2] - pad]; const dim = [0, 1, 2].map((i) => Math.ceil((bb.mx[i] + pad - o[i]) / h) + 1);
   const [nx, ny, nz] = dim;
-  const iso = h * 0.0137; const blend = shape === 'dragon' || shape === 'boat' ? Math.max(size * 0.012, h * 1.5) : Math.max(size * 0.028, h * 2.2); const tex = textureFor(shape, size, T, bb);
+  const iso = h * 0.0137; const blend = shape === 'dragon' || shape === 'boat' || shape === 'scratch' ? Math.max(size * 0.012, h * 1.5) : Math.max(size * 0.028, h * 2.2); const tex = textureFor(shape, size, T, bb);
   const sBox = subs.map(boxOf);
   const lb = (b, x, y, z) => { const dx = Math.max(b.lo[0] - x, 0, x - b.hi[0]), dy = Math.max(b.lo[1] - y, 0, y - b.hi[1]), dz = Math.max(b.lo[2] - z, 0, z - b.hi[2]); return Math.sqrt(dx * dx + dy * dy + dz * dz); };
   const field = (x, y, z) => {
