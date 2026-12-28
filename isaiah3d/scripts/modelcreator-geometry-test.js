@@ -152,6 +152,14 @@ const expandedCases = [
   ['Create a zebra', 'quad'],
   ['Create a tortoise', 'quad'],
   ['Create a platypus', 'quad'],
+  ['Create a screwdriver', 'object'],
+  ['Create a wrench', 'object'],
+  ['Create a pair of scissors', 'object'],
+  ['Create a cordless drill', 'object'],
+  ['Create a laptop', 'object'],
+  ['Create a camera', 'object'],
+  ['Create a flashlight', 'object'],
+  ['Create a padlock', 'object'],
 ];
 const magicCases = [
   ['Create a wizard', 'wizard'],
