@@ -391,7 +391,7 @@ function generate(text, lessons = []) {
       const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
       const animal = ['quad', 'bird', 'fish', 'insect', 'serpent'].includes(bp.subjects[i]?.arch);
       const sizeWords = (bp.subjects[i]?.adj || []).join(' ').toLowerCase();
-      const sizeFactor = /\\b(tiny|small|little|miniature)\\b/.test(sizeWords) ? .82 : /\\b(huge|giant|large|big)\\b/.test(sizeWords) ? 1.12 : 1;
+      const sizeFactor = /\b(tiny|small|little|miniature)\b/.test(sizeWords) ? .82 : /\b(huge|giant|large|big)\b/.test(sizeWords) ? 1.12 : 1;
       const scale = Math.max(.2, Math.min(.42, (animal ? .27 : .34) * sizeFactor));
       const target = [anchor[0] + 1.5, anchor[1] + 1.1, anchor[2] + (anchor[2] >= 0 ? 1.2 : -1.2)];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
