@@ -158,6 +158,14 @@ const GROUPS = [
   ['insect','insect',`tick mite harvestman pseudoscorpion vinegaroon whipscorpion`],
   ['insect','insect',`flea louse bedbug stinkbug assassinbug waterstrider`],
   ['snail','snail',`limpet abalone conch whelk periwinkle nautilus`],
+
+  ['quad','quad',`platypus echidna pangolin tamandua tamarin sifaka potto loris tarsier`],
+  ['bird','bird',`shoebill secretarybird potoo frogmouth sunbittern seriema`],
+  ['fish','fish',`opah oarfish lancetfish barreleye hatchetfish viperfish fangtooth`],
+  ['insect','insect',`dobsonfly alderfly snakefly scorpionfly caddisfly mayfly stonefly`],
+  ['quad','quad',`dikdik klipspringer gerenuk gerenuk`],
+  ['quad','quad',`fisher tayra wolverine stoat ermine polecat`],
+  ['quad','quad',`zorilla aardwolf blesbok bontebok`],
 ];
 
 const SPECIES = { panda:'bear', koala:'bear', grizzly:'bear', polarbear:'bear', blackbear:'bear', brownbear:'bear', sunbear:'bear', slothbear:'bear', pony:'horse', stallion:'horse', mare:'horse', foal:'horse', mustang:'horse', zebra:'horse', lynx:'cat', cougar:'lion', panther:'lion', jaguar:'lion', cheetah:'lion', leopard:'lion', tiger:'lion', ocelot:'cat', serval:'cat', bobcat:'cat', bunny:'rabbit', hare:'rabbit', jackrabbit:'rabbit', cottontail:'rabbit', hog:'pig', boar:'pig', warthog:'pig', elk:'deer', moose:'deer', reindeer:'deer', caribou:'deer', stag:'deer', fawn:'deer', tortoise:'turtle', terrapin:'turtle', mammoth:'elephant', wyvern:'dragon', drake:'dragon' };
