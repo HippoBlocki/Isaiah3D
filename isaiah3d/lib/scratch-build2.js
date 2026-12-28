@@ -165,6 +165,36 @@ function building(o, bp, M) {
   else if (kind === 'church') { o.b(0, 11, 0, 44, 22, 24); gable(o, 0, 22, 0, 48, 12, 28); o.b(-24, 26, 0, 14, 52, 14); o.n(-24, 62, 0, 10.4, 26); o.cut('b', 0, 7, 12, 8, 14, 2.6); o.cut('s', -24, 40, 7.2, 3, 5, 2); o.k([-24, 70, 0], [-24, 80, 0], .8, .8); o.k([-24, 77, 0], [-24, 77, 0], .8, .8); o.b(-24, 77, 0, 6, 1.4, 1.4); o.A = { head: [-24, 60, 0], hr: 6, headTop: [-24, 80, 0], back: [0, 34, 0], top: 82, front: 22, rx: 30, rz: 12, radius: 36, hand: [22, 8, 12], side: 14, backX: -30, backY: 22 }; }
   else if (kind === 'igloo') { o.lathe(0, 0, [[0, 26], [8, 24.8], [16, 21], [22, 15], [26, 8], [28, 2]], 2.4); o.b(26, 5, 0, 14, 10, 12); o.cut('b', 31, 4.5, 0, 12, 8, 7); o.A = { head: [0, 28, 0], hr: 6, headTop: [0, 30, 0], back: [-10, 22, 0], top: 30, front: 32, rx: 26, rz: 26, radius: 34, hand: [34, 6, 0], side: 26, backX: -26, backY: 14 }; }
   else { o.n(0, 17, 0, 24 * pr('bulk'), 34 * sc); o.cut('b', 22, 8, 0, 9, 14, 8); o.b(0, 1.2, 0, 52, 2.4, 52); o.A = { head: [0, 28, 0], hr: 6, headTop: [0, 36, 0], back: [-8, 20, 0], top: 36, front: 22, rx: 24, rz: 24, radius: 30, hand: [26, 6, 0], side: 24, backX: -24, backY: 12 }; }
+  /* Trim around openings, masonry courses, roof seams and corner details. */
+  const A=o.A, W=A.rx||24, D=A.rz||12, H=A.top||36;
+  for(const z of [-1,1]) {
+    const face=z*(D+1.1);
+    for(const x of [-W*.34,W*.34]) {
+      for(let level=0;level<Math.min(3,Math.max(1,Math.floor(H/22)));level++) {
+        const y=12+level*18;
+        o.k([x-3,y-4,face],[x+3,y-4,face],.65,.65);
+        o.k([x+3,y-4,face],[x+3,y+4,face],.65,.65);
+        o.k([x+3,y+4,face],[x-3,y+4,face],.65,.65);
+        o.k([x-3,y+4,face],[x-3,y-4,face],.65,.65);
+        o.k([x,y-4,face],[x,y+4,face],.45,.45);
+      }
+    }
+    if(kind==='house'||kind==='shop'||kind==='barn'||kind==='church'||kind==='castle') {
+      o.k([-4,1.5,face],[4,1.5,face],1.0,1.0);
+      o.k([-4,1.5,face],[ -4,14,face],.9,.9);
+      o.k([4,1.5,face],[4,14,face],.9,.9);
+      o.k([-4,14,face],[4,14,face],.9,.9);
+    }
+  }
+  if(kind==='house'||kind==='shop'||kind==='barn'||kind==='castle'||kind==='church') {
+    o.k([-W*.68,H-4,0],[W*.68,H-4,0],1.05,1.05);
+    for(let i=0;i<5;i++) o.k([-W*.48+i*W*.24,H-7,-D*.35],[-W*.48+i*W*.24,H-2,-D*.35],.7,.7);
+    if(kind==='castle') {
+      for(const x of [-W*.8,-W*.4,0,W*.4,W*.8]) o.b(x,H+2,0,4,5,4);
+      for(const x of [-W*.72,W*.72]) o.k([x,8,D*.8],[x,25,D*.8],1.25,.8);
+    }
+  }
+
 }
 
 function container(o, bp, M) {
