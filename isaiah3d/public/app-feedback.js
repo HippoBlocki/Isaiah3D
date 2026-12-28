@@ -1,4 +1,4 @@
-/* Versioned customer browser entry for the automatic model feedback loop. */
+/* Versioned customer entry for the automatic model feedback loop. */
 import { $, $$, esc, money, mins, fmtDate, api, store as ls, toast, silhouette, shrinkImage } from './util.js';
 import * as fx from './sitefx.js';
 
