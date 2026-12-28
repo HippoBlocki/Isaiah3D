@@ -177,6 +177,7 @@ function quad(o, bp, M) {
       o.e(top[0], top[1], top[2], lr * 1.1, lr * 1.15, lr * 1.1);
       o.limb(top, bot, lr * 1.1, lr * .78);
       o.e(x + 2, 2.3, zz, lr * 1.18, 2.2, lr * 1.05);
+      for(let toe=-1;toe<=1;toe++) { o.e(x+4.2,2.0,zz+toe*lr*.42,Math.max(1.15,lr*.28),1.45,Math.max(1.0,lr*.23)); o.k([x+5.0,2.0,zz+toe*lr*.42],[x+6.2,1.5,zz+toe*lr*.42],.72,.3); }
     };
     for (const x of xs) for (const z of [1, -1]) mk(x, z * RZ * .62);
     if (odd) mk(-RX * .55, 0);
@@ -244,6 +245,17 @@ function quad(o, bp, M) {
   if (shell) { o.e(0, by + RY * .45, 0, RX * 1.05, RY * 1.55, RZ * 1.2); o.e(0, by - RY * .15, 0, RX * 1.12, RY * .5, RZ * 1.28); }
   const sp = cnt('spikes', 0); for (let i = 0; i < sp; i++) { const x = RX * .62 - (i / Math.max(1, sp - 1)) * RX * 1.5; const yy = by + RY * Math.sqrt(Math.max(.1, 1 - (x / RX) ** 2)); o.n(x, yy + 1.6, 0, 2.1, 6.2); }
   if (cnt('fins', 0) || cnt('dorsal', 0)) o.w([RX * .3, by + RY * .7, 0], [-RX * .3, by + RY * .9, 0], [-RX * .1, by + RY + 12, 0], 1.6);
+  if(head0.length) {
+    const H=head0[0];
+    for(const z of [-1,1]) {
+      o.e(H[0]+hR*.78,H[1]+hR*.2,z*hR*.7,1.55,1.8,1.25);
+      o.e(H[0]+hR*.9,H[1]+hR*.2,z*hR*.79,.72,.9,.65);
+      o.k([H[0]+hR*.5,H[1]+hR*.55,z*hR*.48],[H[0]+hR*.98,H[1]+hR*.58,z*hR*.58],.8,.6);
+    }
+    o.e(H[0]+hR*1.14,H[1]-hR*.18,0,1.7,1.4,1.9);
+    o.k([H[0]+hR*.9,H[1]-hR*.62,-hR*.22],[H[0]+hR*1.18,H[1]-hR*.7,0],.7,.5);
+    o.k([H[0]+hR*1.18,H[1]-hR*.7,0],[H[0]+hR*.9,H[1]-hR*.62,hR*.22],.7,.5);
+  }
   o.A = { head: head0[0] || [RX * .9, by + RY, 0], hr: hR, headTop: head0[0] ? [head0[0][0] - hR * .2, head0[0][1] + hR * .9, 0] : [0, by + RY, 0], back: [0, by + RY, 0], side: RZ + 3, hand: [RX * 1.15, by, RZ * 1.6], top, front: RX * 1.1, backX: -RX, backY: by, rx: RX, rz: RZ, mouth: head0[0] ? [head0[0][0] + hR * 1.8, head0[0][1] - hR * .5, 0] : [RX, by, 0], radius: Math.max(RX * 1.1, 16), neck: head0[0] ? [(RX * .7 + head0[0][0]) / 2, (by + head0[0][1]) / 2, 0] : [0, by, 0], needsBase: nLegs < 3 };
 }
 
@@ -364,6 +376,21 @@ function bird(o, bp, M) {
   if (flying) wings(o, [RX * .1, by + RY * .45, RZ * .7], Math.max(2, nW), pr('wing') * .8, 1, 1.2, .7); else for (const z of [1, -1]) o.e(-RX * .1, by + (stand ? -1 : RY * .1), z * (RZ * (stand ? .93 : .78)), RX * (stand ? .5 : .72), RY * (stand ? .62 : .6), stand ? 1.5 : RZ * .36);
   const tl = str('tail', 'fan'); if (tl === 'fan') for (let i = -2; i <= 2; i++) o.k([-RX * .85, by - RY * (stand ? .5 : 0), i * 1], [-RX - 12, by + (stand ? -RY * .6 : 2) + (2 - Math.abs(i)) * .6, i * 3.6], 2.1, .6); else o.n(-RX - 1.5, by - RY * .3, 0, 2.6, 5);
   const nl2 = M.PRE.leg || 1; for (const z of [1, -1]) { o.limb([RX * .05, by - RY * .6, z * RZ * .4], [RX * .12, 1.6, z * RZ * .4], 1.6, 1.2); o.e(RX * .3, 1.2, z * RZ * .4, 4.2, 1.2, 2.3); }
+  /* Layer individual wing feathers and tail quills so the bird does not look like a smooth oval. */
+  for(const z of [-1,1]) {
+    for(let i=0;i<4;i++) {
+      const x=RX*.34-i*RX*.28, y=by-RY*.15+(i%2)*2;
+      o.w([x,y,z*RZ*.78],[x-RX*.24,y-5,z*(RZ+8+i*1.2)],[x-RX*.05,y+5,z*RZ*.82],1.25);
+    }
+    for(let i=0;i<3;i++) o.k([H[0]-hr*.2-i*1.5,H[1]-hr*.8,z*hr*.4],[H[0]-hr*.8-i*2,H[1]-hr*.2,z*hr*.75],.95,.55);
+    o.e(H[0]+hr*.92,H[1]+hr*.28,z*hr*.82,1.7,1.9,1.3);
+  }
+  if(/owl/.test((bp.subject&&bp.subject.word)||'')) {
+    for(const z of [-1,1]) { o.ring(H[0]+hr*.75,H[1],z*hr*.48,hr*.35,1.05,12,'yz',1.05); o.n(H[0]-1,H[1]+hr+2,z*hr*.55,2.4,6); }
+  }
+  if(/peacock/.test((bp.subject&&bp.subject.word)||'')) {
+    for(let i=-3;i<=3;i++) { const x=-RX-7-Math.abs(i)*1.2,y=by+8+(3-Math.abs(i))*2,z=i*4; o.k([-RX*.85,by-2,0],[x,y,z],1.5,.8); o.e(x,y,z,2.5,3.5,1.2); }
+  }
   o.A = { head: H, hr, headTop: [H[0] - 1, H[1] + hr * .9, 0], back: [-RX * .2, by + RY * .9, 0], side: RZ + 2, hand: [RX * .5, by - RY * .2, RZ + 8], top: H[1] + hr, front: H[0] + hr + bl, rx: RX, rz: RZ, backX: -RX, backY: by, radius: Math.max(RX * 1.25, 14), mouth: [H[0] + hr * .8 + bl, H[1] - hr * .35, 0], needsBase: true, torsoY: by, torsoR: RZ, neck: [H[0] - hr, H[1] - hr, 0] };
 }
 
@@ -378,6 +405,18 @@ function fish(o, bp, M) {
   else { o.w([tx + 4, by, 0], [tx - 16, by + 16, 0], [tx - 10, by, 0], 1.7); o.w([tx + 4, by, 0], [tx - 16, by - 16, 0], [tx - 10, by, 0], 1.7); o.k([tx + 8, by, 0], [tx - 6, by, 0], 2.5, 2); }
   const dr = pr('dorsal') || 1; o.w([RX * .35, by + RY * .8, 0], [-RX * .25, by + RY * .9, 0], [-RX * .05, by + RY + 13 * dr, 0], 1.7);
   o.k([0, 2, 0], [0, by - RY * .5, 0], 3.2, 2.4); /* support rod to the base so it can stand */
+  /* Overlapping raised scales, cheek plates and gill arches create more lifelike fish surfaces. */
+  for(const z of [-1,1]) {
+    for(let row=0;row<3;row++) for(let col=0;col<5;col++) {
+      const x=-RX*.48+col*RX*.27+(row%2)*2.1, y=by-2+row*RY*.42;
+      const frac=Math.max(.18,1-(x/RX)**2-((y-by)/RY)**2);
+      o.e(x,y,z*RZ*Math.sqrt(frac)*.91,2.0,1.55,1.0);
+    }
+    o.k([RX*.55,by+RY*.05,z*RZ*.7],[RX*.43,by+RY*.65,z*RZ*.92],1.0,.65);
+    o.k([RX*.43,by+RY*.65,z*RZ*.92],[RX*.28,by+RY*.75,z*RZ*.8],.65,.45);
+    o.ring(RX*.72,by+RY*.2,z*RZ*.68,2.0,.65,8,'yz',.65);
+  }
+  for(let i=0;i<4;i++) o.k([RX*.1-i*3,by+RY*.7,0],[-RX*.1-i*3,by+RY+4+i*1.6,0],.85,.55);
   o.A = { head: [RX * .8, by, 0], hr: RY, headTop: [RX * .5, by + RY, 0], back: [0, by + RY, 0], side: RZ + 1, hand: [RX * .4, by - RY, RZ + 6], top: by + RY + 13 * dr, front: RX * 1.1, rx: RX, rz: RZ, backX: tx, backY: by, radius: Math.max(RX * 1.2, 16), needsBase: true, mouth: [RX * 1.1, by - 2, 0], neck: [RX * .5, by, 0] };
 }
 
