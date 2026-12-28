@@ -282,7 +282,7 @@ for (const item of cases) {
     };
     const nMain=scratch.generate('Create a snake',[]).parts.length;
     const groups=[g.parts.slice(0,nMain),g.parts.slice(nMain)].map(ps=>ps.map(partBounds).reduce((a,b)=>a.map((v,i)=>i<3?Math.min(v,b[i]):Math.max(v,b[i]))));
-    console.log('SNAKE_APPLE_BOUNDS',JSON.stringify({nMain,groups,parts:g.parts.slice(nMain).map(p=>p.slice(0,7))}));
+    console.log('SNAKE_APPLE_BOUNDS',JSON.stringify({nMain,groups,snakeParts:g.parts.slice(0,nMain).map(p=>p.slice(0,9)),appleParts:g.parts.slice(nMain).map(p=>p.slice(0,7))}));
   }
   const mesh = buildMesh({ parts: g.parts, cuts: g.cuts, shape: 'scratch', tier: 'low' });
   assert.ok(mesh.length > 0, item.prompt + ': generated an empty mesh');
