@@ -176,4 +176,4 @@ for (const [arch, kind, words] of GROUPS) {
     if (!entries.has(word)) entries.set(word, { arch, preset: { kind }, name: word, word, species: SPECIES[word] || null, catalog: true });
   }
 }
-module.exports = { entries, count: entries.size, groups: GROUPS.length };
+module.exports = { entries, speciesByWord: SPECIES, count: entries.size, groups: GROUPS.length };
