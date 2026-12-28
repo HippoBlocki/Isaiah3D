@@ -103,7 +103,8 @@ async function products(el, [id]) {
 }
 async function productForm(el, id) {
   const [cats, p0, spoolList] = await Promise.all([api('/admin/category-choices'), id === 'new' ? null : api('/admin/preview/' + id), api('/admin/spools').catch(() => [])]);
-  const COLOR_CHOICES = [...new Set([...COLORS, ...spoolList.map((x) => x.color)])];
+  const savedColorOptions = await api('/admin/color-options');
+  const COLOR_CHOICES = [...new Set([...COLORS, ...(savedColorOptions.colors || [])])];
   const p = p0 || { name: '', description: '', status: 'draft', colors: [], qualities: ['standard'], images: [], videos: [], show_model: false, material: 'PLA', size_mm: 80, detail: 'medium', stock: 0, low_stock_at: 3, price_cents: 0, made_to_order: false, limited: false, featured: false, tags: '', compat_materials: '' };
   let images = [...(p.images || [])], videos = [...(p.videos || [])], model = p.model_file || '';
   const names = p.colors.map((c) => c.name || c);
@@ -116,11 +117,6 @@ async function productForm(el, id) {
     <label for="f_tags">Search tags</label><input id="f_tags" value="${esc(p.tags)}" placeholder="dragon fantasy desk">
     <label class="chip"><input type="checkbox" id="f_auto" ${p.auto_colors ? 'checked' : ''}> Offer every color I have filament for (new filament is added automatically)</label>
     <fieldset><legend>Available colors (hidden automatically when filament runs out)</legend><div class="row">${COLOR_CHOICES.map((c) => `<label class="chip"><input type="checkbox" name="color" value="${c}" ${names.includes(c) ? 'checked' : ''}> ${c}</label>`).join('')}</div></fieldset>
-    <fieldset id="f_filament_stock"><legend>Filament available by color (grams left)</legend><p class="small muted">Enter how many grams you currently have for each color. These amounts control which colors customers can select.</p>
-      ${spoolList.length ? spoolList.map((s) => `<div class="row" style="align-items:center;margin:5px 0"><span style="min-width:135px">${esc(s.material)} · ${esc(s.color)}</span><input type="number" min="0" max="10000" step="1" data-spool-grams data-material="${esc(s.material)}" data-color="${esc(s.color)}" value="${Math.round(s.grams || 0)}" aria-label="${esc(s.color)} grams remaining" style="max-width:120px"><span class="small muted">g left</span></div>`).join('') : '<p class="small muted">No filament recorded yet. Add your first color below.</p>'}
-      <div class="grid" style="margin-top:10px"><div><label for="f_inv_mat">New filament material</label><select id="f_inv_mat">${['PLA','PETG','ABS','TPU','ASA'].map((m) => `<option>${m}</option>`).join('')}</select></div><div><label for="f_inv_color">New color</label><input id="f_inv_color" placeholder="e.g. Teal"></div><div><label for="f_inv_grams">Grams available</label><input id="f_inv_grams" type="number" min="0" max="10000" step="1" placeholder="e.g. 750"></div></div>
-      <p class="small muted">Leave New color blank when you are only updating the amounts above.</p>
-    </fieldset>
     <fieldset><legend>Print quality options</legend><div class="row">${['fast', 'standard', 'high'].map((q) => `<label class="chip"><input type="checkbox" name="qual" value="${q}" ${(p.qualities || []).includes(q) ? 'checked' : ''}> ${q}</label>`).join('')}</div></fieldset></div>
     <div><div class="grid"><div><label for="f_mat">Material</label><select id="f_mat">${['PLA', 'PETG', 'ABS', 'TPU'].map((m) => `<option ${m === p.material ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
     <div><label for="f_size">Size (mm, tallest)</label><input id="f_size" type="number" min="5" value="${p.size_mm || 80}"></div>
@@ -151,10 +147,6 @@ async function productForm(el, id) {
     if (!b.name.trim()) return toast('Please enter a product name.', 'bad');
     const r = await run(() => (id === 'new' ? api('/admin/products', { body: b }) : api('/admin/products/' + id, { method: 'PUT', body: b })), 'Saved');
     if (r) {
-      const inventoryItems = $('[data-spool-grams]', el).map((input) => ({ material: input.dataset.material, color: input.dataset.color, grams: input.value }));
-      const newColor = $('#f_inv_color').value.trim();
-      if (newColor) inventoryItems.push({ material: $('#f_inv_mat').value, color: newColor, grams: $('#f_inv_grams').value || 0 });
-      if (inventoryItems.length) await run(() => api('/admin/spools-bulk', { body: { items: inventoryItems } }), 'Filament amounts saved');
       if (id === 'new') location.hash = '#/admin/products/' + r.id; else reload();
     }
   };
