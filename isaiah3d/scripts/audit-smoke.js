@@ -139,14 +139,31 @@ async function waitForServer() {
     assert.ok(Array.isArray(test.body.how), 'Model Creator did not return build explanation');
     passed.push('Model Creator lesson create and model-generation test');
 
-    const report = await request('/api/design/report', { body: { prompt: 'audit test model report', note: 'Automated smoke test' } });
+    const report = await request('/api/design/report', { body: { prompt: 'Create a dragon', note: 'The dragon is missing its wings and the tail is too short' } });
     assert.equal(report.body.ok, true);
+    assert.ok(report.body.attempt?.prompt, 'A customer flag must immediately create an attempted revised prompt');
+    assert.ok(report.body.attempt.directives.includes('two wings'), 'The attempt must use the reported missing wings');
+    assert.ok(report.body.attempt.directives.includes('long curved tail'), 'The attempt must use the reported short tail');
     const stateWithReport = await request('/api/admin/modelcreator', { token });
-    const reportRow = stateWithReport.body.reports.find(x => x.prompt === 'audit test model report');
+    const reportRow = stateWithReport.body.reports.find(x => x.prompt === 'Create a dragon');
     assert.ok(reportRow, 'Visitor report was not visible to admin');
-    assert.equal(reportRow.note, 'Automated smoke test', 'Visitor correction text was not stored with the report');
+    assert.equal(reportRow.note, 'The dragon is missing its wings and the tail is too short', 'Visitor correction text was not stored with the report');
+    assert.equal(reportRow.attempt_count, 1, 'The first attempt was not recorded');
+    assert.equal(reportRow.attempt_history.length, 1, 'The first attempt was not retained in attempt history');
+    assert.ok(reportRow.attempt_history[0].attempt_prompt, 'The attempted prompt was not visible to the owner');
+    const attemptPreview = await request('/api/admin/modelcreator/reports/' + reportRow.id + '/preview', { token, body: { lod: 'low' } });
+    assert.ok(attemptPreview.body instanceof ArrayBuffer && attemptPreview.body.byteLength > 32, 'Owner could not preview the attempted 3D model');
+
+    const secondReport = await request('/api/design/report', { body: { prompt: 'Create a dragon', note: 'The wings are still too small' } });
+    assert.equal(secondReport.body.ok, true);
+    assert.ok(secondReport.body.attempt.prompt.includes('oversized wings'), 'A repeat flag should try a stronger, different model');
+    const stateAfterSecond = await request('/api/admin/modelcreator', { token });
+    const updatedReport = stateAfterSecond.body.reports.find(x => x.id === reportRow.id);
+    assert.equal(updatedReport.attempt_count, 2, 'Repeated flags did not increment the attempt count');
+    assert.equal(updatedReport.attempt_history.length, 2, 'Earlier attempts were overwritten instead of retained');
+    assert.ok(updatedReport.attempt_history.some(x => x.customer_note === 'The dragon is missing its wings and the tail is too short'));
     await request('/api/admin/modelcreator/reports/' + reportRow.id, { token, method: 'DELETE' });
-    passed.push('visitor model report submission and admin dismissal');
+    passed.push('visitor model reports, automatic revisions, retained attempt history and owner preview');
 
     // Exercise the actual owner workflow: upload an STL, attach it to an AI answer,
     // match that answer in customer chat, and load the interactive preview mesh.
