@@ -72,7 +72,11 @@ function scratchWanted(text, products) {
   });
 }
 function searchProducts(text, f) {
-  const toks = text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w) && !colorList().some((c) => c.toLowerCase() === w));
+  // Search the product phrase, not the customer's conversational wording.
+  // Example: "Do you have any Yoshi egg models out?" -> "Yoshi egg".
+  const query = cleanQuery(text) || text;
+  const toks = query.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
+    .filter((w) => w.length > 2 && !STOP.has(w) && !colorList().some((c) => c.toLowerCase() === w));
   const shape = shapeFromText(text);
   let list = candidates(toks, shape).map((p) => {
     const hay = `${p.name} ${p.tags} ${p.description} ${p.category?.name || ''}`.toLowerCase();
@@ -106,7 +110,10 @@ const onlineLinks = (query) => {
     { label: 'Google: free STL models', url: `https://www.google.com/search?q=${encodeURIComponent(query + ' STL 3d model free')}`, external: true },
   ];
 };
-const cleanQuery = (t) => t.replace(/\b(find|search|look|for|me|a|an|the|online|on|thingiverse|creality|printables|google|stl|model|models|please|can you|could you|i want|i need|i|can|print|printed|printing|that|some|good|cool|to|my|of)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+const cleanQuery = (t) => String(t || '')
+  .replace(/\b(?:do you have|have you got|have you|is there|are there|can i get|can i buy|looking for|i am looking for|i'm looking for)\b/gi, ' ')
+  .replace(/\b(?:in stock|available|out|left|currently|right now|any|some|please|find|search|look|for|me|a|an|the|online|on|thingiverse|creality|printables|google|stl|model|models|product|products|item|items|do|does|you|have|got|is|are|there|can|i|get|buy|want|need|show|tell|whether|if|we|sell|stocked|that|good|cool|to|my|of)\b/gi, ' ')
+  .replace(/\s+/g, ' ').trim();
 
 function productAnswer(p, text) {
   const t = text.toLowerCase(); const parts = [];
