@@ -139,6 +139,33 @@ function speciesQuad(o, bp, M, species) {
     for(let i=0;i<9;i++){const x=18-i*6;o.n(x,22-i*.3,0,2.2,5);}
     for(const z of [-1,1])for(let i=0;i<5;i++)o.n(8-i*6,18,z*9,1.4,3.1);
     A={head:[26,17,0],hr:12,headTop:[26,24,0],mouth:[44,13,0],back:[-2,24,0],top:27,front:49,rx:34,rz:13,side:15,hand:[15,14,18],radius:38,backX:-32,backY:20};
+  } else if (species === 'platypus') {
+    body(-2,15,0,23,10,13);head(19,22,0,8,7,7);head(30,18,0,10,3,8);
+    for(const x of [-14,14])for(const z of [-1,1]){limb([x,14,z*8],[x+1,3,z*9],3.8,2.8);o.w([x-1,3,z*8],[x+5,3,z*13],[x+5,3,z*6],1.8);}
+    o.e(-29,12,0,14,3,10);o.k([25,18,0],[36,16,0],2,.8);
+    for(const z of [-1,1])o.e(24,26,z*4.5,1.1,1.25,1.0);
+    A={head:[19,22,0],hr:8,headTop:[19,29,0],mouth:[40,18,0],back:[-2,24,0],top:31,front:42,rx:27,rz:16,side:17,hand:[12,16,18],radius:34,backX:-29,backY:20};
+  } else if (species === 'sloth') {
+    body(-2,20,0,23,17,16);head(20,39,0,10,10,9);
+    for(const z of [-1,1]){limb([-12,30,z*12],[-15,12,z*20],4.8,3.3);limb([12,27,z*12],[16,9,z*19],4.4,3.1);for(let c=0;c<3;c++)o.k([16,9,z*19+(c-1)*2],[21,5,z*19+(c-1)*2],1.15,.25);}
+    for(const z of [-1,1]){o.e(25,41,z*5,1.2,1.3,1.0);o.e(22,46,z*6,4.0,3.0,2.5);}
+    tail([[-25,22,0,2],[-31,18,0,1.2]]);
+    A={head:[20,39,0],hr:10,headTop:[20,49,0],mouth:[31,35,0],back:[-2,38,0],top:50,front:34,rx:28,rz:18,side:19,hand:[16,16,21],radius:34,backX:-28,backY:28};
+  } else if (species === 'raccoon') {
+    body(-1,18,0,22,14,13);head(18,34,0,10,10,9);
+    for(const z of [-1,1]){o.e(13,43,z*7,4,4,3);o.e(24,36,z*7,1.3,1.5,1.0);o.e(28,31,z*4.5,5,3,2.0);}
+    for(const x of [-14,14])for(const z of [-1,1])limb([x,18,z*8],[x+2,3,z*9],4.3,3.1);
+    tail([[-22,21,0,3],[-29,22,0,3],[-35,23,0,2.4],[-40,25,0,1.7]]);
+    for(let i=0;i<5;i++)o.ring(-29-i*1.9,22+i*.6,0,2.6,.65,9,'yz',.65);
+    A={head:[18,34,0],hr:10,headTop:[18,44,0],mouth:[33,30,0],back:[-1,32,0],top:46,front:38,rx:27,rz:15,side:16,hand:[11,18,18],radius:32,backX:-28,backY:24};
+  } else if (species === 'otter' || species === 'beaver' || species === 'capybara') {
+    body(-3,16,0,species==='otter'?28:species==='beaver'?27:25,species==='capybara'?17:11,species==='capybara'?16:12);
+    head(22,23,0,8,7,7);
+    for(const x of [-18,15])for(const z of [-1,1]){limb([x,15,z*8],[x+1,3,z*9],3.4,2.6);o.e(x+2,2.5,z*9,3.0,1.3,3.0);}
+    if(species==='beaver') {o.e(-33,8,0,14,2.7,11);for(let i=0;i<5;i++)o.k([-41+i*4,7,-8],[-41+i*4,7,8],.55,.4);}
+    else tail([[-27,18,0,3],[-35,13,0,2],[-40,8,0,1]]);
+    for(const z of [-1,1]){o.e(26,25,z*4,1.1,1.4,.9);o.k([27,20,z*3],[34,19,z*4],.55,.3);}
+    A={head:[22,23,0],hr:8,headTop:[22,31,0],mouth:[34,19,0],back:[-3,27,0],top:34,front:40,rx:31,rz:15,side:16,hand:[11,17,18],radius:36,backX:-34,backY:23};
   } else if (species === 'triceratops') {
     body(-1,19,0,27,15,15);head(22,29,0,12,10,12);o.e(10,36,0,13,12,14);
     for(const x of [-18,16])for(const z of [-1,1])limb([x,18,z*9],[x+2,3,z*11],5.3,4.0);
