@@ -9,7 +9,7 @@ const SECTIONS = [
   ['reviews', 'Reviews', 'reviews'], ['photos', 'Printed photos', 'photos'], ['filament', 'Filament', 'filament'], ['categories', 'Categories', 'categories'],
   ['bundles', 'Bundles', 'bundles'], ['discounts', 'Discounts', 'discounts'], ['requests', 'Product requests', 'requests'], ['suggestions', 'Suggestions', 'requests'],
   ['announcements', 'Announcements', 'announcements'], ['settings', 'Settings', 'settings'], ['health', 'System health', 'health'], ['activity', 'Activity log', 'activity'], ['staff', 'Staff & permissions', 'owner'],
-  ['aiteach', 'Teach the AI', 'aiteach'], ['partners', 'Partners', 'owner'], ['partneritems', 'Partner items', 'owner'], ['messages', 'Messages', 'partner'],
+  ['aiteach', 'Teach the AI', 'aiteach'], ['unknownwords', 'Unknown model words', 'aiteach'], ['partners', 'Partners', 'owner'], ['partneritems', 'Partner items', 'owner'], ['messages', 'Messages', 'partner'],
 ];
 const can = (p) => me && (p === 'aiteach' ? (me.role === 'owner' || me.perms.includes('aiteach') || (me.role !== 'partner' && me.perms.includes('ai'))) : p === 'partner' ? me.role === 'partner' : p === 'owner' ? me.role === 'owner' : p === 'bundles' ? me.role !== 'partner' && can('products') : (me.role === 'owner' || me.perms.includes(p)));
 const dollars = (c) => ((Number(c) || 0) / 100).toFixed(2);
@@ -31,7 +31,7 @@ export async function mountAdmin(page, seg, ctx) {
   page.innerHTML = `<div class="admin"><aside class="panel adminnav" aria-label="Admin sections"><p class="small muted">Signed in as<br><b>${esc(me.name)}</b> (${me.role === 'owner' ? 'Administrator' : me.role === 'partner' ? 'Partner' : 'Staff'})${me.role === 'partner' && me.codename ? `<br><span class="muted">Secret name: <b>${esc(me.codename)}</b></span>` : ''}</p><nav>${nav}</nav><button class="btn sm" id="lo" style="margin-top:12px">Sign out</button></aside><section id="adm" aria-live="polite"></section></div>`;
   $('#lo').onclick = async () => { await api('/admin/logout', { method: 'POST', body: {} }); location.hash = '#/admin'; location.reload(); };
   const body = $('#adm'); body.innerHTML = '<div class="skeleton" style="min-height:200px"></div>';
-  const map = { dashboard, site: siteEditor, aibrain: withCreator(aiBrain), aiteach: withCreator((el) => aiBrain(el, true)), setup: quickSetup, products, inventory, orders, queue, custom, reviews, photos, filament, categories, bundles, discounts, requests: () => requests('request'), suggestions: () => requests('suggestion'), announcements, settings, health, activity, staff, partners, partneritems, messages };
+  const map = { dashboard, site: siteEditor, aibrain: withCreator(aiBrain), aiteach: withCreator((el) => aiBrain(el, true)), unknownwords: unknownWords, setup: quickSetup, products, inventory, orders, queue, custom, reviews, photos, filament, categories, bundles, discounts, requests: () => requests('request'), suggestions: () => requests('suggestion'), announcements, settings, health, activity, staff, partners, partneritems, messages };
   const need = SECTIONS.find(([k]) => k === sec)?.[2];
   if (!map[sec] || (need && !can(need))) { body.innerHTML = '<div class="panel"><h2>Not available</h2><p class="muted">You do not have access to this section.</p></div>'; return; }
   try { await map[sec](body, seg.slice(1)); } catch (e) { body.innerHTML = `<div class="panel"><h2>Something went wrong</h2><p class="muted">${esc(e.message)}</p></div>`; }
@@ -347,6 +347,34 @@ async function staff(el) {
   $('#wcp').onclick = async (e) => { const b = e.target.closest('[data-delcode]'); if (b && await run(() => api('/admin/worker-codes/' + b.dataset.delcode, { method: 'DELETE' }), 'Code deleted')) reload(); };
   $('#stf').onsubmit = async (e) => { e.preventDefault(); if (await run(() => api('/admin/staff', { body: { name: $('#st_n').value, email: $('#st_e').value, password: $('#st_p').value, perms: $$('input[name=perm]:checked', $('#stf')).map((x) => x.value) } }), 'Account created')) reload(); };
   el.onclick = async (e) => { const b = e.target.closest('.sv'); if (!b) return; const c = b.closest('[data-id]'); const body = { perms: $$('input[name=perm]:checked', c).map((x) => x.value), active: $('.act', c).checked }; if ($('.np', c).value) body.password = $('.np', c).value; if (await run(() => api('/admin/staff/' + c.dataset.id, { method: 'PUT', body }), 'Saved')) reload(); };
+}
+
+/* ---------- model generator vocabulary ---------- */
+async function unknownWords(el) {
+  const ARCHS = [['generic','Generic object'],['object','Everyday object'],['quad','Four-legged animal'],['upright','Person / upright figure'],['bird','Bird'],['fish','Fish / sea creature'],['serpent','Snake / worm'],['insect','Insect / spider'],['vehicle','Car / truck / train'],['craft','Plane / rocket'],['vessel','Boat / ship'],['building','Building'],['furniture','Furniture'],['plant','Plant / tree'],['food','Food'],['tag','Tag / sign'],['shape','Plain shape']];
+  let data = await api('/admin/modelcreator/unknown-words'), selectedWord = '';
+  const paint = () => {
+    el.innerHTML = `${head('Unknown model words')}<p class="muted">When a model description contains words the generator does not recognize, they are collected here. Only the unknown word and how often it appears are stored—not the customer's full description.</p>
+      <div class="panel"><h2>Teach the model a word</h2><form id="uw_form"><label for="uw_word">Word</label><input id="uw_word" maxlength="40" required value="${esc(selectedWord)}" placeholder="e.g. screwdriver">
+      <label for="uw_kind">How should the generator use this word?</label><select id="uw_kind"><option value="main">A main object or creature</option><option value="held">An object being held or carried</option></select>
+      <label for="uw_arch">Main object type</label><select id="uw_arch">${ARCHS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
+      <label for="uw_meaning">What does it mean or look like?</label><textarea id="uw_meaning" rows="3" maxlength="300" required placeholder="Describe its shape and important features. Example: a long hand tool with a narrow metal shaft and a handle."></textarea>
+      <p class="small muted">For a held object, the generator will attach a simple printable version near the character's hand. For a main object, choose the closest body plan and describe its features.</p>
+      <div class="row"><button class="btn primary" type="submit">Save learned word</button><button class="btn" type="button" id="uw_clear">Clear form</button></div></form></div>
+      <div class="panel" style="margin-top:14px"><div class="head"><h2>Words it doesn't know yet (${data.unknown.length})</h2><button class="btn sm" id="uw_refresh">Refresh</button></div>
+      ${data.unknown.length ? table(['Word','Seen','First seen','Last seen',''],data.unknown.map(w=>`<tr><td><b>${esc(w.word)}</b></td><td>${w.occurrences}</td><td>${fmtDate(w.first_seen)}</td><td>${fmtDate(w.last_seen)}</td><td><button class="btn sm primary" data-uw-teach="${esc(w.word)}">Teach</button> <button class="btn sm" data-uw-dismiss="${esc(w.word)}">Dismiss</button></td></tr>`)) : '<p class="muted">No unknown words have been recorded yet.</p>'}</div>
+      <div class="panel" style="margin-top:14px"><h2>Words it has learned (${data.learned.length})</h2>
+      ${data.learned.length ? table(['Word','Type','Meaning',''],data.learned.map(w=>`<tr><td><b>${esc(w.word)}</b></td><td>${w.kind==='held'?'Held object':esc(w.arch)}</td><td>${esc(w.meaning)}</td><td><button class="btn sm danger" data-uw-delete="${esc(w.word)}">Remove lesson</button></td></tr>`)) : '<p class="muted">You haven\'t taught it any custom words yet.</p>'}</div>`;
+    $('#uw_form').onsubmit = async (e) => { e.preventDefault(); const word=$('#uw_word').value.trim(), kind=$('#uw_kind').value, meaning=$('#uw_meaning').value.trim(), arch=$('#uw_arch').value; const r=await run(()=>api('/admin/modelcreator/unknown-words/teach',{body:{word,kind,meaning,arch}}),'Word learned'); if(r){data=r;selectedWord='';paint();} };
+    $('#uw_clear').onclick=()=>{selectedWord='';paint();};
+    $('#uw_refresh').onclick=async()=>{data=await api('/admin/modelcreator/unknown-words');paint();};
+    el.onclick=async(e)=>{
+      const t=e.target.closest('[data-uw-teach]'); if(t){selectedWord=t.dataset.uwTeach;paint();$('#uw_word').focus();return;}
+      const d=e.target.closest('[data-uw-dismiss]'); if(d){if(await run(()=>api('/admin/modelcreator/unknown-words/'+encodeURIComponent(d.dataset.uwDismiss),{method:'DELETE'}),'Dismissed')){data=await api('/admin/modelcreator/unknown-words');paint();}return;}
+      const x=e.target.closest('[data-uw-delete]'); if(x&&confirm('Remove this learned word? The generator will no longer use this custom definition.')){if(await run(()=>api('/admin/modelcreator/learned-words/'+encodeURIComponent(x.dataset.uwDelete),{method:'DELETE'}),'Lesson removed')){data=await api('/admin/modelcreator/unknown-words');paint();}}
+    };
+  };
+  paint();
 }
 
 /* ---------- quick setup wizard: filament -> add item -> done ---------- */
