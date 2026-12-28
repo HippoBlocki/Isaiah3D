@@ -139,6 +139,78 @@ assert.ok(!assistantSource.slice(productSearchStart).includes('scratchConcept(')
 
 
 
+
+assert.ok(scratch.catalogCount >= 1000, 'The built-in model catalogue must contain at least 1,000 unique vocabulary entries');
+const expandedCases = [
+  ['Create a helicopter', 'craft'],
+  ['Create a pickup', 'vehicle'],
+  ['Create a mansion', 'building'],
+  ['Create a shoebill', 'bird'],
+  ['Create an opah', 'fish'],
+  ['Create a scorpionfly', 'insect'],
+  ['Create a panda', 'quad'],
+  ['Create a zebra', 'quad'],
+  ['Create a tortoise', 'quad'],
+  ['Create a platypus', 'quad'],
+  ['Create a screwdriver', 'object'],
+  ['Create a wrench', 'object'],
+  ['Create a pair of scissors', 'object'],
+  ['Create a drill', 'object'],
+  ['Create a laptop', 'object'],
+  ['Create a camera', 'object'],
+  ['Create a flashlight', 'object'],
+  ['Create a padlock', 'object'],
+];
+const magicCases = [
+  ['Create a wizard', 'wizard'],
+  ['Create a wizard holding a wand', 'wand'],
+  ['Create a witch holding a spellbook', 'book'],
+  ['Create a sorcerer with a staff', 'staff'],
+];
+for (const [prompt, requiredAccessory] of magicCases) {
+  const g=scratch.generate(prompt, []);
+  assert.equal(g.arch, 'upright', prompt + ': magic character should use the upright body plan');
+  assert.equal(g.unknown.length, 0, prompt + ': magical vocabulary must be recognized');
+  assert.ok(g.parts.length >= 25, prompt + ': magical model should include a detailed body and accessories');
+  if (requiredAccessory !== 'wizard') assert.ok(g.blueprint.acc.includes(requiredAccessory), prompt + ': expected magical accessory was not attached');
+}
+const detailedAnimalChecks = [
+  ['Create a panda', 'bear'],
+  ['Create a zebra', 'horse'],
+  ['Create a tortoise', 'turtle'],
+  ['Create a dragon', 'dragon'],
+  ['Create a crocodile', 'crocodile'],
+  ['Create a cow', 'cow'],
+  ['Create a camel', 'camel'],
+  ['Create a triceratops', 'triceratops'],
+  ['Create a penguin', 'penguin'],
+  ['Create an owl', 'owl'],
+  ['Create a peacock', 'peacock'],
+  ['Create a shark', 'shark'],
+  ['Create a stingray', 'stingray'],
+  ['Create an octopus', 'octopus'],
+  ['Create a jellyfish', 'jellyfish'],
+  ['Create a seahorse', 'seahorse'],
+  ['Create a platypus', 'platypus'],
+  ['Create a sloth', 'sloth'],
+  ['Create a raccoon', 'raccoon'],
+  ['Create an otter', 'otter'],
+  ['Create a beaver', 'beaver'],
+];
+for (const [prompt, species] of detailedAnimalChecks) {
+  const g=scratch.generate(prompt, []);
+  assert.equal(g.unknown.length,0,prompt+': animal must be recognized');
+  assert.equal(g.blueprint.subjects.length,1,prompt+': animal must remain a single subject');
+  assert.equal(scratch.understand(prompt, []).bp.subject.species, species, prompt+': expected species-specific builder was not selected');
+  assert.ok(g.parts.length>=18,prompt+': animal detail geometry is missing (parts=' + g.parts.length + ')');
+}
+for (const [prompt, expectedArch] of expandedCases) {
+  const g = scratch.generate(prompt, []);
+  assert.equal(g.arch, expectedArch, prompt + ': wrong catalogue body plan');
+  assert.equal(g.unknown.length, 0, prompt + ': catalogue term was not recognized');
+  assert.ok(g.parts.length > 1, prompt + ': catalogue term produced no meaningful model geometry');
+}
+
 for (const item of cases) {
   const slug = (item.relation ? item.relation + '-' : '') + item.subject;
   const g = scratch.generate(item.prompt, []);

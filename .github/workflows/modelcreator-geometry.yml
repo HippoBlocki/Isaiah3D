@@ -2,7 +2,7 @@ name: Model Creator geometry regression
 
 on:
   push:
-    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests, fix/automatic-model-feedback-loop, fix/ensure-live-feedback-browser-assets, fix/held-object-composition, feat/expanded-character-and-scene-vocabulary, fix/species-specific-character-shapes]
+    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests, fix/automatic-model-feedback-loop, fix/ensure-live-feedback-browser-assets, fix/held-object-composition, feat/expanded-character-and-scene-vocabulary, fix/species-specific-character-shapes, feature/expanded-model-catalog]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
       - "isaiah3d/lib/scratch-build.js"
@@ -10,6 +10,7 @@ on:
       - "isaiah3d/lib/scratch.js"
       - "isaiah3d/lib/scratch-build.js"
       - "isaiah3d/lib/character-vocabulary.js"
+      - "isaiah3d/lib/model-catalog.js"
       - "isaiah3d/lib/character-vocabulary.js"
       - "isaiah3d/lib/sdf.js"
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
@@ -66,8 +67,10 @@ jobs:
         run: |
           node --check isaiah3d/lib/scratch-build.js
           node --check isaiah3d/lib/scratch-build2.js
+          node --check isaiah3d/lib/sdf.js
           node --check isaiah3d/lib/scratch.js
           node --check isaiah3d/lib/character-vocabulary.js
+          node --check isaiah3d/lib/model-catalog.js
           node --check isaiah3d/lib/aikb.js
           node --check isaiah3d/lib/assistant.js
           node --check isaiah3d/lib/assistant-extra.js

@@ -7,6 +7,7 @@
    Standalone (no database): the owner's saved corrections ("lessons") are passed in. */
 
 const CHARACTER_VOCAB = require('./character-vocabulary');
+const MODEL_CATALOG = require('./model-catalog');
 
 const NUMW = { one: 1, single: 1, two: 2, double: 2, twin: 2, pair: 2, three: 3, triple: 3, four: 4, quad: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 
@@ -62,7 +63,7 @@ spider tarantula|insect|legs=8 antenna=0 abdomen=1.3 bulk=1.1
 scorpion crab lobster|insect|legs=8 antenna=0 claws=1 tail=curl
 person man woman boy girl human guy lady kid child king queen prince princess|upright|head=1
 knight soldier warrior guard|upright|helmet=1 sword=1 shield=1
-wizard mage witch sorcerer|upright|hat=wizard cape=1 staff=1 beard=1
+wizard mage witch sorcerer sorceress warlock enchanter conjurer magician spellcaster necromancer|upright|hat=wizard cape=1 staff=1 beard=1
 pirate|upright|hat=pirate beard=1
 ninja|upright|hood=1 sword=1
 astronaut spaceman cosmonaut|upright|helmet=bubble pack=1
@@ -178,7 +179,7 @@ scarf|scarf|neck
 backpack|pack|back
 sword blade dagger|sword|hand
 shield|shield|hand2
-staff wand|staff|hand
+staff|staff|hand\nwand|wand|hand\nspellbook book grimoire tome|book|hand
 axe|axe|hand
 hammer|hammer|hand
 umbrella|umbrella|hand
@@ -223,6 +224,15 @@ for (const line of LEX_SRC) { const [names, arch, pre] = line.split('|'); const 
 for (const line of ACC_SRC) { const [names, kind, at] = line.split('|'); for (const n of names.split(' ')) ACC.set(n, { kind, at }); }
 for (const [word, entry] of Object.entries(CHARACTER_VOCAB.entries)) {
   if (!LEX.has(word)) LEX.set(word, { ...entry });
+}
+for (const [word, entry] of MODEL_CATALOG.entries) {
+  const existing = LEX.get(word);
+  if (!existing) LEX.set(word, { ...entry });
+  else if (entry.species && !existing.species) LEX.set(word, { ...existing, species: entry.species });
+}
+for (const [word, species] of Object.entries(MODEL_CATALOG.speciesByWord)) {
+  const existing = LEX.get(word);
+  if (existing && !existing.species) LEX.set(word, { ...existing, species });
 }
 
 /* ---------------- tiny helpers ---------------- */
@@ -500,4 +510,4 @@ function generate(text, lessons = []) {
   return { parts, cuts, arch: bp.arch, subject: nm, known: !bp.unknown.length || bp.subjects.length > 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
 }
 
-module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem };
+module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem, catalogCount: MODEL_CATALOG.count };

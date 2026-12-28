@@ -44,6 +44,34 @@ function vehicle(o, bp, M) {
     o.A = { head: [-R * .7, R * 3, 0], hr: 6, headTop: [-R * .7, R * 3.4, 0], back: [-R * 1.6, R * 2, 0], top: R * 2.6, front: R * 3.2, rx: R * 3, rz: 4, radius: R * 3.4, hand: [0, R, 8], side: 5, backX: -R * 3, backY: R * 2, needsBase: true };
   }
   o.A.needsBase = o.A.needsBase || false;
+  /* Production details: lamp lenses, front grille, wheel hubs, tread ribs and mirrors. */
+  const A=o.A, F=A.front||30, side=A.side||14;
+  if(['car','jeep','van','bus','truck','tractor','digger','train','tank'].includes(kind)) {
+    const lightY=kind==='train'?24:kind==='tank'?13:kind==='tractor'?18:10;
+    for(const z of [-1,1]) {
+      o.e(F*.91,lightY,z*side*.64,2.7,2.0,1.45);
+      o.e(F*.91,lightY,z*side*.64,1.45,1.25,1.0);
+      o.e(F*.55,lightY+4,z*side*.9,1.2,1.0,1.1);
+    }
+    for(let y=lightY-4;y<=lightY+2;y+=2.8) o.k([F*.93,y,-side*.28],[F*.93,y,side*.28],.55,.55);
+    o.k([F*.86,lightY-6,-side*.43],[F*.86,lightY-6,side*.43],1.0,1.0);
+    for(const z of [-1,1]) o.k([F*.38,A.top-2,z*side*.85],[F*.45,A.top+3,z*side*1.12],.85,.85);
+    if(['car','jeep','van','bus','truck','tractor'].includes(kind)) {
+      const pairs=kind==='bus'||kind==='truck'?3:2, wheelY=kind==='tractor'?11:wr;
+      const radius=kind==='tractor'?6:kind==='truck'?6.5:kind==='bus'?6:wr;
+      for(let i=0;i<pairs;i++) {
+        const x=pairs===1?0:(i-(pairs-1)/2)*A.rx*.62;
+        for(const z of [-1,1]) {
+          o.ring(x,wheelY,z*(side-1),radius*.56,1.0,12,'xy',1.0);
+          o.e(x,wheelY,z*(side-.5),radius*.2,radius*.2,1.1);
+          for(let spoke=0;spoke<6;spoke++){const an=spoke*Math.PI/3;o.k([x+Math.cos(an)*radius*.2,wheelY+Math.sin(an)*radius*.2,z*(side+.1)],[x+Math.cos(an)*radius*.5,wheelY+Math.sin(an)*radius*.5,z*(side+2.1)],.62,.62);}
+        }
+      }
+    }
+  } else if(kind==='bike'||kind==='moto') {
+    for(const x of [-A.rx*.7,A.rx*.7]) for(let spoke=0;spoke<8;spoke++){const an=spoke*Math.PI/4;o.k([x+Math.cos(an)*7,10+Math.sin(an)*7,-2],[x-Math.cos(an)*7,10-Math.sin(an)*7,2],.55,.55);}
+    o.e(A.front*.48,A.top*.7,0,3.0,2.0,2.0);
+  }
 }
 
 function craft(o, bp, M) {
@@ -69,6 +97,29 @@ function craft(o, bp, M) {
     if (/blimp|airship|zeppelin/.test(bp.raw || '')) { o.e(0, 24, 0, 38, 13, 13); for (const z of [1, -1]) o.w([-30, 24, 0], [-42, 24, z * 14], [-34, 24, 0], 1.8); o.w([-30, 24, 0], [-42, 38, 0], [-34, 24, 0], 1.8); o.w([-30, 24, 0], [-42, 10, 0], [-34, 24, 0], 1.8); o.e(0, 10, 0, 10, 3.6, 4.6); o.k([-4, 12, 0], [-2, 4, 0], 1.2, 1.2); o.k([6, 12, 0], [4, 4, 0], 1.2, 1.2); o.e(0, 3, 0, 8, 2.6, 5); o.A = { head: [30, 24, 0], hr: 8, headTop: [0, 38, 0], back: [0, 37, 0], top: 38, front: 40, rx: 40, rz: 14, radius: 30, hand: [0, 10, 12], side: 14, backX: -40, backY: 24, needsBase: true }; }
     else { const R = 17 * pr('bulk'); o.e(0, 40, 0, R, R * 1.25, R); o.lathe(0, 0, [[32, R * .35], [24, R * .22]]); o.b(0, 7, 0, 12, 8, 12); for (const sx of [1, -1]) for (const sz of [1, -1]) o.k([sx * 5, 11, sz * 5], [sx * R * .52, 33, sz * R * .52], .9, .9); o.cut('b', 0, 8.5, 0, 9, 7, 9); o.c(0, 1.5, 0, 9, 3); o.A = { head: [0, 40, 0], hr: R, headTop: [0, 40 + R * 1.25, 0], back: [-R, 40, 0], top: 40 + R * 1.3, front: R, rx: R, rz: R, radius: R, hand: [0, 8, 10], side: 8, backX: -R, backY: 40, needsBase: true }; }
   }
+  /* Passenger windows, cockpit glass, engine intakes and panel seams. */
+  const A=o.A, L=A.rx||36, W=A.rz||12;
+  if(kind==='plane') {
+    o.e(L*.56,19,0,7.8,2.4,4.8);
+    for(const z of [-1,1]) {
+      for(let i=0;i<7;i++) o.e(-L*.45+i*L*.13,16.5,z*4.9,1.0,1.15,.75);
+      o.k([-L*.35,12,z*5],[-L*.15,12,z*W*.8],.75,.55);
+      o.k([L*.48,14,z*4],[L*.48,12,z*W*.86],.7,.5);
+      for(let i=0;i<3;i++) o.k([-L*.28+i*L*.12,13,z*5],[-L*.32+i*L*.12,13,z*W*.9],.65,.5);
+    }
+    for(let i=0;i<5;i++) o.e(-L*.35+i*L*.15,14,0,1.0,.65,1.0);
+  } else if(kind==='heli') {
+    for(const z of [-1,1]) { o.e(8,25,z*8,5,6,2);o.k([8,25,z*10],[8,25,z*13],.7,.7); }
+    o.ring(-4,39,0,20,.9,8,'xz',.9);
+    for(let i=0;i<4;i++){const an=i*Math.PI/2;o.k([-4,39,0],[-4+Math.cos(an)*20,39+Math.sin(an)*20,0],1.1,.75);}
+  } else if(kind==='rocket') {
+    for(let y=8;y<40;y+=8) o.ring(0,y,0,8,.85,12,'xz',.85);
+    for(const z of [-1,1]) o.e(3,32,z*5,1.2,1.4,1.0);
+  } else if(kind==='ship'||kind==='ufo') {
+    for(const z of [-1,1]) for(let i=0;i<5;i++) o.e(-L*.4+i*L*.18, A.top*.7,z*W*.72,1.3,1.4,1.0);
+    o.ring(0,A.top*.55,0,W*.88,1.0,20,'xz',1.0);
+  }
+
 }
 
 function vessel(o, bp, M) {
@@ -114,6 +165,36 @@ function building(o, bp, M) {
   else if (kind === 'church') { o.b(0, 11, 0, 44, 22, 24); gable(o, 0, 22, 0, 48, 12, 28); o.b(-24, 26, 0, 14, 52, 14); o.n(-24, 62, 0, 10.4, 26); o.cut('b', 0, 7, 12, 8, 14, 2.6); o.cut('s', -24, 40, 7.2, 3, 5, 2); o.k([-24, 70, 0], [-24, 80, 0], .8, .8); o.k([-24, 77, 0], [-24, 77, 0], .8, .8); o.b(-24, 77, 0, 6, 1.4, 1.4); o.A = { head: [-24, 60, 0], hr: 6, headTop: [-24, 80, 0], back: [0, 34, 0], top: 82, front: 22, rx: 30, rz: 12, radius: 36, hand: [22, 8, 12], side: 14, backX: -30, backY: 22 }; }
   else if (kind === 'igloo') { o.lathe(0, 0, [[0, 26], [8, 24.8], [16, 21], [22, 15], [26, 8], [28, 2]], 2.4); o.b(26, 5, 0, 14, 10, 12); o.cut('b', 31, 4.5, 0, 12, 8, 7); o.A = { head: [0, 28, 0], hr: 6, headTop: [0, 30, 0], back: [-10, 22, 0], top: 30, front: 32, rx: 26, rz: 26, radius: 34, hand: [34, 6, 0], side: 26, backX: -26, backY: 14 }; }
   else { o.n(0, 17, 0, 24 * pr('bulk'), 34 * sc); o.cut('b', 22, 8, 0, 9, 14, 8); o.b(0, 1.2, 0, 52, 2.4, 52); o.A = { head: [0, 28, 0], hr: 6, headTop: [0, 36, 0], back: [-8, 20, 0], top: 36, front: 22, rx: 24, rz: 24, radius: 30, hand: [26, 6, 0], side: 24, backX: -24, backY: 12 }; }
+  /* Trim around openings, masonry courses, roof seams and corner details. */
+  const A=o.A, W=A.rx||24, D=A.rz||12, H=A.top||36;
+  for(const z of [-1,1]) {
+    const face=z*(D+1.1);
+    for(const x of [-W*.34,W*.34]) {
+      for(let level=0;level<Math.min(3,Math.max(1,Math.floor(H/22)));level++) {
+        const y=12+level*18;
+        o.k([x-3,y-4,face],[x+3,y-4,face],.65,.65);
+        o.k([x+3,y-4,face],[x+3,y+4,face],.65,.65);
+        o.k([x+3,y+4,face],[x-3,y+4,face],.65,.65);
+        o.k([x-3,y+4,face],[x-3,y-4,face],.65,.65);
+        o.k([x,y-4,face],[x,y+4,face],.45,.45);
+      }
+    }
+    if(kind==='house'||kind==='shop'||kind==='barn'||kind==='church'||kind==='castle') {
+      o.k([-4,1.5,face],[4,1.5,face],1.0,1.0);
+      o.k([-4,1.5,face],[ -4,14,face],.9,.9);
+      o.k([4,1.5,face],[4,14,face],.9,.9);
+      o.k([-4,14,face],[4,14,face],.9,.9);
+    }
+  }
+  if(kind==='house'||kind==='shop'||kind==='barn'||kind==='castle'||kind==='church') {
+    o.k([-W*.68,H-4,0],[W*.68,H-4,0],1.05,1.05);
+    for(let i=0;i<5;i++) o.k([-W*.48+i*W*.24,H-7,-D*.35],[-W*.48+i*W*.24,H-2,-D*.35],.7,.7);
+    if(kind==='castle') {
+      for(const x of [-W*.8,-W*.4,0,W*.4,W*.8]) o.b(x,H+2,0,4,5,4);
+      for(const x of [-W*.72,W*.72]) o.k([x,8,D*.8],[x,25,D*.8],1.25,.8);
+    }
+  }
+
 }
 
 function container(o, bp, M) {
@@ -143,6 +224,21 @@ function furniture(o, bp, M) {
   else if (kind === 'sofa') { o.b(0, 8, 0, 56, 9, 24); o.b(-9, 18, 0, 38, 12, 8); o.b(-12, 18, 0, 3, 20, 54); for (const z of [1, -1]) o.b(0, 14, z * 25, 36, 14, 6); for (const z of [1, -1]) o.e(8, 18, z * 10, 11, 3.6, 8); o.A = { head: [0, 24, 0], hr: 6, headTop: [0, 28, 0], back: [-12, 24, 0], top: 28, front: 28, rx: 28, rz: 28, radius: 34, hand: [0, 14, 30], side: 28, backX: -28, backY: 14 }; }
   else if (kind === 'shelf') { const f = clamp(cnt('floors', 4), 2, 8), H = f * 14 * sc; for (const z of [1, -1]) o.b(0, H / 2, z * 16, 3, H, 3); o.b(-.5, H / 2, 0, 3, H + 3, 36); for (let i = 0; i <= f; i++) o.b(7, 1.5 + i * (H - 3) / f, 0, 30, 3, 36); o.A = { head: [0, H, 0], hr: 6, headTop: [0, H + 3, 0], back: [-2, H, 0], top: H + 3, front: 22, rx: 18, rz: 18, radius: 28, hand: [10, H * .5, 20], side: 20, backX: -3, backY: H * .5 }; }
   else { const sh = 20 * sc; o.c(0, sh, 0, 12, 3.4); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; o.k([Math.cos(a) * 6, sh - 1, Math.sin(a) * 6], [Math.cos(a) * 13, 1.2, Math.sin(a) * 13], 1.8, 1.4); } o.A = { head: [0, sh, 0], hr: 6, headTop: [0, sh + 2, 0], back: [0, sh, 0], top: sh + 3, front: 12, rx: 12, rz: 12, radius: 16, hand: [12, sh, 0], side: 12, backX: -12, backY: sh }; }
+  /* Wood grain, seams, padded panels and reinforced joints for furniture. */
+  const A=o.A, WW=A.rx||18, D=A.rz||16, top=A.top||30;
+  if(kind==='table'||kind==='desk') {
+    for(let i=-2;i<=2;i++) o.k([-WW*.72,top-3,i*D*.23],[WW*.72,top-3,i*D*.23],.55,.55);
+    for(const x of [-WW*.85,WW*.85]) for(const z of [-D*.7,D*.7]) o.e(x,top*.48,z,2.0,2.4,2.0);
+  } else if(kind==='chair'||kind==='sofa'||kind==='bed') {
+    for(const z of [-1,1]) {
+      o.k([-WW*.72,top*.66,z*D*.72],[WW*.72,top*.66,z*D*.72],.7,.7);
+      o.e(0,top*.66,z*D*.7,1.3,1.5,1.0);
+    }
+    if(kind==='sofa'||kind==='bed') for(let x=-1;x<=1;x++) o.e(x*WW*.36,top*.78,0,1.0,1.3,1.0);
+  } else if(kind==='shelf') {
+    for(let level=1;level<=4;level++) o.k([-WW*.7,level*top/5,-D],[WW*.7,level*top/5,-D],.7,.7);
+  }
+
 }
 
 function plant(o, bp, M) {
@@ -153,6 +249,24 @@ function plant(o, bp, M) {
   else if (kind === 'flower') { const nP = clamp(cnt('petals', 8), 4, 16), Hs = 32 * pr('hgt'); o.k([0, 0, 0], [0, Hs, 0], 2.2, 1.7); o.c(0, 1.5, 0, 9, 3); o.e(0, Hs + 1, 0, 6, 3.6, 6); for (let i = 0; i < nP; i++) { const a = (i / nP) * TAU; o.e(Math.cos(a) * 9.5, Hs + .6, Math.sin(a) * 9.5, 6.6, 2.4, 3.6 * (8 / nP * .8 + .5)); } o.e(5, Hs * .4, 0, 7, 1.6, 3.6); o.A = { head: [0, Hs, 0], hr: 12, headTop: [0, Hs + 4, 0], back: [0, Hs * .5, 0], top: Hs + 4, front: 15, rx: 15, rz: 15, radius: 17, hand: [14, Hs * .3, 0], side: 14, backX: -14, backY: Hs * .5 }; }
   else if (kind === 'mushroom') { const sr = 6.4 * pr('bulk'); o.lathe(0, 0, [[0, sr * 1.25], [8, sr * 1.05], [18 * pr('hgt'), sr]]); const cy = 18 * pr('hgt'); o.e(0, cy + 6, 0, 20 * pr('bulk'), 11, 20 * pr('bulk')); o.c(0, cy + 1, 0, 12, 3); for (let i = 0; i < 5; i++) { const a = i * 1.4; o.e(Math.cos(a) * 12, cy + 14.4, Math.sin(a) * 12, 2.6, 1.4, 2.6); } o.A = { head: [0, cy + 6, 0], hr: 12, headTop: [0, cy + 17, 0], back: [-10, cy, 0], top: cy + 17, front: 14, rx: 20, rz: 20, radius: 22, hand: [8, 8, 8], side: 12, backX: -12, backY: cy }; }
   else { const H2 = 46 * pr('hgt'); o.c(0, H2 / 2, 0, 7.6, H2); o.e(0, H2, 0, 7.6, 5.4, 7.6); const nA = clamp(cnt('arms', 2), 0, 4); for (let i = 0; i < nA; i++) { const z = i % 2 ? -1 : 1, y = H2 * (.42 + .12 * (i >> 1)); o.chain([[0, y, z * 6, 3.4], [0, y, z * 14, 3.2], [0, y + 12, z * 15, 3]]); o.e(0, y + 13, z * 15, 3.2, 2.8, 3.2); } o.c(0, 3, 0, 12, 6); o.A = { head: [0, H2, 0], hr: 8, headTop: [0, H2 + 4, 0], back: [-7, H2 * .5, 0], top: H2 + 4, front: 8, rx: 8, rz: 16, radius: 18, hand: [8, H2 * .4, 18], side: 16, backX: -8, backY: H2 * .5 }; }
+  /* More natural plant surfaces: bark grooves, leaf veins, petal ridges and mushroom gills. */
+  const A=o.A, R=A.rz||12, top=A.top||40;
+  if(kind==='tree') {
+    for(const z of [-1,1]) for(let i=0;i<3;i++) o.k([-2+i*2,3,z*4],[-1+i*2,18+i*3,z*3.5],.65,.45);
+    for(let i=0;i<7;i++){const an=i*TAU/7; o.k([0,H*.82,0],[Math.cos(an)*R*.88,H*.82+R*.2,Math.sin(an)*R*.88],.75,.5);}
+  } else if(kind==='pine') {
+    for(let layer=0;layer<5;layer++) { const y=14+layer*H*.15, rr=17*(1-layer*.13)*pr('bulk'); o.ring(0,y,0,rr*.75,.7,12,'xz',.7); }
+  } else if(kind==='palm') {
+    for(let i=0;i<10;i++){const an=i*TAU/10;o.k([0,top-8,0],[Math.cos(an)*R*1.5,top-2,Math.sin(an)*R*1.5],1.0,.55);}
+  } else if(kind==='flower') {
+    for(let i=0;i<8;i++){const an=i*TAU/8;const x=Math.cos(an)*11,z=Math.sin(an)*11;o.k([x*.45,22,z*.45],[x,23.2,z],.7,.35);}
+    o.e(0,23,0,3.1,2.1,3.1);
+  } else if(kind==='mushroom') {
+    for(let i=0;i<12;i++){const an=i*TAU/12;o.k([Math.cos(an)*4,top-11,Math.sin(an)*4],[Math.cos(an)*15,top-4,Math.sin(an)*15],.65,.4);}
+  } else if(kind==='cactus') {
+    for(let y=12;y<top-4;y+=8) for(const z of [-1,1]) o.n(7,y,z*3,1.1,4);
+  }
+
 }
 
 function food(o, bp, M) {
@@ -166,6 +280,22 @@ function food(o, bp, M) {
   else if (kind === 'cookie') { o.c(0, 2.2, 0, 19, 4.4); o.e(0, 4, 0, 18, 1.8, 18); for (let i = 0; i < 7; i++) { const a = i * 2.4, r = 3 + (i % 3) * 5.2; o.e(Math.cos(a) * r, 5.4, Math.sin(a) * r, 2.5, 1.7, 2.5); } o.A = { head: [0, 5, 0], hr: 8, headTop: [0, 6, 0], back: [0, 6, 0], top: 7, front: 19, rx: 19, rz: 19, radius: 21, hand: [19, 3, 0], side: 19, backX: -19, backY: 3 }; }
   else if (kind === 'pizza') { o.w([-22, 1.8, 0], [22, 1.8, -14], [22, 1.8, 14], 3.6); o.k([22, 2, -14], [22, 2, 14], 2.6, 2.6); for (const [x, z] of [[8, 0], [12, -7], [12, 7], [0, 0]]) o.e(x, 4.2, z, 3, 1, 3); o.A = { head: [0, 4, 0], hr: 6, headTop: [0, 5, 0], back: [0, 4, 0], top: 5, front: 24, rx: 22, rz: 14, radius: 26, hand: [20, 2, 14], side: 14, backX: -22, backY: 3 }; }
   else { const L = clamp(cnt('layers', 2), 1, 5); for (let i = 0; i < L; i++) { o.c(0, 6 + i * 13, 0, (22 - i * 4.5) * S, 12); o.e(0, 12 + i * 13, 0, (22 - i * 4.5) * S, 2.6, (22 - i * 4.5) * S); } const ty = 12 + (L - 1) * 13 + 3; for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; o.k([Math.cos(a) * 5, ty, Math.sin(a) * 5], [Math.cos(a) * 5, ty + 9, Math.sin(a) * 5], .8, .8); o.e(Math.cos(a) * 5, ty + 10.4, Math.sin(a) * 5, 1.1, 1.8, 1.1); } o.A = { head: [0, ty, 0], hr: 8, headTop: [0, ty + 3, 0], back: [-10, ty - 6, 0], top: ty + 12, front: 22, rx: 22, rz: 22, radius: 24, hand: [22, 8, 0], side: 22, backX: -22, backY: ty - 6 }; }
+  /* Food accents: peel/stems, seeds, icing ridges and layered toppings. */
+  if(kind==='apple'||kind==='pear'||kind==='peach'||kind==='orange'||kind==='lemon'||kind==='pumpkin'||kind==='banana') {
+    o.k([0,18,0],[0,24,0],1.0,.75);
+    o.k([0,22,0],[5,25,1],.75,.45);
+    if(kind==='orange'||kind==='lemon') for(let i=0;i<8;i++){const an=i*TAU/8;o.e(Math.cos(an)*9,20,Math.sin(an)*9,1.05,1.35,1.05);}
+    if(kind==='banana') for(let i=0;i<3;i++) o.k([-8+i*6,7,0],[-13+i*6,2,0],.85,.55);
+  }
+  if(kind==='burger') for(let i=0;i<10;i++){const an=i*TAU/10,x=Math.cos(an)*11,z=Math.sin(an)*11;o.e(x,29,z,1.0,.65,.75);}
+  if(kind==='pizza') for(const [x,z] of [[-10,-5],[-8,5],[2,-8],[7,5],[15,0]]) {o.e(x,4.4,z,2.0,.8,2.0);}
+  if(kind==='cake'||kind==='cupcake') {
+    const rr=kind==='cupcake'?8:16, yy=kind==='cupcake'?27:30;
+    for(let i=0;i<10;i++){const an=i*TAU/10;o.e(Math.cos(an)*rr,yy,Math.sin(an)*rr,1.0,1.25,1.0);}
+    o.ring(0,yy-2,0,rr*.92,.9,16,'xz',.9);
+  }
+  if(kind==='strawberry') for(let i=0;i<9;i++){const x=-5+(i%3)*5,y=14+Math.floor(i/3)*4,z=(i%2?2:-2);o.e(x,y,z,1.0,1.35,1.0);}
+
 }
 
 function object(o, bp, M) {
@@ -206,6 +336,116 @@ function object(o, bp, M) {
   else if (kind === 'cloud') { o.c(0, 2.5, 0, 20, 5); for (const [x, z, r] of [[0, 0, 12], [-12, 3, 9], [12, -2, 10], [4, 10, 8], [-5, -10, 9]]) o.e(x, 8 + r * .45, z, r, r * .75, r); A(22, 22); }
   else if (kind === 'moon') { o.e(0, 24, 0, 19, 19, 5.4); o.cut('s', 8, 26, 0, 16, 16, 9); o.c(0, 2, 0, 12, 4); o.k([0, 3, 0], [-3, 12, 0], 3, 5); A(44, 18); }
   else if (kind === 'sun') { o.e(0, 26, 0, 13, 13, 5.4); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; o.k([Math.cos(a) * 13, 26 + Math.sin(a) * 13, 0], [Math.cos(a) * 24, 26 + Math.sin(a) * 24, 0], 2.6, .4); } o.c(0, 2, 0, 12, 4); o.k([0, 3, 0], [0, 13, 0], 3, 4); A(52, 24); }
+  else if(kind==='screwdriver') {
+    o.c(0,24,0,1.8,44); o.n(0,1,0,2.2,4);
+    o.c(0,52,0,5.4,16); o.e(0,60,0,5.1,4.2,5.1);
+    for(let y=47;y<=58;y+=3) o.ring(0,y,0,5.1,.7,12,'xz',.7);
+    o.e(0,43,0,3.3,2.2,3.3); A(64,10);
+  }
+  else if(kind==='wrench') {
+    o.k([0,3,0],[0,46,0],3.2,2.7);
+    o.e(0,4,0,5,4,5); o.e(0,46,0,5,5,5);
+    o.k([0,45,0],[-7,53,0],3,2.7); o.k([-7,53,0],[-12,61,0],2.7,2.2);
+    o.k([-12,61,0],[-5,66,0],2.2,1.7); o.k([-5,66,0],[4,65,0],1.8,1.4);
+    o.k([4,65,0],[9,60,0],1.5,1.2); o.k([9,60,0],[3,53,0],1.2,.9);
+    o.k([3,53,0],[0,46,0],.9,.7);
+    o.cut('c',-1,60,0,4.0,12); A(67,13);
+  }
+  else if(kind==='pliers') {
+    o.e(0,37,0,4.5,4.5,4.5);
+    o.ring(0,37,0,4.5,.9,12,'xz',.9);
+    for(const z of [-1,1]) {
+      o.k([0,36,z*1.5],[z*7,18,z*2],2.5,2.0);
+      o.k([z*7,18,z*2],[z*12,3,z*3],2.0,1.4);
+      o.k([0,39,z*1.5],[z*4,52,z*2],2.4,1.8);
+      o.k([z*4,52,z*2],[z*2.4,67,z*2.1],1.8,.7);
+      o.k([z*2.4,67,z*2.1],[z*7,72,z*2.1],.8,.35);
+      for(let y=13;y<=20;y+=2.4)o.k([z*5,y,z*3],[z*9,y+1,z*3],.65,.55);
+    }
+    A(73,15);
+  }
+  else if(kind==='drill') {
+    o.e(0,42,0,13,16,9); o.b(-2,28,0,10,24,12); o.b(0,12,0,8,23,8);
+    o.k([10,43,0],[28,43,0],5.0,3.2); o.c(0,59,0,3.0,5);
+    o.k([28,43,0],[39,43,0],3.0,.65); o.e(0,25,0,6,2,5);
+    for(let y=35;y<=49;y+=4)o.k([-8,y,0],[-12,y,0],.8,.55);
+    A(64,17);
+  }
+  else if(kind==='scissors') {
+    o.ring(-7,5,0,5.7,2.4,18,'xz',2.4); o.ring(7,5,0,5.7,2.4,18,'xz',2.4);
+    o.k([-7,10,0],[0,31,0],2.0,1.3); o.k([7,10,0],[0,31,0],2.0,1.3);
+    o.e(0,31,0,2.8,2.8,2.8);
+    o.w([-1.3,31,0],[0,69,0],[1.6,31,0],1.8);
+    o.w([1.3,31,0],[0,69,0],[-1.6,31,0],1.8);
+    o.k([-7,10,0],[-3,22,0],1.4,.8); o.k([7,10,0],[3,22,0],1.4,.8);
+    A(70,15);
+  }
+  else if(kind==='saw') {
+    o.b(0,48,0,18,5,5); o.k([0,48,0],[0,67,0],4.4,3.6);
+    o.e(0,69,0,5.4,4,4.2);
+    o.b(0,22,0,45,5,2.4);
+    for(let i=0;i<13;i++) o.n(-21+i*3.5,18,0,1.3,4.5);
+    for(let z of [-1,1]) o.k([-16,24,z*1.5],[16,24,z*1.5],.65,.65);
+    A(72,24);
+  }
+  else if(kind==='shovel') {
+    o.k([0,9,0],[0,55,0],2.8,2.1);
+    o.k([0,54,0],[-6,65,0],2.1,1.8); o.k([-6,65,0],[6,65,0],1.8,1.8);
+    o.e(0,8,0,10,10,2.6); o.w([-9,15,-1],[9,15,-1],[-8,1,-1],2.2); o.w([9,15,-1],[8,1,-1],[-8,1,-1],2.2);
+    o.w([-8,1,1],[8,1,1],[0,-5,1],2.2); A(67,13);
+  }
+  else if(kind==='rake') {
+    o.k([0,4,0],[0,59,0],2.5,1.8); o.b(0,58,0,30,3.5,4.4);
+    for(let i=0;i<9;i++) { const x=-13+i*3.25;o.k([x,57,0],[x,46,0],1.1,.65);o.e(x,45,0,1.0,1.6,1.0); }
+    o.k([-7,65,0],[7,65,0],1.8,1.8); A(67,18);
+  }
+  else if(kind==='gear') {
+    o.ring(0,10,0,13,3.5,24,'xz',3.5); o.c(0,8,0,5.4,5); o.cut('c',0,9,0,2.0,10);
+    for(let i=0;i<12;i++){const an=i*TAU/12,x=Math.cos(an)*15.5,z=Math.sin(an)*15.5;o.b(x,10,z,5.0,4.0,4.0);}
+    A(17,20);
+  }
+  else if(kind==='padlock') {
+    o.b(0,19,0,25,27,7);
+    o.k([-7,31,0],[-7,49,0],3.0,2.6); o.k([7,31,0],[7,49,0],3.0,2.6);
+    o.k([-7,49,0],[0,55,0],2.6,2.4); o.k([0,55,0],[7,49,0],2.4,2.6);
+    o.ring(0,18,4.2,4.0,.8,12,'xz',.8); o.cut('c',0,18,4.3,1.6,5);
+    A(56,15);
+  }
+  else if(kind==='phone') {
+    o.b(0,28,0,22,42,3.4); o.b(0,30,2.0,19,31,.9);
+    o.e(0,7.7,2.0,1.5,1.5,.8); o.e(8,44,2.0,1.1,1.1,.7);
+    o.k([-7,16,2.2],[7,16,2.2],.55,.55); A(51,14);
+  }
+  else if(kind==='laptop') {
+    o.b(0,3,0,48,3.0,32); o.b(0,20,-14,48,34,3);
+    o.b(0,21,-12,42,28,.85); o.b(0,4,0,44,1.2,28);
+    for(let row=0;row<4;row++)for(let col=0;col<8;col++)o.b(-18+col*5.1,5,7-row*3.2,3.1,.75,2.0);
+    o.b(0,5,12,13,1.0,5); A(38,25);
+  }
+  else if(kind==='camera') {
+    o.b(0,25,0,38,26,18); o.e(0,26,10,10,10,5);
+    o.ring(0,26,13.5,8,1.2,16,'yz',1.2); o.e(0,26,14,4.4,4.4,1.8);
+    o.c(-13,40,0,3.2,4); o.e(12,37,8,2,2,1.5); o.b(-5,40,-4,8,5,7); A(45,20);
+  }
+  else if(kind==='binoculars') {
+    for(const z of [-1,1]) {
+      o.c(0,28,z*6,5.0,40); o.ring(0,47,z*6,5.0,1.0,12,'xz',1.0);
+      o.ring(0,8,z*6,4.5,.9,12,'xz',.9); o.e(0,49,z*6,5.1,2.0,5.1);
+    }
+    o.b(0,29,0,7,24,6); o.k([0,38,-6],[0,38,6],2,2); A(51,15);
+  }
+  else if(kind==='compass') {
+    o.c(0,4,0,17,7); o.ring(0,8,0,15,1.0,24,'xz',1.0); o.cut('c',0,8,0,12.5,5);
+    o.n(0,9,0,3,15); o.w([0,16,0],[2,8,0],[-2,8,0],1.3);
+    for(let i=0;i<8;i++){const an=i*TAU/8;o.k([Math.cos(an)*12,9,Math.sin(an)*12],[Math.cos(an)*14,9,Math.sin(an)*14],.7,.4);}
+    A(16,18);
+  }
+  else if(kind==='flashlight') {
+    o.k([0,4,0],[0,40,0],4.8,3.4); o.c(0,47,0,7.5,12); o.c(0,54,0,7.0,3);
+    o.ring(0,53,0,6.5,.8,16,'xz',.8); o.e(0,55,0,5.8,1.6,5.8);
+    for(let y=8;y<37;y+=4)o.ring(0,y,0,4.7,.55,12,'xz',.55);
+    A(58,16);
+  }
   else { o.k([0, .5, 0], [0, 12, 0], .5, 13); o.k([0, 12, 0], [0, 24, 0], 13, 6); o.e(0, 24.5, 0, 6.6, 1.2, 6.6); A(26, 14); }
 }
 
@@ -246,7 +486,7 @@ function generic(o, bp, M) {
 function accessory(o, bp, a, i) {
   const A = o.A || {}, hr = A.hr || 7, S = Math.max(.7, Math.min(1.8, hr / 7.5)); const adj = (a.adj || []).join(' '); const big = /big|large|huge|giant|tall/.test(adj) ? 1.4 : /small|tiny|little|mini|short/.test(adj) ? .7 : 1;
   const hd = A.headTop || [0, (A.top || 30), 0], hx = hd[0], hy = hd[1];
-  if (a.kind === 'hat') { const st = a.style || 'top'; if (st === 'wizard' || st === 'pointed') { o.c(hx, hy + 1, 0, hr * 1.5, 2); o.n(hx, hy + 2 + hr * 1.5 * big, 0, hr * .98, hr * 3 * big); o.e(hx - hr * .2, hy + hr * 3.2 * big, 0, 1.6, 1.6, 1.6); } else if (st === 'pirate') { o.c(hx, hy + 1, 0, hr * 1.5, 2); o.e(hx, hy + hr * .8, 0, hr * 1.1, hr * .8, hr * 1.2); o.e(hx + hr * .6, hy + hr * .9, 0, hr * .3, hr * .4, hr * 1.1); } else if (st === 'cap') { o.e(hx, hy - hr * .1, 0, hr * 1.05, hr * .8, hr * 1.05); o.e(hx + hr * 1.1, hy - hr * .35, 0, hr * .7, 1.2, hr * .9); } else { o.c(hx, hy + 1, 0, hr * 1.4, 2); o.c(hx, hy + 1 + hr * .6 * big, 0, hr * .85, hr * 1.2 * big); } }
+  if (a.kind === 'hat') { const st = a.style || 'top'; if (st === 'wizard' || st === 'pointed') { o.c(hx, hy + 1, 0, hr * 1.5, 2.4); o.ring(hx,hy+2.1,0,hr*1.43,1.05,16,'xz',1.05); o.n(hx, hy + 2 + hr * 1.5 * big, 0, hr * .98, hr * 3 * big); const topY=hy+2+hr*4.5*big; o.chain([[hx,hy+3,0,1.15],[hx-hr*.28,hy+hr*1.35,0,1.0],[hx+hr*.2,hy+hr*2.3,0,.8],[hx-hr*.12,hy+hr*3.1*big,0,.55]]); o.e(hx-hr*.2,topY-1,0,1.9,1.9,1.9); for(const z of [-1,1]) o.e(hx+hr*.62,hy+hr*.55,z*hr*.72,1.0,1.4,.8); } else if (st === 'pirate') { o.c(hx, hy + 1, 0, hr * 1.5, 2); o.e(hx, hy + hr * .8, 0, hr * 1.1, hr * .8, hr * 1.2); o.e(hx + hr * .6, hy + hr * .9, 0, hr * .3, hr * .4, hr * 1.1); } else if (st === 'cap') { o.e(hx, hy - hr * .1, 0, hr * 1.05, hr * .8, hr * 1.05); o.e(hx + hr * 1.1, hy - hr * .35, 0, hr * .7, 1.2, hr * .9); } else { o.c(hx, hy + 1, 0, hr * 1.4, 2); o.c(hx, hy + 1 + hr * .6 * big, 0, hr * .85, hr * 1.2 * big); } }
   else if (a.kind === 'crown') { crownTop(o, hx, hy - 1, 0, hr * .9, 6, hr * .9); }
   else if (a.kind === 'helmet') { const bub = a.style === 'bubble'; o.e(hx, hy - hr * .85, 0, hr * (bub ? 1.4 : 1.2), hr * (bub ? 1.4 : 1.1), hr * (bub ? 1.4 : 1.2)); if (!bub) { o.c(hx, hy - hr * .1, 0, hr * 1.3, 2); o.b(hx + hr * 1.1, hy - hr * .8, 0, 1.4, hr * .5, hr * 1.2); o.n(hx, hy + hr * .5, 0, 1.6, 6); } }
   else if (a.kind === 'hood') o.e(hx, hy - hr * .8, 0, hr * 1.18, hr * 1.18, hr * 1.18);
@@ -255,10 +495,36 @@ function accessory(o, bp, a, i) {
   else if (a.kind === 'cape') { const bx = (A.backX || -8), by = (A.backY || 20), h = Math.max(14, (A.top || 40) * .5); o.w([bx + 3, by + h * .5, hr * .9], [bx - 6, 3, hr * 2.0], [bx - 6, 3, -hr * 2.0], 1.8); o.w([bx + 3, by + h * .5, hr * .9], [bx + 3, by + h * .5, -hr * .9], [bx - 6, 3, -hr * 2.0], 1.8); }
   else if (a.kind === 'scarf') { const nk = A.neck || [0, hy - hr, 0]; o.ring(nk[0], nk[1], 0, hr * .8, 1.9, 10, 'xz', 1.9); o.k([nk[0] + 1, nk[1] - 1, hr * .8], [nk[0] + 2, nk[1] - 10, hr * .9], 1.9, 1.4); }
   else if (a.kind === 'pack') { const bx = A.backX || -8, by = A.backY || 20; o.b(bx - 4, by + 1, 0, 8, 16 * S, 14 * S); }
-  else if (a.kind === 'sword' || a.kind === 'staff' || a.kind === 'axe' || a.kind === 'hammer' || a.kind === 'umbrella' || a.kind === 'flag' || a.kind === 'balloon' || a.kind === 'flower' || a.kind === 'heart' || a.kind === 'star' || a.kind === 'guitar' || a.kind === 'mug' || a.kind === 'shield' || a.kind === 'bone' || a.kind === 'held') {
+  else if (a.kind === 'sword' || a.kind === 'staff' || a.kind === 'wand' || a.kind === 'book' || a.kind === 'axe' || a.kind === 'hammer' || a.kind === 'umbrella' || a.kind === 'flag' || a.kind === 'balloon' || a.kind === 'flower' || a.kind === 'heart' || a.kind === 'star' || a.kind === 'guitar' || a.kind === 'mug' || a.kind === 'shield' || a.kind === 'bone' || a.kind === 'held') {
     const hnd = (a.at === 'hand2' ? A.hand2 : null) || A.hand || [0, 10, 14], hx2 = hnd[0], hy2 = hnd[1], hz = hnd[2] || (A.side || 10);
     if (a.kind === 'sword') { o.k([hx2, hy2 - 4, hz], [hx2, hy2 + 28 * S * big, hz], 1.6, .5); o.b(hx2, hy2 + 1, hz, 2, 2, 7); }
-    else if (a.kind === 'staff') { o.k([hx2, 0, hz], [hx2, hy2 + 34 * S * big, hz], 1.5, 1.5); o.e(hx2, hy2 + 36 * S * big, hz, 3.4 * S, 3.4 * S, 3.4 * S); o.c(hx2, 1, hz, 4, 2); }
+    else if (a.kind === 'staff') {
+      const top=hy2+34*S*big;
+      o.k([hx2,0,hz],[hx2,top,hz],1.65,1.35);
+      for(let y=hy2+5;y<top-5;y+=9*S) o.ring(hx2,y,hz,1.95,.55,8,'xz',.55);
+      o.e(hx2,top+3*S,hz,3.5*S,4.6*S,3.5*S);
+      o.n(hx2,top+7*S,hz,2.4*S,6*S);
+      o.ring(hx2,top+2*S,hz,4.1*S,.85,10,'xz',.85);
+      o.c(hx2,1,hz,4,2);
+    }
+    else if (a.kind === 'wand') {
+      const top=hy2+16*S*big;
+      o.k([hx2,hy2-7,hz],[hx2+1.2,top,hz],1.35,.72);
+      o.ring(hx2,top-2,hz,1.35,.45,8,'xz',.45);
+      o.e(hx2+1.2,top+2.1,hz,2.0,3.1,2.0);
+      o.n(hx2+1.2,top+4.1,hz,1.6,3.5);
+      for(const z of [-1,1]) o.e(hx2+1.2,top+1.2,hz+z*2.2,.7,.8,.7);
+    }
+    else if (a.kind === 'book') {
+      const x=hx2+3,y=hy2+7,z=hz;
+      o.b(x,y,z,13,16,3.2);
+      o.b(x+1.2,y,z+1.85,10.5,13.4,1.0);
+      o.b(x-5.9,y,z,1.8,16,3.8);
+      o.k([x-4,y-5,z+2.5],[x+4,y-5,z+2.5],.65,.65);
+      o.k([x-4,y+5,z+2.5],[x+4,y+5,z+2.5],.65,.65);
+      o.e(x,y,z+2.6,2.2,2.2,.75);
+      for(let i=0;i<5;i++) { const an=i*Math.PI*2/5-Math.PI/2; o.k([x,y,z+3.2],[x+Math.cos(an)*3.2,y+Math.sin(an)*3.2,z+3.2],.65,.35); }
+    }
     else if (a.kind === 'axe' || a.kind === 'hammer') { o.k([hx2, hy2 - 8, hz], [hx2, hy2 + 20 * S, hz], 1.4, 1.4); o.b(hx2, hy2 + 20 * S, hz, a.kind === 'axe' ? 3 : 4, 6, 10); }
     else if (a.kind === 'shield') { o.e(hx2 + 1, hy2, hz, 1.8, 9 * S * big, 7 * S * big); o.e(hx2 + 2.6, hy2, hz, 1, 2.4, 2.4); }
     else if (a.kind === 'umbrella') { o.k([hx2, 0, hz], [hx2, hy2 + 24, hz], 1, 1); o.n(hx2, hy2 + 28, hz, 18 * S, 12); }
