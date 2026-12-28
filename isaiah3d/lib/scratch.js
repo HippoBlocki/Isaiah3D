@@ -226,7 +226,9 @@ for (const [word, entry] of Object.entries(CHARACTER_VOCAB.entries)) {
   if (!LEX.has(word)) LEX.set(word, { ...entry });
 }
 for (const [word, entry] of MODEL_CATALOG.entries) {
-  if (!LEX.has(word)) LEX.set(word, { ...entry });
+  const existing = LEX.get(word);
+  if (!existing) LEX.set(word, { ...entry });
+  else if (entry.species && !existing.species) LEX.set(word, { ...existing, species: entry.species });
 }
 
 /* ---------------- tiny helpers ---------------- */
