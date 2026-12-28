@@ -153,6 +153,31 @@ const expandedCases = [
   ['Create a tortoise', 'quad'],
   ['Create a platypus', 'quad'],
 ];
+const magicCases = [
+  ['Create a wizard', 'wizard'],
+  ['Create a wizard holding a wand', 'wand'],
+  ['Create a witch holding a spellbook', 'book'],
+  ['Create a sorcerer with a staff', 'staff'],
+];
+for (const [prompt, requiredAccessory] of magicCases) {
+  const g=scratch.generate(prompt, []);
+  assert.equal(g.arch, 'upright', prompt + ': magic character should use the upright body plan');
+  assert.equal(g.unknown.length, 0, prompt + ': magical vocabulary must be recognized');
+  assert.ok(g.parts.length >= 25, prompt + ': magical model should include a detailed body and accessories');
+  if (requiredAccessory !== 'wizard') assert.ok(g.blueprint.acc.includes(requiredAccessory), prompt + ': expected magical accessory was not attached');
+}
+const detailedAnimalChecks = [
+  ['Create a panda', 'bear'],
+  ['Create a zebra', 'horse'],
+  ['Create a tortoise', 'turtle'],
+  ['Create a dragon', 'dragon'],
+];
+for (const [prompt, species] of detailedAnimalChecks) {
+  const g=scratch.generate(prompt, []);
+  assert.equal(g.unknown.length,0,prompt+': animal must be recognized');
+  assert.equal(g.blueprint.subjects.length,1,prompt+': animal must remain a single subject');
+  assert.ok(g.parts.length>=28,prompt+': animal detail geometry is missing');
+}
 for (const [prompt, expectedArch] of expandedCases) {
   const g = scratch.generate(prompt, []);
   assert.equal(g.arch, expectedArch, prompt + ': wrong catalogue body plan');
