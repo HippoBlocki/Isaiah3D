@@ -148,7 +148,18 @@ function upright(o, bp, M) {
   if (dino) { o.s(4, ty + 2, 0, TW * 1.5, TY * .95, TD * 1.25); o.s(-8, ty - 1, 0, TW * 1.3, TY * .9, TD * 1.2); } else { o.s(0, ty, 0, TW, TY, TD); o.s(0, ty - TY * .35, 0, TW * 1.06, TY * .72, TD * 1.06); }
   /* legs */
   if (fishtail) { const pts = [[0, ty - TY * .6, 0, TW * .95], [-5, ty - TY * 1.3, 0, TW * .75], [-13, 7, 0, TW * .5], [-21, 5, 0, TW * .38]]; o.chain(pts); o.w([-21, 5, 0], [-33, 14, 11], [-29, 5, 0], 1.7); o.w([-21, 5, 0], [-33, 14, -11], [-29, 5, 0], 1.7); o.w([-21, 5, 0], [-33, -0.5, 9], [-29, 5, 0], 1.7); }
-  else for (const z of [1, -1]) { const hx = dino ? -3 : 0, lw = TD * .58 * (dino ? 1.25 : 1); o.limb([hx, ty - TY * .6, z * lw], [hx + (dino ? 1 : 0), 2.6, z * lw], TW * .38 * (dino ? 1.5 : 1), TW * .3 * (dino ? 1.1 : 1)); o.e(hx + 3.4, 2.4, z * lw, TW * .62 * (dino ? 1.1 : 1), 2.6, TW * .4); }
+  else if (bp.ridingRole) {
+    /* Seated rider: bent thighs straddle the mount and the lower legs hang down its sides. */
+    const seatY = ty - TY * .6, lw = TD * .58;
+    for (const z of [1, -1]) {
+      const hip = [0, seatY, z * lw * .45];
+      const knee = [8, seatY - 5, z * (lw + 5.5)];
+      const ankle = [5, seatY - 15, z * (lw + 8)];
+      o.limb(hip, knee, TW * .34, TW * .3);
+      o.limb(knee, ankle, TW * .29, TW * .23);
+      o.e(ankle[0] + 1.4, ankle[1] - .8, ankle[2], TW * .35, 2, TW * .28);
+    }
+  } else for (const z of [1, -1]) { const hx = dino ? -3 : 0, lw = TD * .58 * (dino ? 1.25 : 1); o.limb([hx, ty - TY * .6, z * lw], [hx + (dino ? 1 : 0), 2.6, z * lw], TW * .38 * (dino ? 1.5 : 1), TW * .3 * (dino ? 1.1 : 1)); o.e(hx + 3.4, 2.4, z * lw, TW * .62 * (dino ? 1.1 : 1), 2.6, TW * .4); }
   /* head */
   const HR = 7.8 * headP; const neckTop = ty + TY * .9 + (dino ? 2 : 0);
   const hx = dino ? TW * 1.7 : 0, hy = neckTop + HR * (dino ? 1.1 : .75);
@@ -174,8 +185,12 @@ function upright(o, bp, M) {
     const innerDepth = dino ? TW * .72 : TD * .42;
     const outerDepth = dino ? TW * 1.02 : TD * .96;
     const shoulder = [sx + .2, sy, side * innerDepth];
-    const elbow = [sx + 1.2 + row * .6, sy - aLen * .4, side * (innerDepth + (outerDepth - innerDepth) * .65)];
-    const wrist = [sx + 2.1 + row * .6, sy - aLen * .82, side * outerDepth];
+    const elbow = bp.fightingRole
+      ? [sx + (row ? 7 : 10), sy + (row ? 6 : -1), side * (innerDepth + (outerDepth - innerDepth) * .65)]
+      : [sx + 1.2 + row * .6, sy - aLen * .4, side * (innerDepth + (outerDepth - innerDepth) * .65)];
+    const wrist = bp.fightingRole
+      ? [sx + (row ? 10 : 17), sy + (row ? 10 : -4), side * outerDepth]
+      : [sx + 2.1 + row * .6, sy - aLen * .82, side * outerDepth];
     o.e(shoulder[0], shoulder[1], shoulder[2], 2.2, 2.5, 2.2);
     o.limb(shoulder, elbow, 2.0, 1.75);
     o.limb(elbow, wrist, 1.75, 1.45);
@@ -193,7 +208,7 @@ function upright(o, bp, M) {
   if (M.PRE.staff || T.staff) bp.acc.unshift({ kind: 'staff', cnt: 1, adj: [], at: 'hand', auto: true });
   if (M.PRE.pack) bp.acc.unshift({ kind: 'pack', cnt: 1, adj: [], at: 'back', auto: true });
   if (M.PRE.hood) bp.acc.unshift({ kind: 'hood', cnt: 1, adj: [], at: 'top', auto: true });
-  o.A = { head: [hx, hy, 0], hr: HR, headTop: [hx - 1, hy + HR * .95, 0], back: [-TW * .9, ty, 0], side: TW + 3, hand: hands[0] || [4, ty - 6, TW + 6], hand2: hands[1] || [4, ty - 6, -(TW + 6)], top: hy + HR, rx: TW, rz: TD, backX: -TD * 1.2, backY: ty, front: hx + HR * 1.4, radius: Math.max(TW * 2.4, 14), neck: [hx * .5, neckTop, 0], needsBase: true, torsoY: ty, torsoR: TW, torsoZ: TD, ground: 0 };
+  o.A = { head: [hx, hy, 0], hr: HR, seat: [0, ty - TY * .6, 0], headTop: [hx - 1, hy + HR * .95, 0], back: [-TW * .9, ty, 0], side: TW + 3, hand: hands[0] || [4, ty - 6, TW + 6], hand2: hands[1] || [4, ty - 6, -(TW + 6)], top: hy + HR, rx: TW, rz: TD, backX: -TD * 1.2, backY: ty, front: hx + HR * 1.4, radius: Math.max(TW * 2.4, 14), neck: [hx * .5, neckTop, 0], needsBase: true, torsoY: ty, torsoR: TW, torsoZ: TD, ground: 0 };
 }
 
 /* ---------- birds ---------- */
