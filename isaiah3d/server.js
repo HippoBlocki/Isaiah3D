@@ -209,7 +209,7 @@ app.post('/api/assistant', wrap(async (req, res) => {
     const safety = await require('./lib/modelcreator').resolvePrompt(message);
     if (safety.blocked) throw bad('That request cannot be used to generate a 3D model. Use a clear, safe everyday-object description.', 400);
   }
-  res.json(assist(message, req.body?.context || {}));
+  res.json(await assist(message, req.body?.context || {}));
 }));
 app.post('/api/assistant/model-preview/:id', wrap(async (req, res) => {
   const row = q.get('SELECT model_file FROM ai_kb WHERE id=? AND enabled=1', +req.params.id);
@@ -471,7 +471,7 @@ app.get('/api/admin/health', adminRoute('health', (req, res) => {
   const checks = []; const add = (name, level, msg) => checks.push({ name, level, message: msg });
   add('Website', 'ok', `The website is running (up ${Math.round((Date.now() - started) / 60000)} minutes).`);
   try { q.get('SELECT 1'); add('Database', 'ok', CF ? 'The database is working (managed by Cloudflare).' : `The database is working (${(require('fs').statSync(core.DB_PATH).size / 1048576).toFixed(1)} MB).`); } catch { add('Database', 'bad', 'The website cannot read its database. Contact your developer right away.'); }
-  try { const r = assist('hello'); add('AI assistant', r.reply ? 'ok' : 'warn', r.reply ? 'The assistant answers questions normally.' : 'The assistant gave an empty answer.'); } catch { add('AI assistant', 'bad', 'The assistant crashed when asked a test question.'); }
+  try { const r = await assist('hello'); add('AI assistant', r.reply ? 'ok' : 'warn', r.reply ? 'The assistant answers questions normally.' : 'The assistant gave an empty answer.'); } catch { add('AI assistant', 'bad', 'The assistant crashed when asked a test question.'); }
   const failed = q.get("SELECT COUNT(*) c FROM outbox WHERE status='failed' AND at>?", new Date(Date.now() - 86400000).toISOString()).c;
   if (!mailConfigured()) add('Email', 'warn', "Email sending isn't set up yet. Customer emails are being saved in the Outbox but NOT delivered. Ask your developer to add RESEND_API_KEY and MAIL_FROM.");
   else add('Email', failed ? 'warn' : 'ok', failed ? `${failed} email(s) failed in the last 24 hours. Check the Outbox.` : 'Emails are sending normally.');
@@ -995,7 +995,7 @@ app.put('/api/admin/ai/kb/:id', adminRoute('aiteach', (req, res) => { validateAi
 try { require('./lib/modelcreator').install(app, { adminRoute, wrap, bad, str, limited, logActivity, files, previewBin, shapeJob, cleanSpec, sendPrev, saveUpload, db, q }); } catch (e) { console.error('modelcreator:', e.message); }
 app.delete('/api/admin/ai/kb/:id', adminRoute('ai', (req, res) => { aikb.remove(+req.params.id); res.json({ kb: aikb.list() }); }));
 app.delete('/api/admin/ai/unanswered/:id', adminRoute('aiteach', (req, res) => { if (req.params.id === 'all') q.run('DELETE FROM ai_unanswered'); else q.run('DELETE FROM ai_unanswered WHERE id=?', +req.params.id); res.json({ unanswered: aikb.unanswered() }); }));
-app.post('/api/admin/ai/test', adminRoute('aiteach', (req, res) => res.json(assist(str(req.body?.message, 600), { noLog: true }))));
+app.post('/api/admin/ai/test', adminRoute('aiteach', async (req, res) => res.json(await assist(str(req.body?.message, 600), { noLog: true }))));
 app.get('/api/admin/ai/export', adminRoute('ai', (req, res) => { res.set('Content-Disposition', 'attachment; filename="ai-knowledge.json"'); res.json({ entries: aikb.list().map(({ title, answer, keywords, category, link_label, link_url, model_file, model_name, enabled }) => ({ title, answer, keywords, category, link_label, link_url, model_file, model_name, enabled })) }); }));
 app.post('/api/admin/ai/import', adminRoute('ai', (req, res) => { let n = 0, skipped = 0; for (const e of (req.body?.entries || []).slice(0, 300)) { try { aikb.add(e); n++; } catch { skipped++; } } logActivity(req.admin.email, 'AI knowledge imported', `${n} added, ${skipped} skipped`); res.json({ added: n, skipped, kb: aikb.list() }); }));
 
