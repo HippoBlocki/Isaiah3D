@@ -469,7 +469,10 @@ function generate(text, lessons = []) {
       const sourceBounds = boundsOfParts(r.o.P);
       const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
       const scale = .28;
-      const target = [mouth[0] + 2.5, mouth[1] + .5, (mouth[2] || 0) + (main.side || 6) * .78];
+      /* Place food by its surface radius at the mouth, not by its centre.
+         This creates a small bite/contact point without burying the food in the head. */
+      const foodHalfX = (sourceBounds[3] - sourceBounds[0]) * .5 * scale;
+      const target = [mouth[0] + foodHalfX - .35, mouth[1], mouth[2] || 0];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
     } else if (ridingLayout && i > 0) {
@@ -493,7 +496,7 @@ function generate(text, lessons = []) {
     }
     for (const p of r.o.P) parts.push(transform ? transform(p) : (shiftX || shiftZ ? moved(p, shiftX, shiftZ) : p));
     for (const c of r.o.C) cuts.push(transform ? transform(c) : (shiftX || shiftZ ? moved(c, shiftX, shiftZ) : c));
-    radius = Math.max(radius, r.o.A.radius || 0); needsBase = needsBase || r.o.A.needsBase || built.length > 1;
+    radius = Math.max(radius, r.o.A.radius || 0); needsBase = needsBase || !!r.o.A.needsBase;
   });
   if (built.length > 1 && !underLayout && !holdingLayout && !eatingLayout && !ridingLayout && !fightingLayout) {
     let lo = 1e9, hi = -1e9;
