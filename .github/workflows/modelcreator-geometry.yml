@@ -10,6 +10,8 @@ on:
       - "isaiah3d/lib/scratch.js"
       - "isaiah3d/lib/sdf.js"
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
+      - "isaiah3d/scripts/audit-smoke.js"
+      - "isaiah3d/public/modelcreator-ui.js"
       - "isaiah3d/public/app.js"
       - "isaiah3d/public/compute.js"
       - "isaiah3d/wrangler.jsonc"
