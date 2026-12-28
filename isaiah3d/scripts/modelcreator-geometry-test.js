@@ -202,7 +202,7 @@ for (const [prompt, species] of detailedAnimalChecks) {
   assert.equal(g.unknown.length,0,prompt+': animal must be recognized');
   assert.equal(g.blueprint.subjects.length,1,prompt+': animal must remain a single subject');
   assert.equal(scratch.understand(prompt, []).bp.subject.species, species, prompt+': expected species-specific builder was not selected');
-  assert.ok(g.parts.length>=18,prompt+': animal detail geometry is missing');
+  assert.ok(g.parts.length>=18,prompt+': animal detail geometry is missing (parts=' + g.parts.length + ')');
 }
 for (const [prompt, expectedArch] of expandedCases) {
   const g = scratch.generate(prompt, []);
