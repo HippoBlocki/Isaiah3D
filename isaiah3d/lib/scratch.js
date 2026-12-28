@@ -438,7 +438,7 @@ function generate(text, lessons = []) {
       const sourceBounds = boundsOfParts(r.o.P);
       const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
       const scale = .28;
-      const target = [mouth[0] + 2.5, mouth[1] + .5, mouth[2] || 0];
+      const target = [mouth[0] + 2.5, mouth[1] + .5, (mouth[2] || 0) + (main.side || 6) * .78];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
     } else if (ridingLayout && i > 0) {
@@ -448,7 +448,7 @@ function generate(text, lessons = []) {
       const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
       const scale = .42;
       const seat = r.o.A?.seat || center;
-      const target = [back[0], back[1] + 1.2, back[2] || 0];
+      const target = [back[0], back[1] + 8, back[2] || 0];
       transform = (part) => placeScaled(part, scale, target[0] - seat[0] * scale, target[1] - seat[1] * scale, target[2] - seat[2] * scale);
       interactionScales[i] = scale;
     } else if (underLayout) {
