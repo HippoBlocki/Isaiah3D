@@ -472,7 +472,7 @@ function upright(o, bp, M) {
       for(let i=0;i<3;i++) o.k([0,ty*.42+i*4,z*TD*.92],[0,ty*.42+i*4+2,z*(TD*1.02)],.55,.45);
     }
   }
-  o.A = { head: [hx, hy, 0], hr: HR, seat: [0, ty - TY * .6, 0], headTop: [hx - 1, hy + HR * .95, 0], back: [-TW * .9, ty, 0], side: TW + 3, hand: hands[0] || [4, ty - 6, TW + 6], hand2: hands[1] || [4, ty - 6, -(TW + 6)], top: hy + HR, rx: TW, rz: TD, backX: -TD * 1.2, backY: ty, front: hx + HR * 1.4, radius: Math.max(TW * 2.4, 14), neck: [hx * .5, neckTop, 0], needsBase: true, torsoY: ty, torsoR: TW, torsoZ: TD, ground: 0 };
+  o.A = { head: [hx, hy, 0], hr: HR, mouth: [hx + HR * 1.05, hy - HR * .38, 0], seat: [0, ty - TY * .6, 0], headTop: [hx - 1, hy + HR * .95, 0], back: [-TW * .9, ty, 0], side: TW + 3, hand: hands[0] || [4, ty - 6, TW + 6], hand2: hands[1] || [4, ty - 6, -(TW + 6)], top: hy + HR, rx: TW, rz: TD, backX: -TD * 1.2, backY: ty, front: hx + HR * 1.4, radius: Math.max(TW * 2.4, 14), neck: [hx * .5, neckTop, 0], needsBase: true, torsoY: ty, torsoR: TW, torsoZ: TD, ground: 0 };
 }
 
 /* ---------- birds ---------- */
