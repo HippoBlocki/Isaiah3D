@@ -12,7 +12,7 @@ const CHARACTERS = [
   ['wario','upright',{bulk:1.35,head:1.18}], ['waluigi','upright',{hgt:1.18,leg:1.12}],
   ['princesspeach|peach','upright',{head:1.15}], ['princessdaisy|daisy','upright',{head:1.15}],
   ['rosalina','upright',{hgt:1.12}], ['toad','upright',{head:1.45,leg:0.72}],
-  ['yoshi','quad',{snout:1.2,tail:'long',leg:1.15,bulk:1.12}], ['bowser','quad',{bulk:1.35,tail:'long',horns:'small',shell:1}],
+  ['yoshi','upright',{snout:1.4,tail:'long',leg:1.15,bulk:1.12,arm:1.15}], ['bowser','quad',{bulk:1.35,tail:'long',horns:'small',shell:1}],
   ['bowserjr','quad',{bulk:1.12,tail:'long',shell:1}], ['donkeykong|kingkong','upright',{bulk:1.4,arm:1.55,leg:0.82,head:1.12}],
   ['diddykong|dixiekong','upright',{arm:1.25,leg:0.9,tail:'long'}], ['kingkrool','upright',{bulk:1.4,tail:'long'}],
   ['kirby','upright',{bulk:1.55,head:1.45,arm:0.65,leg:0.55}], ['metaknight','upright',{bulk:0.9}],
@@ -73,15 +73,16 @@ const CHARACTERS = [
   ['mowgli','upright',{bulk:0.9}], ['baloo','upright',{bulk:1.4}], ['bagheera','quad',{bulk:0.9,tail:'long'}]
 ];
 
+const speciesByWord = {"horse":"horse","donkey":"donkey","mule":"donkey","giraffe":"giraffe","elephant":"elephant","mammoth":"elephant","rabbit":"rabbit","bunny":"rabbit","hare":"rabbit","bear":"bear","panda":"bear","grizzly":"bear","teddy":"bear","turtle":"turtle","tortoise":"turtle","pig":"pig","hog":"pig","boar":"pig","piglet":"pig","cat":"cat","kitten":"cat","lynx":"cat","lion":"lion","tiger":"lion","leopard":"cat","panther":"cat","jaguar":"cat","cougar":"cat","fox":"fox","deer":"deer","elk":"deer","moose":"deer","reindeer":"deer","stag":"deer","dragon":"dragon","wyvern":"dragon","drake":"dragon","yoshi":"dinosaur","bowser":"turtle","bowserjr":"turtle","eevee":"fox","charizard":"dragon","squirtle":"turtle","spyro":"dragon","whiterabbit":"rabbit","cheshirecat":"cat","tigger":"lion","eeyore":"donkey","aslan":"lion","bagheera":"cat","baloo":"bear"};
 const phraseAliases = [["donkey kong","donkeykong"],["king kong","donkeykong"],["diddy kong","diddykong"],["dixie kong","dixiekong"],["king k rool","kingkrool"],["princess peach","princesspeach"],["princess daisy","princessdaisy"],["bowser jr","bowserjr"],["bowser junior","bowserjr"],["meta knight","metaknight"],["king dedede","kingdedede"],["dr eggman","dreggman"],["doctor eggman","dreggman"],["crash bandicoot","crashbandicoot"],["coco bandicoot","cocobandicoot"],["ms pacman","mspacman"],["mega man","megaman"],["samus aran","samusaran"],["hero of hyrule","link"],["princess zelda","princesszelda"],["skull kid","skullkid"],["fox mccloud","foxmccloud"],["falco lombardi","falcolombardi"],["captain falcon","captainfalcon"],["steve minecraft","steveminecraft"],["minecraft steve","minecraftsteve"],["alex minecraft","alexminecraft"],["minecraft alex","minecraftalex"],["iron golem","irongolem"],["among us crewmate","amonguscrewmate"],["fall guys bean","fallguysbean"],["hollow knight","hollowknight"],["madeline celeste","madelineceleste"],["harry potter","harrypotter"],["hermione granger","hermionegranger"],["ron weasley","ronweasley"],["albus dumbledore","albusdumbledore"],["rubeus hagrid","rubeushagrid"],["severus snape","severussnape"],["draco malfoy","dracomalfoy"],["luna lovegood","lunalovegood"],["neville longbottom","nevillelongbottom"],["percy jackson","percyjackson"],["annabeth chase","annabethchase"],["grover underwood","groverunderwood"],["nico di angelo","nicodiangelo"],["thalia grace","thaliagrace"],["frodo baggins","frodobaggins"],["samwise gamgee","samwisegamgee"],["bilbo baggins","bilbobaggins"],["alice in wonderland","alicewonderland"],["mad hatter","madhatter"],["white rabbit","whiterabbit"],["cheshire cat","cheshirecat"],["peter pan","peterpan"],["tinker bell","tinkerbell"],["captain hook","captainhook"],["wendy darling","wendydarling"],["winnie the pooh","winniethepooh"],["pooh bear","poohbear"],["paddington bear","paddingtonbear"],["sherlock holmes","sherlockholmes"],["dr watson","drwatson"],["john watson","johnwatson"],["little john","littlejohn"],["pippi longstocking","pippilongstocking"],["matilda wormwood","matildawormwood"],["charlie bucket","charliebucket"],["oompa loompa","oompaloompa"],["dorothy gale","dorothygale"],["tin woodman","tinwoodman"],["tin man","tinman"],["cowardly lion","cowardlylion"],["lucy pevensie","lucypevensie"],["edmund pevensie","edmundpevensie"],["peter pevensie","peterpevensie"],["susan pevensie","susanpevensie"],["katniss everdeen","katnisseverdeen"],["peeta mellark","peetamellark"],["miles tails prower","milestailsprower"],["the mad hatter","madhatter"],["the cheshire cat","cheshirecat"]]
 const entries = {};
 for (const [aliases, arch, preset] of CHARACTERS) {
   const names = aliases.split('|');
   const token = names[0];
-  entries[token] = { arch, preset, name: token, word: token };
+  entries[token] = { arch, preset, name: token, word: token, species: speciesByWord[token] || null };
   for (const alias of names) {
-    entries[alias] = { arch, preset, name: token, word: alias };
+    entries[alias] = { arch, preset, name: token, word: alias, species: speciesByWord[token] || speciesByWord[alias] || null };
   }
 }
 phraseAliases.sort((a, b) => b[0].length - a[0].length);
-module.exports = { phraseAliases, entries };
+module.exports = { phraseAliases, entries, speciesByWord };

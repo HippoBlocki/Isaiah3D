@@ -219,7 +219,7 @@ const RELATION_WORDS = {
 const CONNECT = new Set('with wearing holding carrying eating eats munching biting devouring fighting fight battling battles wrestling dueling attacking versus vs against riding rides mounting has have having plus featuring using sporting rocking and on under'.split(' '));
 
 const LEX = new Map(), ACC = new Map();
-for (const line of LEX_SRC) { const [names, arch, pre] = line.split('|'); const preset = {}; for (const kv of (pre || '').trim().split(/\s+/).filter(Boolean)) { const [k, v] = kv.split('='); preset[k] = isNaN(+v) ? v : +v; } for (const n of names.trim().split(/\s+/)) if (!LEX.has(n)) LEX.set(n, { arch, preset, name: names.trim().split(/\s+/)[0], word: n }); }
+for (const line of LEX_SRC) { const [names, arch, pre] = line.split('|'); const preset = {}; for (const kv of (pre || '').trim().split(/\s+/).filter(Boolean)) { const [k, v] = kv.split('='); preset[k] = isNaN(+v) ? v : +v; } for (const n of names.trim().split(/\s+/)) if (!LEX.has(n)) LEX.set(n, { arch, preset, name: names.trim().split(/\s+/)[0], word: n, species: CHARACTER_VOCAB.speciesByWord[n] || null }); }
 for (const line of ACC_SRC) { const [names, kind, at] = line.split('|'); for (const n of names.split(' ')) ACC.set(n, { kind, at }); }
 for (const [word, entry] of Object.entries(CHARACTER_VOCAB.entries)) {
   if (!LEX.has(word)) LEX.set(word, { ...entry });
