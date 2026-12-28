@@ -58,7 +58,7 @@ function speciesQuad(o, bp, M, species) {
     body(-2,22,0,25*bulk,20*bulk,18*bulk); head(22,34,0,13,14,12);
     for(const z of [-1,1]){head(17,35,z*14,10,13,2.2);o.k([29,29,z*7],[38,25,z*9],2.2,.4);}
     for(const x of [-18,16])for(const z of [-1,1])limb([x,20,z*11],[x+1,3,z*12],7,6);
-    tail([[-26,23,0,3],[-32,18,0,2.2],[-35,13,0,1.2],[31,27,0,3],[35,20,0,2],[38,11,0,1]]);
+    tail([[-26,23,0,3],[-32,18,0,2.2],[-35,13,0,1.2]]);o.chain([[31,27,0,5],[35,20,0,4],[38,11,0,3],[35,4,0,2.2]]);
     A={head:[22,34,0],hr:13,headTop:[22,48,0],mouth:[38,11,0],back:[-4,39,0],top:49,front:44,rx:29,rz:19,side:20,hand:[10,20,22],radius:34,backX:-28,backY:35};
   } else if (species === 'giraffe') {
     body(-3,19,0,24*len,13*bulk,10*bulk);
