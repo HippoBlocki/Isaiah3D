@@ -2,7 +2,7 @@ name: Model Creator geometry regression
 
 on:
   push:
-    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests, fix/automatic-model-feedback-loop, fix/ensure-live-feedback-browser-assets, fix/held-object-composition, feat/expanded-character-and-scene-vocabulary]
+    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests, fix/automatic-model-feedback-loop, fix/ensure-live-feedback-browser-assets, fix/held-object-composition, feat/expanded-character-and-scene-vocabulary, fix/species-specific-character-shapes]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
       - "isaiah3d/lib/scratch-build.js"
