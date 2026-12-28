@@ -374,7 +374,7 @@ function buildOne(bp, subj) {
   const M = { T, PRE, cnt, str, pr };
   if (bp.flags.wings && !T.wings) T.wings = 2; if (bp.flags.horns && !T.horns) T.horns = 'small'; if (bp.flags.spiky && !T.spikes) T.spikes = 8;
   (bp.subject && bp.subject.word ? null : null);
-  const fn = A[arch] || A.generic; const sbp = { ...bp, subject: subj, acc: bp.acc.slice() };
+  const fn = A[arch] || A.generic; const sbp = { ...bp, subject: subj, acc: bp.acc.slice(), ridingRole: bp.relation === 'riding' && subj.word === bp.subjects[1]?.word, fightingRole: bp.relation === 'fighting' };
   fn(o, sbp, M);
   return { o, acc: sbp.acc, M };
 }
@@ -433,8 +433,8 @@ function generate(text, lessons = []) {
       const mouth = main.mouth || [head[0] + hr * 1.1, head[1] - hr * .25, head[2] || 0];
       const sourceBounds = boundsOfParts(r.o.P);
       const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
-      const scale = .48;
-      const target = [mouth[0] + 2.5, mouth[1] + .5, mouth[2] + (main.side || 6) * .45];
+      const scale = .28;
+      const target = [mouth[0] + 2.5, mouth[1] + .5, mouth[2] || 0];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
     } else if (ridingLayout && i > 0) {
@@ -443,8 +443,9 @@ function generate(text, lessons = []) {
       const sourceBounds = boundsOfParts(r.o.P);
       const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
       const scale = .42;
-      const target = [back[0], Math.max(back[1] + 7, (main.top || back[1] + 18) * .72), back[2] || 0];
-      transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
+      const seat = r.o.A?.seat || center;
+      const target = [back[0], back[1] + 1.2, back[2] || 0];
+      transform = (part) => placeScaled(part, scale, target[0] - seat[0] * scale, target[1] - seat[1] * scale, target[2] - seat[2] * scale);
       interactionScales[i] = scale;
     } else if (underLayout) {
       if (i === 1) shiftX = Math.max(12, Math.min(20, (built[0].o.A?.radius || 18) * .62));
