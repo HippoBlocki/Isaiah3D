@@ -110,8 +110,43 @@ function speciesQuad(o, bp, M, species) {
     for(const z of [-1,1]){o.w([3,31,z*8],[0,56,z*25],[-18,28,z*15],2);o.w([3,31,z*8],[-18,28,z*15],[-10,22,z*8],2);o.k([22,40,z*4],[17,49,z*5],2,.4);}
     for(let i=0;i<7;i++)o.n(10-i*7,35,0,2.3,7);
     A={head:[24,34,0],hr:10,headTop:[24,44,0],mouth:[34,30,0],back:[0,35,0],top:57,front:36,rx:32,rz:27,side:28,hand:[12,20,28],radius:40,backX:-28,backY:27};
-  } else return false;
-  /* Small raised details make the silhouette read as an animal instead of a few fused blobs. */
+  } else if (species === 'dog' || species === 'wolf') {
+    body(-2,19,0,25*len,13*bulk,12*bulk);head(21,31,0,9,9,8);head(30,27,0,7,4.5,5.5);
+    for(const z of [-1,1]){head(16,35,z*6,4,6,2.3);if(species==='wolf')o.n(16,40,z*6,2.8,7);}
+    for(const x of [-18,15])for(const z of [-1,1])limb([x,18,z*7],[x+1,3,z*8],4.4,3.5);
+    tail([[-26,22,0,3],[-32,28,0,2.7],[-34,35,0,1.7]]);
+    A={head:[21,31,0],hr:9,headTop:[21,40,0],mouth:[36,26,0],back:[-2,32,0],top:43,front:38,rx:29,rz:14,side:16,hand:[10,18,18],radius:33,backX:-28,backY:26};
+  } else if (species === 'cow' || species === 'sheep' || species === 'goat') {
+    const wool=species==='sheep';
+    body(-2,20,0,27*len,16*bulk,14*bulk);head(23,34,0,9,10,8);head(31,29,0,6,5,7);
+    for(const x of [-19,17])for(const z of [-1,1])limb([x,19,z*9],[x+1,3,z*9],wool?4.2:5,3.5);
+    for(const z of [-1,1]){o.k([18,39,z*5],[13,47,z*8],2.2,.6);head(14,36,z*12,4,2,2);}
+    if(species==='cow'){head(5,8,0,5,6,5);o.e(4,4,0,4,2,4);for(const z of [-1,1])o.n(21,44,z*4,2,7);}
+    if(species==='goat'){for(const z of [-1,1])o.k([17,41,z*4],[15,53,z*7],2.3,.6);o.n(27,23,0,2.2,7);}
+    if(wool) for(let i=0;i<13;i++){const an=i*TAU/13;o.e(-3+Math.cos(an)*20,31+Math.sin(an)*11,Math.sin(an)*12,6.0,5.4,5.2);}
+    tail([[-28,24,0,2],[-32,18,0,1]]);
+    A={head:[23,34,0],hr:9,headTop:[23,44,0],mouth:[36,29,0],back:[-2,36,0],top:55,front:38,rx:30,rz:16,side:17,hand:[10,18,18],radius:34,backX:-29,backY:28};
+  } else if (species === 'camel') {
+    body(-2,22,0,27*len,14*bulk,12*bulk);o.e(-7,37,0,9,10,8);if(bp.subject.word==='camel'||bp.subject.word==='dromedary')o.e(-12,38,0,8,9,7);
+    for(const x of [-20,17])for(const z of [-1,1])limb([x,22,z*7],[x+2,3,z*7],3.2,2.5);
+    o.k([16,26,0],[22,48,0],5,3.6);head(23,53,0,6.5,7,6);head(29,49,0,4,3,4);
+    tail([[-29,25,0,2],[-34,20,0,1]]);
+    A={head:[23,53,0],hr:6.5,headTop:[23,60,0],mouth:[34,48,0],back:[-2,42,0],top:62,front:36,rx:31,rz:14,side:15,hand:[12,22,16],radius:36,backX:-30,backY:31};
+  } else if (species === 'crocodile') {
+    body(-2,13,0,31*len,9*bulk,11*bulk);head(26,17,0,12,7,9);head(37,14,0,11,3.5,7);
+    for(const x of [-18,13])for(const z of [-1,1]){limb([x,12,z*7],[x+3,3,z*12],3.4,2.3);for(let j=-1;j<=1;j++)o.k([x+4,3,z*12+j*1.5],[x+6,2,z*12+j*1.5],.7,.3);}
+    tail([[-27,15,0,8],[-39,12,0,6],[-51,9,0,3.8],[-62,6,0,1.4]]);
+    for(let i=0;i<9;i++){const x=18-i*6;o.n(x,22-i*.3,0,2.2,5);}
+    for(const z of [-1,1])for(let i=0;i<5;i++)o.n(8-i*6,18,z*9,1.4,3.1);
+    A={head:[26,17,0],hr:12,headTop:[26,24,0],mouth:[44,13,0],back:[-2,24,0],top:27,front:49,rx:34,rz:13,side:15,hand:[15,14,18],radius:38,backX:-32,backY:20};
+  } else if (species === 'triceratops') {
+    body(-1,19,0,27,15,15);head(22,29,0,12,10,12);o.e(10,36,0,13,12,14);
+    for(const x of [-18,16])for(const z of [-1,1])limb([x,18,z*9],[x+2,3,z*11],5.3,4.0);
+    for(const z of [-1,1])o.k([25,36,z*5],[35,46,z*8],2.8,.35);
+    o.k([31,32,0],[39,36,0],3,.35);head(34,24,0,6,4,8);
+    tail([[-27,21,0,4],[-35,16,0,2],[-40,12,0,.8]]);
+    A={head:[22,29,0],hr:12,headTop:[22,41,0],mouth:[42,23,0],back:[0,35,0],top:47,front:44,rx:32,rz:17,side:18,hand:[12,20,22],radius:36,backX:-29,backY:25};
+ read as an animal instead of a few fused blobs. */
   const [hx,hy,hz]=A.head, hr=A.hr || 7, faceX=hx+hr*.64;
   for(const z of [-1,1]) {
     o.e(faceX,hy+hr*.25,hz+z*hr*.72,1.65,1.9,1.1);
