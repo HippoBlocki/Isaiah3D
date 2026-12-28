@@ -263,6 +263,35 @@ function buildLines(items) {
       lines.push({ type: 'product', vendor_id: p.vendor_id || 0, product_id: p.id, slug: p.slug, name: p.name, qty, color, quality: qualityKey, unit_cents: roundQ(p.price_cents * QUALITY[qualityKey].price), print_min: Math.round(p.print_min * (qualityKey === 'fast' ? 0.7 : qualityKey === 'high' ? 1.6 : 1)), grams: p.filament_g, consume: [consumeFor(p, qty, color, qualityKey)] });
     }
   }
+  // Validate the complete cart, not each line in isolation. Customers can add
+  // the same product more than once (including different colors/qualities), and
+  // bundles/custom designs can consume the same stock or spool as other lines.
+  const productQty = new Map();
+  const filamentGrams = new Map();
+  for (const line of lines) {
+    for (const item of line.consume || []) {
+      if (item.product_id) productQty.set(item.product_id, (productQty.get(item.product_id) || 0) + (Number(item.qty) || 0));
+      if (item.color && item.material && Number(item.grams) > 0) {
+        const vendorId = Number(line.vendor_id || 0);
+        const key = [vendorId, String(item.material).toLowerCase(), String(item.color).toLowerCase()].join('|');
+        const entry = filamentGrams.get(key) || { vendorId, material: item.material, color: item.color, grams: 0 };
+        entry.grams += Number(item.grams);
+        filamentGrams.set(key, entry);
+      }
+    }
+  }
+  for (const [productId, qty] of productQty) {
+    const product = q.get('SELECT name,stock,made_to_order FROM products WHERE id=?', productId);
+    if (product && !product.made_to_order && product.stock < qty) {
+      throw bad(`Only ${product.stock} of "${product.name}" left for the entire cart.`);
+    }
+  }
+  for (const item of filamentGrams.values()) {
+    const status = core.colorStatus(item.material, item.color, item.grams, item.vendorId);
+    if (status.tracked && !status.available) {
+      throw bad(`There isn't enough ${item.color} filament for the entire cart.`);
+    }
+  }
   return { lines, hasCustom };
 }
 // Best of: visible sale prices (automatic) or a secret/entered code. They never stack, so a friend code can't pile on top of a sale.
