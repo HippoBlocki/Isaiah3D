@@ -2,7 +2,7 @@ name: Model Creator geometry regression
 
 on:
   push:
-    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests, fix/automatic-model-feedback-loop]
+    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests, fix/automatic-model-feedback-loop, fix/ensure-live-feedback-browser-assets]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
       - "isaiah3d/lib/scratch-build.js"
@@ -23,6 +23,11 @@ on:
       - "isaiah3d/public/gen-worker.js"
       - "isaiah3d/lib/browser-gen.js"
       - "isaiah3d/scripts/build-gen.js"
+      - "isaiah3d/scripts/build-feedback-assets.js"
+      - "isaiah3d/public/index.html"
+      - "isaiah3d/public/app-feedback.js"
+      - "isaiah3d/public/admin-feedback.js"
+      - "isaiah3d/public/modelcreator-ui-feedback.js"
   workflow_dispatch:
 
 permissions:
@@ -45,6 +50,9 @@ jobs:
       - name: Rebuild the browser 3D worker from current source
         working-directory: isaiah3d
         run: npm run build:gen
+      - name: Build cache-busted feedback UI assets
+        working-directory: isaiah3d
+        run: node scripts/build-feedback-assets.js
       - name: Check generator syntax
         run: |
           node --check isaiah3d/lib/scratch-build.js
@@ -56,6 +64,10 @@ jobs:
           node --check isaiah3d/public/admin.js
           node --check isaiah3d/public/app.js
           node --check isaiah3d/public/gen-worker.js
+          node --check isaiah3d/public/app-feedback.js
+          node --check isaiah3d/public/admin-feedback.js
+          node --check isaiah3d/public/modelcreator-ui-feedback.js
+          node --check isaiah3d/scripts/build-feedback-assets.js
           node --check isaiah3d/scripts/modelcreator-geometry-test.js
       - name: Check AI model attachments, scratch catalog behavior, and cat, castle, human, dragon, and unknown-word previews
         working-directory: isaiah3d
@@ -79,12 +91,12 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add isaiah3d/public/gen-worker.js
+          git add isaiah3d/public/gen-worker.js isaiah3d/public/index.html isaiah3d/public/app-feedback.js isaiah3d/public/admin-feedback.js isaiah3d/public/modelcreator-ui-feedback.js
           if git diff --cached --quiet; then
-            echo "Browser worker already matches source."
+            echo "Generated browser assets already match source."
             exit 0
           fi
-          git commit -m "Rebuild browser 3D worker with current model engine"
+          git commit -m "Rebuild browser UI and 3D worker assets"
           git fetch origin "${GITHUB_REF_NAME}"
           git rebase FETCH_HEAD
           git push origin "HEAD:${GITHUB_REF_NAME}"
