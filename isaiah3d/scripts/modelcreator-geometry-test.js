@@ -41,6 +41,15 @@ const cases = [
   { prompt: 'Create a human fighting a dragon', arch: 'upright', subject: 'human + dragon', relation: 'fighting', subjects: ['human', 'dragon'] },
   { prompt: 'Create a human riding a horse', arch: 'quad', subject: 'horse + human', relation: 'riding', subjects: ['horse', 'human'] },
   { prompt: 'Create a dragon', arch: 'quad', subject: 'dragon' },
+  { prompt: 'Create an elephant', arch: 'quad', subject: 'elephant', species: 'elephant' },
+  { prompt: 'Create a giraffe', arch: 'quad', subject: 'giraffe', species: 'giraffe' },
+  { prompt: 'Create a rabbit', arch: 'quad', subject: 'rabbit', species: 'rabbit' },
+  { prompt: 'Create a horse', arch: 'quad', subject: 'horse', species: 'horse' },
+  { prompt: 'Create a turtle', arch: 'quad', subject: 'turtle', species: 'turtle' },
+  { prompt: 'Create Yoshi', arch: 'upright', subject: 'yoshi' },
+  { prompt: 'Create Charizard', arch: 'quad', subject: 'charizard' },
+  { prompt: 'Create Bowser', arch: 'quad', subject: 'bowser' },
+  { prompt: 'Create Eevee', arch: 'quad', subject: 'eevee' },
   { prompt: 'Create Yoshi eating an apple', arch: 'quad', subject: 'yoshi + apple', relation: 'eating', subjects: ['yoshi', 'apple'] },
   { prompt: 'Create Mario fighting Donkey Kong', arch: 'upright', subject: 'mario + donkeykong', relation: 'fighting', subjects: ['mario', 'donkeykong'] },
   { prompt: 'Create Harry Potter holding a wand', arch: 'upright', subject: 'harrypotter' },
@@ -136,6 +145,7 @@ for (const item of cases) {
   assert.equal(g.arch, item.arch, item.prompt + ': wrong body plan');
   assert.equal(g.subject, item.subject, item.prompt + ': wrong subject');
   assert.ok(g.parts.length >= 1, item.prompt + ': generated no geometry');
+  if (item.species) assert.equal(scratch.understand(item.prompt, []).bp.subject.species, item.species, item.prompt + ': species-specific anatomy was not selected');
   if (item.subject === 'blorpt') {
     assert.equal(g.parts.length, 1, 'An unknown subject should be a single neutral placeholder, not invented human anatomy');
     assert.equal(g.parts[0][0], 's', 'Unknown subject placeholder should be a neutral rounded solid');
