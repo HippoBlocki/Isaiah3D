@@ -137,7 +137,10 @@ for (const item of cases) {
     }
     if (item.relation === 'eating') assert.ok(g.how.some(n => /positioned at the mouth/.test(n)), 'Food must be positioned at the character’s mouth');
     if (item.relation === 'fighting') assert.ok(g.how.some(n => /facing each other/.test(n)), 'Fighting subjects must be arranged facing one another');
-    if (item.relation === 'riding') assert.ok(g.how.some(n => /riding on horse/.test(n)), 'The rider must be placed on the mount');
+    if (item.relation === 'riding') {
+      assert.ok(g.how.some(n => /riding on horse/.test(n)), 'The rider must be placed on the mount');
+      assert.ok(g.blueprint.interactionScales[1] >= .65, 'The rider must remain large enough to be visibly recognizable above the mount');
+    }
   }
   if (item.subject === 'dragon') {
     assert.equal(g.unknown.length, 0, 'Dragon must be recognized, not sent to the generic placeholder');
