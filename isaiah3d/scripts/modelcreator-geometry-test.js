@@ -37,6 +37,7 @@ const cases = [
   { prompt: 'Create a human', arch: 'upright', subject: 'human' },
   { prompt: 'Create a human holding a dragon', arch: 'upright', subject: 'human + dragon', relation: 'holding', subjects: ['human', 'dragon'] },
   { prompt: 'Create a human eating an apple', arch: 'upright', subject: 'human + apple', relation: 'eating', subjects: ['human', 'apple'] },
+  { prompt: 'Create a human fighting a soldier', arch: 'upright', subject: 'human + soldier', relation: 'fighting', subjects: ['human', 'soldier'] },
   { prompt: 'Create a human fighting a dragon', arch: 'upright', subject: 'human + dragon', relation: 'fighting', subjects: ['human', 'dragon'] },
   { prompt: 'Create a human riding a horse', arch: 'quad', subject: 'horse + human', relation: 'riding', subjects: ['horse', 'human'] },
   { prompt: 'Create a dragon', arch: 'quad', subject: 'dragon' },
@@ -114,7 +115,7 @@ assert.ok(!assistantSource.slice(productSearchStart).includes('scratchConcept(')
 
 
 for (const item of cases) {
-  const slug = item.subject;
+  const slug = (item.relation ? item.relation + '-' : '') + item.subject;
   const g = scratch.generate(item.prompt, []);
   assert.equal(g.arch, item.arch, item.prompt + ': wrong body plan');
   assert.equal(g.subject, item.subject, item.prompt + ': wrong subject');
