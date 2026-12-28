@@ -6,6 +6,8 @@
    wing plates) that the signed-distance mesher blends into one smooth printable model. Change a word, get a different model.
    Standalone (no database): the owner's saved corrections ("lessons") are passed in. */
 
+const CHARACTER_VOCAB = require('./character-vocabulary');
+
 const NUMW = { one: 1, single: 1, two: 2, double: 2, twin: 2, pair: 2, three: 3, triple: 3, four: 4, quad: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 
 /* ---------------- what words mean ---------------- */
@@ -219,6 +221,9 @@ const CONNECT = new Set('with wearing holding carrying eating eats munching biti
 const LEX = new Map(), ACC = new Map();
 for (const line of LEX_SRC) { const [names, arch, pre] = line.split('|'); const preset = {}; for (const kv of (pre || '').trim().split(/\s+/).filter(Boolean)) { const [k, v] = kv.split('='); preset[k] = isNaN(+v) ? v : +v; } for (const n of names.trim().split(/\s+/)) if (!LEX.has(n)) LEX.set(n, { arch, preset, name: names.trim().split(/\s+/)[0], word: n }); }
 for (const line of ACC_SRC) { const [names, kind, at] = line.split('|'); for (const n of names.split(' ')) ACC.set(n, { kind, at }); }
+for (const [word, entry] of Object.entries(CHARACTER_VOCAB.entries)) {
+  if (!LEX.has(word)) LEX.set(word, { ...entry });
+}
 
 /* ---------------- tiny helpers ---------------- */
 const stem = (w) => (w.length > 4 && /ies$/.test(w) ? w.slice(0, -3) + 'y' : w.length > 4 && /(ses|xes|ches|shes)$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w);
@@ -237,6 +242,10 @@ function understand(text, lessons = []) {
   for (const L of lessons) { if (!L || L.active === 0) continue; const toks = String(L.phrase || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !STOP.has(x)).map(stem); if (!toks.length) continue; const have = new Set(raw.split(/[^a-z0-9]+/).map(stem)); if (toks.every((t) => have.has(t) || [...have].some((h) => h.length > 4 && t.length > 4 && lev(h, t, 1) <= 1))) applied.push(L); }
   applied.sort((a, b) => String(b.phrase).length - String(a.phrase).length);
   for (const L of applied.slice(0, 2)) if (L.fix_text) raw += ' ' + String(L.fix_text).toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ');
+  for (const [phrase, token] of CHARACTER_VOCAB.phraseAliases) {
+    const pattern = phrase.split(/\\s+/).join('\\\\s+');
+    raw = raw.replace(new RegExp('\\\\b' + pattern + '\\\\b', 'g'), token);
+  }
   raw = raw.replace(/\b(ice cream)\b/g, 'icecream').replace(/\bteddy bear\b/g, 'teddy').replace(/\bhot air balloon\b/g, 'balloon').replace(/\bspace ?ship\b/g, 'spaceship').replace(/\bt[- ]rex\b/g, 'trex').replace(/\bsnow ?man\b/g, 'snowman').replace(/\b(?:christmas|xmas) tree\b/g, 'pine').replace(/\blady ?bug\b/g, 'ladybug').replace(/\bflying saucer\b/g, 'ufo').replace(/\bkey ?chain\b/g, 'keychain').replace(/\bname ?tag\b/g, 'nametag').replace(/\blight ?house\b/g, 'lighthouse').replace(/\bwind ?mill\b/g, 'windmill').replace(/\bcup ?cake\b/g, 'cupcake').replace(/\bpickup truck\b/g, 'truck').replace(/\bmotor ?cycle\b/g, 'motorcycle').replace(/\bbook ?shelf\b/g, 'shelf').replace(/\bflower ?pot\b/g, 'flowerpot').replace(/\btea ?pot\b/g, 'teapot');
   /* "three-headed", "six legged", "two winged" */
   const tok = []; const comp = raw.replace(/\b([a-z]+)[- ](headed|legged|winged|eyed|armed|tailed|horned|wheeled|storied|storey|story|floored)\b/g, (m, n, k) => { const c = NUMW[n] || (isNaN(+n) ? 0 : +n); if (!c) return m; return ` ${c} ${({ headed: 'head', legged: 'leg', winged: 'wing', eyed: 'eye', armed: 'arm', tailed: 'tail', horned: 'horn', wheeled: 'wheel', storied: 'floor', storey: 'floor', story: 'floor', floored: 'floor' })[k]} `; });
