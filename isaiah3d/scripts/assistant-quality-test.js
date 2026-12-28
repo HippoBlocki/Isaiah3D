@@ -60,7 +60,8 @@ assert.match(res.reply, /fantasy-themed designs/i);
 res = result();
 assert.equal(assistant.faq('My print has stringing', res), true);
 assert.match(res.reply, /printer-specific/i);
-assert.doesNotMatch(res.reply, /heat gun|lighter|open flame|4–6 mm|0\.5–1 mm/i);
+assert.match(res.reply, /Do not use a flame or heat gun/i);
+assert.doesNotMatch(res.reply, /try 4–6 mm|try 0\.5–1 mm|clean.*(?:heat gun|lighter)/i);
 
 // The bot must accurately describe what it is, rather than imply an external AI connection.
 res = result();
