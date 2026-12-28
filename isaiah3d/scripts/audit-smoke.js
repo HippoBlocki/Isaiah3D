@@ -77,7 +77,7 @@ async function waitForServer() {
     assert.match(await (await fetch(base + '/')).text(), /app-feedback\\.js/);
     passed.push('homepage HTML');
 
-    for (const file of ['/app-feedback.js', '/admin.js', '/modelcreator-ui.js', '/app-feedback.js', '/admin-feedback.js', '/modelcreator-ui-feedback.js', '/viewer.js', '/util.js', '/compute.js', '/gen-worker.js']) {
+    for (const file of ['/app.js', '/admin.js', '/modelcreator-ui.js', '/app-feedback.js', '/admin-feedback.js', '/modelcreator-ui-feedback.js', '/viewer.js', '/util.js', '/compute.js', '/gen-worker.js']) {
       const r = await fetch(base + file);
       assert.equal(r.status, 200, file + ' did not load');
       assert.ok(Number(r.headers.get('content-length') || 0) > 0 || (await r.arrayBuffer()).byteLength > 0, file + ' is empty');
