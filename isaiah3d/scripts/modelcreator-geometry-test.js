@@ -270,20 +270,6 @@ for (const item of cases) {
     const coneCount = g.parts.filter(p => p[0] === 'n').length;
     assert.equal(coneCount, 4, 'A plain castle should have its four corner caps and no extra central spire');
   }
-  if (item.prompt === 'Create a snake eating an apple') {
-    const partBounds = p => {
-      let x0,y0,z0,x1,y1,z1;
-      if (p[0] === 's') { [x0,y0,z0]=[p[1]-p[4],p[2]-p[5],p[3]-p[6]]; [x1,y1,z1]=[p[1]+p[4],p[2]+p[5],p[3]+p[6]]; }
-      else if (p[0] === 'b') { [x0,y0,z0]=[p[1]-p[4]/2,p[2]-p[5]/2,p[3]-p[6]/2]; [x1,y1,z1]=[p[1]+p[4]/2,p[2]+p[5]/2,p[3]+p[6]/2]; }
-      else if (p[0] === 'c' || p[0] === 'n') { [x0,y0,z0]=[p[1]-p[4],p[2]-p[5]/2,p[3]-p[4]]; [x1,y1,z1]=[p[1]+p[4],p[2]+p[5]/2,p[3]+p[4]]; }
-      else if (p[0] === 'k') { const r=Math.max(p[7],p[8]); [x0,y0,z0]=[Math.min(p[1],p[4])-r,Math.min(p[2],p[5])-r,Math.min(p[3],p[6])-r]; [x1,y1,z1]=[Math.max(p[1],p[4])+r,Math.max(p[2],p[5])+r,Math.max(p[3],p[6])+r]; }
-      else { const r=p[10]; [x0,y0,z0]=[Math.min(p[1],p[4],p[7])-r,Math.min(p[2],p[5],p[8])-r,Math.min(p[3],p[6],p[9])-r]; [x1,y1,z1]=[Math.max(p[1],p[4],p[7])+r,Math.max(p[2],p[5],p[8])+r,Math.max(p[3],p[6],p[9])+r]; }
-      return [x0,y0,z0,x1,y1,z1];
-    };
-    const nMain=scratch.generate('Create a snake',[]).parts.length;
-    const groups=[g.parts.slice(0,nMain),g.parts.slice(nMain)].map(ps=>ps.map(partBounds).reduce((a,b)=>a.map((v,i)=>i<3?Math.min(v,b[i]):Math.max(v,b[i]))));
-    console.log('SNAKE_APPLE_BOUNDS',JSON.stringify({nMain,groups,snakeParts:g.parts.slice(0,nMain).map(p=>p.slice(0,9)),appleParts:g.parts.slice(nMain).map(p=>p.slice(0,7))}));
-  }
   const mesh = buildMesh({ parts: g.parts, cuts: g.cuts, shape: 'scratch', tier: 'low' });
   assert.ok(mesh.length > 0, item.prompt + ': generated an empty mesh');
   const components = meshComponentSizes(mesh);
