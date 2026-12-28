@@ -508,8 +508,10 @@ function accessory(o, bp, a, i) {
       o.c(hx2,1,hz,4,2);
     }
     else if (a.kind === 'wand') {
-      const top=hy2+16*S*big;
-      o.k([hx2,hy2-7,hz],[hx2+1.2,top,hz],1.35,.72);
+      /* Grip the wand at the palm, not from a point buried below the hand.
+         Its shaft remains visibly exposed above the hand and away from the torso. */
+      const top=hy2+25*S*big;
+      o.k([hx2,hy2-1.5,hz],[hx2+1.2,top,hz],1.35,.72);
       o.ring(hx2,top-2,hz,1.35,.45,8,'xz',.45);
       o.e(hx2+1.2,top+2.1,hz,2.0,3.1,2.0);
       o.n(hx2+1.2,top+4.1,hz,1.6,3.5);
