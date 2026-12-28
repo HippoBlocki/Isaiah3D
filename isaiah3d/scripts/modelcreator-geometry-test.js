@@ -51,6 +51,7 @@ const cases = [
   { prompt: 'Create Bowser', arch: 'quad', subject: 'bowser' },
   { prompt: 'Create Eevee', arch: 'quad', subject: 'eevee' },
   { prompt: 'Create Yoshi eating an apple', arch: 'upright', subject: 'yoshi + apple', relation: 'eating', subjects: ['yoshi', 'apple'] },
+  { prompt: 'Create a Yoshi egg', arch: 'food', subject: 'egg' },
   { prompt: 'Create Mario fighting Donkey Kong', arch: 'upright', subject: 'mario + donkeykong', relation: 'fighting', subjects: ['mario', 'donkeykong'] },
   { prompt: 'Create Harry Potter holding a wand', arch: 'upright', subject: 'harrypotter' },
   { prompt: 'Create Frodo Baggins riding a horse', arch: 'quad', subject: 'horse + frodobaggins', relation: 'riding', subjects: ['horse', 'frodobaggins'] },
@@ -274,6 +275,13 @@ for (const item of cases) {
   assert.equal(productionComponents.length, 1, item.prompt + ': production preview contains detached geometry (' + productionComponents.join(', ') + ' triangles)');
   console.log(item.prompt + ': ' + g.parts.length + ' primitives; production mesh ' + productionMesh.length / 9 + ' triangles; one connected component');
 }
+// Compound names should resolve to one object; adjacent known nouns should form a scene.
+const yoshiEgg = scratch.understand('Create a Yoshi egg').bp;
+assert.equal(yoshiEgg.subject.word, 'egg', 'Yoshi egg should resolve to the egg object, not a Yoshi figure');
+assert.equal(yoshiEgg.subjects.length, 1, 'Yoshi egg is one compound object');
+const wizardDragon = scratch.understand('Create a wizard dragon').bp;
+assert.equal(wizardDragon.subjects.length, 2, 'Adjacent recognized subjects should both be retained');
+assert.equal(wizardDragon.relation, 'with', 'Adjacent subjects should default to a combined scene');
 const designSafety = require('../lib/design-safety');
 assert.equal(designSafety.isRestrictedPrompt('Create a bolt'), true, 'An ambiguous bolt request must not enter the 3D generator');
 assert.equal(designSafety.isRestrictedPrompt('Create a threaded metal bolt fastener with a nut'), false, 'A clearly described everyday fastener is allowed');
