@@ -496,7 +496,17 @@ function fish(o, bp, M) {
   const dr = pr('dorsal') || 1; o.w([RX * .35, by + RY * .8, 0], [-RX * .25, by + RY * .9, 0], [-RX * .05, by + RY + 13 * dr, 0], 1.7);
   o.k([0, 2, 0], [0, by - RY * .5, 0], 3.2, 2.4); /* support rod to the base so it can stand */
   const fishKind=(bp.subject&&bp.subject.species)||((bp.subject&&bp.subject.word)||'');
-  if(fishKind==='shark') {
+  if(fishKind==='stingray') {
+    o.e(-RX*.08,by-RY*.2,0,RX*.92,RY*.45,RZ*1.15);
+    for(const z of [-1,1]) {
+      o.w([RX*.22,by+1,z*RZ*.6],[RX*.65,by-2,z*RZ*2.2],[-RX*.28,by-3,z*RZ*1.9],2.0);
+      o.w([RX*.22,by+1,z*RZ*.6],[-RX*.28,by-3,z*RZ*1.9],[-RX*.5,by+2,z*RZ*.7],1.8);
+      o.k([RX*.2,by-1,z*RZ*.8],[RX*.55,by-3,z*RZ*1.65],.9,.45);
+      for(let j=0;j<3;j++) o.k([RX*.2,by-2,z*RZ*(.85+j*.18)],[RX*.38,by-2-j,z*RZ*(1.2+j*.22)],.65,.35);
+    }
+    o.chain([[-RX*.7,by-3,0,2.2],[-RX*1.1,by-6,0,1.4],[-RX*1.7,by-10,0,.75],[-RX*2.4,by-12,0,.3]]);
+    o.e(RX*.74,by+RY*.35,0,1.8,1.4,RZ*.25);
+  } else if(fishKind==='shark') {
     o.e(RX*1.05,by-1,0,RX*.32,RY*.28,RZ*.4);
     for(const z of [-1,1]) {
       for(let i=0;i<5;i++) o.k([RX*.48-i*1.2,by-2,z*RZ*.88],[RX*.35-i*1.2,by-6,z*RZ*.95],.8,.5);
