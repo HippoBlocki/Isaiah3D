@@ -1,0 +1,4 @@
+English Lexicon word list
+Source: https://github.com/mastermunj/english-lexicon
+Repository license: MIT (see the source repository LICENSE file).
+The source repository aggregates word lists from multiple public-domain sources.
