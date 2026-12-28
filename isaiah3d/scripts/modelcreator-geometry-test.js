@@ -50,7 +50,7 @@ const cases = [
   { prompt: 'Create Charizard', arch: 'quad', subject: 'charizard' },
   { prompt: 'Create Bowser', arch: 'quad', subject: 'bowser' },
   { prompt: 'Create Eevee', arch: 'quad', subject: 'eevee' },
-  { prompt: 'Create Yoshi eating an apple', arch: 'quad', subject: 'yoshi + apple', relation: 'eating', subjects: ['yoshi', 'apple'] },
+  { prompt: 'Create Yoshi eating an apple', arch: 'upright', subject: 'yoshi + apple', relation: 'eating', subjects: ['yoshi', 'apple'] },
   { prompt: 'Create Mario fighting Donkey Kong', arch: 'upright', subject: 'mario + donkeykong', relation: 'fighting', subjects: ['mario', 'donkeykong'] },
   { prompt: 'Create Harry Potter holding a wand', arch: 'upright', subject: 'harrypotter' },
   { prompt: 'Create Frodo Baggins riding a horse', arch: 'quad', subject: 'horse + frodobaggins', relation: 'riding', subjects: ['horse', 'frodobaggins'] },
