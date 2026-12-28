@@ -23,7 +23,7 @@ export async function mountAdmin(page, seg, ctx) {
   if (st.needsSetup) return setup(page);
   if (!me) return login(page);
   const sec = seg[0] || 'dashboard';
-  const MAIN = ['dashboard', 'orders', 'setup', 'products', 'queue', 'custom', 'messages', 'aiteach', 'partners', 'partneritems'];
+  const MAIN = ['dashboard', 'orders', 'setup', 'products', 'queue', 'custom', 'messages', 'aiteach', 'unknownwords', 'partners', 'partneritems'];
   const link = ([k, l]) => `<a href="#/admin/${k}" ${k === sec ? 'aria-current="page"' : ''}>${esc(l)}${k === 'messages' && me.unread ? ` <span class="pill warn">${me.unread}</span>` : ''}${k === 'partners' && me.unread ? ` <span class="pill warn">${me.unread}</span>` : ''}</a>`;
   const vis = SECTIONS.filter(([k, , p]) => can(p) && !(k === 'aiteach' && can('ai'))); const main = vis.filter(([k]) => MAIN.includes(k)); const more = vis.filter(([k]) => !MAIN.includes(k));
   const nav = main.map(link).join('') + (more.length ? `<details class="adminmore" ${more.some(([k]) => k === sec) ? 'open' : ''}><summary>More…</summary>${more.map(link).join('')}</details>` : '');
