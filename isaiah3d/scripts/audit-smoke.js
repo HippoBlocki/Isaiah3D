@@ -127,6 +127,46 @@ async function waitForServer() {
     assert.ok(!homeAfterDelete.body.prints.some(p => p.name === 'Automated Audit Product'), 'Deleted product still appears in the public recent-prints section');
     passed.push('admin product create, public catalog, recent-print cleanup and permanent deletion');
 
+    // A cart must be validated as a whole: two separate lines for the same
+    // one-unit product cannot each pass the stock check independently.
+    const stockGuard = await request('/api/admin/products', { token, body: {
+      name: 'Audit Combined Stock Guard', description: 'Disposable combined-stock test',
+      status: 'published', material: 'PLA', shape: 'figurine', size_mm: 40, detail: 'low',
+      colors: ['Blue'], qualities: ['standard'], stock: 1
+    }});
+    const duplicateCart = await request('/api/cart/price', { body: { items: [
+      { product_id: stockGuard.body.id, qty: 1, color: 'Blue', quality: 'standard' },
+      { product_id: stockGuard.body.id, qty: 1, color: 'Blue', quality: 'standard' }
+    ]}, allowError: true });
+    assert.equal(duplicateCart.response.ok, false, 'Combined duplicate cart lines must not exceed product stock');
+    assert.match(String(duplicateCart.body.error || ''), /entire cart|left/i, 'Combined stock rejection should explain the stock limit');
+    await request('/api/admin/products/' + stockGuard.body.id, { token, method: 'DELETE' });
+    passed.push('combined-cart stock validation across duplicate product lines');
+
+    // Exercise a complete disposable order lifecycle in the isolated test DB.
+    const orderProduct = await request('/api/admin/products', { token, body: {
+      name: 'Audit Order Lifecycle Product', description: 'Disposable order lifecycle test',
+      status: 'published', material: 'PLA', shape: 'figurine', size_mm: 40, detail: 'low',
+      colors: ['Blue'], qualities: ['standard'], stock: 2
+    }});
+    const placed = await request('/api/orders', { body: {
+      name: 'Audit Customer', email: 'audit-customer@example.invalid', relation: 'Family member',
+      items: [{ product_id: orderProduct.body.id, qty: 1, color: 'Blue', quality: 'standard' }]
+    }});
+    assert.match(placed.body.number || '', /^ISA-\\d{4}-\\d{5}$/);
+    assert.equal(placed.body.status, 'received');
+    const orderRows = await request('/api/admin/orders', { token });
+    const orderRow = orderRows.body.find(x => x.number === placed.body.number);
+    assert.ok(orderRow && orderRow.id, 'Placed order was not visible in admin order queue');
+    for (const status of ['approved', 'printing', 'ready', 'completed']) {
+      const changed = await request('/api/admin/orders/' + orderRow.id, { token, method: 'PATCH', body: { status, send_email: false }});
+      assert.equal(changed.body.status, status, 'Order did not transition to ' + status);
+    }
+    const finished = await request('/api/admin/orders/' + orderRow.id, { token });
+    assert.equal(finished.body.status, 'completed');
+    assert.ok(finished.body.completed_date, 'Completed order should record its completion date');
+    passed.push('disposable checkout, admin queue visibility and received-to-completed order lifecycle');
+
 
     const created = await request('/api/admin/modelcreator/lessons', { token, body: {
       phrase: 'audit cupcake', fix_text: 'audit test lesson', arch: 'food', traits: {}, p: {}, image: '', notes: 'Temporary automated test'
