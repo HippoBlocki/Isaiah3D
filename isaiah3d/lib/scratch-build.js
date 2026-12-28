@@ -444,6 +444,28 @@ function bird(o, bp, M) {
   if (flying) wings(o, [RX * .1, by + RY * .45, RZ * .7], Math.max(2, nW), pr('wing') * .8, 1, 1.2, .7); else for (const z of [1, -1]) o.e(-RX * .1, by + (stand ? -1 : RY * .1), z * (RZ * (stand ? .93 : .78)), RX * (stand ? .5 : .72), RY * (stand ? .62 : .6), stand ? 1.5 : RZ * .36);
   const tl = str('tail', 'fan'); if (tl === 'fan') for (let i = -2; i <= 2; i++) o.k([-RX * .85, by - RY * (stand ? .5 : 0), i * 1], [-RX - 12, by + (stand ? -RY * .6 : 2) + (2 - Math.abs(i)) * .6, i * 3.6], 2.1, .6); else o.n(-RX - 1.5, by - RY * .3, 0, 2.6, 5);
   const nl2 = M.PRE.leg || 1; for (const z of [1, -1]) { o.limb([RX * .05, by - RY * .6, z * RZ * .4], [RX * .12, 1.6, z * RZ * .4], 1.6, 1.2); o.e(RX * .3, 1.2, z * RZ * .4, 4.2, 1.2, 2.3); }
+  const birdKind=(bp.subject&&bp.subject.species)||((bp.subject&&bp.subject.word)||'');
+  if(birdKind==='penguin') {
+    o.e(RX*.56,by,0,RX*.42,RY*.75,RZ*.45);
+    for(const z of [-1,1]) {
+      o.w([RX*.1,by+RY*.42,z*RZ*.7],[-RX*.65,by-RY*.35,z*(RZ+7)],[RX*.2,by-RY*.28,z*RZ*.7],1.8);
+      o.w([RX*.05,by-RY*.68,z*RZ*.32],[RX*.48,by-RY*.68,z*RZ*.7],[RX*.32,by-RY*.9,z*RZ*.65],1.6);
+    }
+  } else if(birdKind==='duck'||birdKind==='goose'||birdKind==='swan') {
+    o.e(H[0]+hr*1.05,H[1]-hr*.25,0,hr*.65,2.0,hr*.32);
+    o.k([H[0]+hr*.4,H[1]-hr*.55,0],[H[0]+hr*1.55,H[1]-hr*.55,0],.6,.45);
+  } else if(birdKind==='eagle'||birdKind==='hawk'||birdKind==='falcon') {
+    o.k([H[0]+hr*.72,H[1]-hr*.12,0],[H[0]+hr*1.22,H[1]-hr*.7,0],2.0,.55);
+    for(const z of [-1,1]) o.k([H[0]+hr*.5,H[1]+hr*.58,z*hr*.72],[H[0]+hr*1.0,H[1]+hr*.7,z*hr*.76],1.0,.65);
+    for(const z of [-1,1]) for(let j=0;j<3;j++) o.k([RX*.1,3,z*RZ*.4+j*1.2],[RX*.25,1.2,z*RZ*.4+j*1.2],.9,.3);
+  } else if(birdKind==='parrot') {
+    o.k([H[0]+hr*.72,H[1]-hr*.1,0],[H[0]+hr*1.25,H[1]-hr*.55,0],2.5,.5);
+    o.n(H[0]-hr*.3,H[1]+hr*1.15,0,2.1,7);
+  } else if(birdKind==='flamingo') {
+    o.k([RX*.55,by+RY*.5,0],[RX*.72,by+RY+14,0],2.8,2.0);
+    o.k([RX*.72,by+RY+14,0],[RX*.9,by+RY+25,0],2.0,1.5);
+    for(const z of [-1,1]) o.k([RX*.05,by-RY*.55,z*RZ*.35],[RX*.05,2,z*RZ*.35],1.4,1.0);
+  }
   /* Layer individual wing feathers and tail quills so the bird does not look like a smooth oval. */
   for(const z of [-1,1]) {
     for(let i=0;i<4;i++) {
@@ -473,6 +495,38 @@ function fish(o, bp, M) {
   else { o.w([tx + 4, by, 0], [tx - 16, by + 16, 0], [tx - 10, by, 0], 1.7); o.w([tx + 4, by, 0], [tx - 16, by - 16, 0], [tx - 10, by, 0], 1.7); o.k([tx + 8, by, 0], [tx - 6, by, 0], 2.5, 2); }
   const dr = pr('dorsal') || 1; o.w([RX * .35, by + RY * .8, 0], [-RX * .25, by + RY * .9, 0], [-RX * .05, by + RY + 13 * dr, 0], 1.7);
   o.k([0, 2, 0], [0, by - RY * .5, 0], 3.2, 2.4); /* support rod to the base so it can stand */
+  const fishKind=(bp.subject&&bp.subject.species)||((bp.subject&&bp.subject.word)||'');
+  if(fishKind==='shark') {
+    o.e(RX*1.05,by-1,0,RX*.32,RY*.28,RZ*.4);
+    for(const z of [-1,1]) {
+      for(let i=0;i<5;i++) o.k([RX*.48-i*1.2,by-2,z*RZ*.88],[RX*.35-i*1.2,by-6,z*RZ*.95],.8,.5);
+      for(let i=0;i<7;i++) o.n(RX*.97-i*1.8,by-7,z*3,1.0,2.3);
+    }
+    o.w([0,by+RY*.4,0],[-RX*.2,by+RY+12,0],[-RX*.25,by+RY*.5,0],1.8);
+  } else if(fishKind==='dolphin') {
+    o.e(RX*1.15,by-1,0,RX*.32,RY*.24,RZ*.32);
+    o.w([RX*.05,by+RY*.2,0],[-RX*.15,by+RY+8,0],[-RX*.25,by+RY*.3,0],1.6);
+    for(const z of [-1,1]) o.e(RX*.72,by+RY*.18,z*RZ*.85,1.8,1.8,1.2);
+  } else if(fishKind==='whale'||fishKind==='orca') {
+    o.ring(-RX*.1,by+RY*.94,0,2.0,.8,10,'xz',.8);
+    for(const z of [-1,1]) o.w([RX*.15,by-RY*.15,z*RZ*.65],[-RX*.18,by-RY*1.15,z*(RZ+12)],[-RX*.28,by-RY*.25,z*RZ*.65],1.8);
+    for(let i=0;i<4;i++) o.k([-RX*.1+i*2,by+RY*.98,0],[-RX*.1+i*2,by+RY*1.12,0],.6,.45);
+  } else if(fishKind==='octopus'||fishKind==='squid') {
+    for(let i=0;i<8;i++) {
+      const an=i*TAU/8, sx=Math.cos(an)*RZ*.35, sz=Math.sin(an)*RZ*.35;
+      const pts=[[sx,by-RY*.55,sz,2.4],[sx+Math.cos(an)*8,by-RY-4,sz+Math.sin(an)*8,1.9],[sx+Math.cos(an)*15,by-RY-12,sz+Math.sin(an)*15,1.2],[sx+Math.cos(an)*17,by-RY-18,sz+Math.sin(an)*17,.65]];
+      o.chain(pts);
+      for(let j=1;j<=3;j++) o.e(sx+Math.cos(an)*j*4.5,by-RY-j*4.5,sz+Math.sin(an)*j*4.5,1.0,.75,1.0);
+    }
+    if(fishKind==='squid') o.n(0,by+RY+12,0,7,18);
+  } else if(fishKind==='jellyfish') {
+    o.e(0,by+RY*.8,0,RX*.55,RY*.9,RZ*.75);
+    for(let i=0;i<8;i++){const an=i*TAU/8,x=Math.cos(an)*RX*.4,z=Math.sin(an)*RZ*.6;o.k([x,by, z],[x+Math.cos(an)*4,by-RY-14,z+Math.sin(an)*4],1.5,.5);}
+  } else if(fishKind==='seahorse') {
+    o.k([0,by+RY*.3,0],[RX*.2,by+RY+10,0],3.2,2.4);
+    for(let i=0;i<5;i++) o.n(RX*.2,by+RY+2+i*3,0,1.6,3.4);
+    o.ring(-RX*.45,by-RY*.7,0,RZ*.8,1.3,10,'xz',1.3);
+  }
   /* Overlapping raised scales, cheek plates and gill arches create more lifelike fish surfaces. */
   for(const z of [-1,1]) {
     for(let row=0;row<3;row++) for(let col=0;col<5;col++) {
