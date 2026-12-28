@@ -14,7 +14,8 @@ const nowIso = () => new Date().toISOString();
 function init(db, q) {
   Q = q;
   db.exec(`CREATE TABLE IF NOT EXISTS model_lessons(id INTEGER PRIMARY KEY, phrase TEXT NOT NULL, fix_text TEXT DEFAULT '', arch TEXT DEFAULT 'auto', traits TEXT DEFAULT '{}', p TEXT DEFAULT '{}', image TEXT DEFAULT '', notes TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT, created_by TEXT DEFAULT '', uses INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT NULL, note TEXT DEFAULT '', ref_image TEXT DEFAULT '', status TEXT DEFAULT 'open', n INTEGER DEFAULT 1, created TEXT, lesson_id INTEGER DEFAULT 0);`);
+CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT NULL, note TEXT DEFAULT '', ref_image TEXT DEFAULT '', status TEXT DEFAULT 'open', n INTEGER DEFAULT 1, created TEXT, lesson_id INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS model_report_attempts(id INTEGER PRIMARY KEY, report_id INTEGER NOT NULL, attempt_no INTEGER NOT NULL, customer_note TEXT DEFAULT '', attempt_prompt TEXT DEFAULT '', attempt_reason TEXT DEFAULT '', attempt_directives TEXT DEFAULT '[]', attempt_how TEXT DEFAULT '[]', attempt_arch TEXT DEFAULT '', attempt_parts INTEGER DEFAULT 0, attempt_error TEXT DEFAULT '', created TEXT);`);
   const reportColumns = [
     ['attempt_count', 'INTEGER DEFAULT 0'], ['attempt_prompt', "TEXT DEFAULT ''"],
     ['attempt_reason', "TEXT DEFAULT ''"], ['attempt_directives', "TEXT DEFAULT '[]'"],
@@ -69,6 +70,9 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
   if (/\btoo (?:small|tiny)\b/.test(t)) add('larger body', 'Increased the overall body size because the report said it was too small.');
   if (/\btoo (?:thick|bulky|fat|chunky)\b/.test(t)) add('slim body', 'Slimmed the body because the report said it was too bulky.');
   if (/\btoo (?:thin|skinny|narrow)\b/.test(t)) add('thicker body', 'Made the body thicker because the report said it was too thin.');
+  if (/\b(?:tail|tails)\b[^.!?]{0,30}\btoo short\b|\btoo short\b[^.!?]{0,30}\b(?:tail|tails)\b/.test(t)) add('long curved tail', 'Lengthened and curved the tail because the report said it was too short.');
+  if (/\b(?:wing|wings)\b[^.!?]{0,30}\btoo small\b|\btoo small\b[^.!?]{0,30}\b(?:wing|wings)\b/.test(t)) add('large wings', 'Enlarged the wings because the report said they were too small.');
+  if (/\b(?:neck)\b[^.!?]{0,30}\btoo short\b|\btoo short\b[^.!?]{0,30}\b(?:neck)\b/.test(t)) add('long neck', 'Lengthened the neck because the report said it was too short.');
   if (/\btoo short\b/.test(t)) add('longer body', 'Lengthened the body because the report said it was too short.');
   if (/\btoo tall\b/.test(t)) add('shorter body', 'Reduced the height because the report said it was too tall.');
   if (/\b(?:head|heads)\b[^.!?]{0,30}\btoo small\b|\btoo small\b[^.!?]{0,30}\b(?:head|heads)\b/.test(t)) add('large head', 'Made the head larger based on the report.');
@@ -81,6 +85,13 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
     add(variants[(Math.max(1, attemptNo) - 1) % variants.length], note
       ? 'No specific missing part could be identified, so I tried a different body proportion based on the report.'
       : 'No correction note was supplied, so I tried a different body proportion.');
+  }
+  // Repeated reports for the same request must produce a stronger/different revision.
+  if (attemptNo > 1) {
+    const upgrade = attemptNo === 2 ? 'large' : 'oversized';
+    directives = directives.map((d) => /\bwings?\b/.test(d) ? d.replace(/\b(?:large|oversized|broad)\b\s*/g, '').replace(/^(two|one|three|four|five|six|seven|eight|nine|ten|\d+)\s+/, '$1 ' + upgrade + ' ') : /\bbody\b/.test(d) ? (attemptNo === 2 ? 'longer broader body' : 'more elongated body') : d);
+    const extraReason = 'This is a stronger revision than the previous attempt (' + attemptNo + ').';
+    if (!reasons.includes(extraReason)) reasons.push(extraReason);
   }
   const suffix = ' ' + directives.join(' ');
   const base = String(prompt || '').trim().slice(0, Math.max(20, 300 - suffix.length));
@@ -186,7 +197,6 @@ function install(app, d) {
     if (ex) {
       reportId = ex.id; attemptNo = (+ex.attempt_count || 0) + 1;
       Q.run("UPDATE model_reports SET n=n+1, attempt_count=?, note=CASE WHEN ?<>'' THEN ? ELSE note END, ref_image=CASE WHEN ?<>'' THEN ? ELSE ref_image END WHERE id=?", attemptNo, note, note, ref, ref, reportId);
-        attemptNo, note, note, ref, ref, reportId);
     } else {
       attemptNo = 1;
       const inserted = Q.run('INSERT INTO model_reports(prompt,note,ref_image,created,attempt_count) VALUES(?,?,?,?,?)', prompt, note, ref, nowIso(), attemptNo);
@@ -209,6 +219,7 @@ function install(app, d) {
     Q.run('UPDATE model_reports SET attempt_prompt=?, attempt_reason=?, attempt_directives=?, attempt_how=?, attempt_blueprint=?, attempt_arch=?, attempt_parts=?, attempt_error=?, attempted_at=? WHERE id=?',
       result.prompt, result.reason, JSON.stringify(result.directives), JSON.stringify(result.how), JSON.stringify(result.blueprint),
       result.arch, result.parts, result.error, nowIso(), reportId);
+    Q.run('INSERT INTO model_report_attempts(report_id,attempt_no,customer_note,attempt_prompt,attempt_reason,attempt_directives,attempt_how,attempt_arch,attempt_parts,attempt_error,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)', reportId, attemptNo, feedback, result.prompt, result.reason, JSON.stringify(result.directives), JSON.stringify(result.how), result.arch, result.parts, result.error, nowIso());
     res.json({ ok: true, report_id: reportId, attempt: {
       count: attemptNo, prompt: result.prompt, reason: result.reason, directives: result.directives,
       how: result.how, arch: result.arch, parts: result.parts, error: result.error
@@ -216,7 +227,8 @@ function install(app, d) {
   }));
   const state = () => ({
     reports: Q.all("SELECT * FROM model_reports WHERE status='open' ORDER BY n DESC, id DESC LIMIT 100").map((r) => ({
-      ...r, attempt_directives: J(r.attempt_directives, []), attempt_how: J(r.attempt_how, []), attempt_blueprint: J(r.attempt_blueprint, {})
+      ...r, attempt_directives: J(r.attempt_directives, []), attempt_how: J(r.attempt_how, []), attempt_blueprint: J(r.attempt_blueprint, {}),
+      attempt_history: Q.all('SELECT * FROM model_report_attempts WHERE report_id=? ORDER BY attempt_no DESC LIMIT 10', r.id).map((a) => ({ ...a, attempt_directives: J(a.attempt_directives, []), attempt_how: J(a.attempt_how, []) }))
     })),
     lessons: Q.all('SELECT * FROM model_lessons ORDER BY id DESC').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) })),
     words: [...scratch.LEX.keys()].length,
