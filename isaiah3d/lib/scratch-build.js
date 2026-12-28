@@ -118,7 +118,8 @@ function speciesQuad(o, bp, M, species) {
     o.e(faceX+1.2,hy+hr*.27,hz+z*hr*.8,.65,.75,.55);
   }
   o.e(hx+hr*.92,hy-hr*.22,hz,Math.max(1.5,hr*.2),Math.max(1.1,hr*.15),Math.max(1.5,hr*.24));
-  o.k([hx+hr*.9,hy-hr*.55,hz-hr*.3],[hx+hr*1.12,hy-hr*.7,hz],[hx+hr*.9,hy-hr*.55,hz+hr*.3].map((v,i)=>v),.65,.4);
+  o.k([hx+hr*.9,hy-hr*.55,hz-hr*.3],[hx+hr*1.12,hy-hr*.7,hz],.65,.4);
+  o.k([hx+hr*1.12,hy-hr*.7,hz],[hx+hr*.9,hy-hr*.55,hz+hr*.3],.65,.4);
   if(['cat','fox','lion','rabbit'].includes(species)) for(const z of [-1,1]) {
     o.k([hx+hr*.82,hy-hr*.45,hz+z*hr*.25],[hx+hr*1.35,hy-hr*.42,hz+z*hr*.95],.42,.25);
     o.k([hx+hr*.8,hy-hr*.58,hz+z*hr*.25],[hx+hr*1.32,hy-hr*.7,hz+z*hr*1.0],.42,.25);
