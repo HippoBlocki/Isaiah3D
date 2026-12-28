@@ -162,8 +162,21 @@ async function waitForServer() {
     assert.equal(updatedReport.attempt_count, 2, 'Repeated flags did not increment the attempt count');
     assert.equal(updatedReport.attempt_history.length, 2, 'Earlier attempts were overwritten instead of retained');
     assert.ok(updatedReport.attempt_history.some(x => x.customer_note === 'The dragon is missing its wings and the tail is too short'));
-    await request('/api/admin/modelcreator/reports/' + reportRow.id, { token, method: 'DELETE' });
-    passed.push('visitor model reports, automatic revisions, retained attempt history and owner preview');
+
+    const revisedChat = await request('/api/assistant', { body: { message: secondReport.body.attempt.prompt } });
+    assert.equal(revisedChat.body.scratch, true, 'The customer chatbot did not turn the automatic revision prompt into a new scratch model');
+    assert.ok(revisedChat.body.design?.spec, 'The customer chatbot did not return the revised model');
+
+    const taughtFeedback = await request('/api/admin/modelcreator/lessons', { token, body: {
+      phrase: 'audit dragon feedback', fix_text: updatedReport.attempt_directives.join(' '),
+      arch: 'quad', traits: {}, p: {}, image: '', notes: 'Owner-approved feedback test', report_id: reportRow.id
+    }});
+    const taughtLesson = taughtFeedback.body.lessons.find(x => x.phrase === 'audit dragon feedback');
+    assert.ok(taughtLesson, 'The owner could not turn an automatic attempt into a permanent lesson');
+    const afterTeaching = await request('/api/admin/modelcreator', { token });
+    assert.ok(!afterTeaching.body.reports.some(x => x.id === reportRow.id), 'An owner-taught report should leave the open review queue');
+    await request('/api/admin/modelcreator/lessons/' + taughtLesson.id, { token, method: 'DELETE' });
+    passed.push('visitor model reports, chatbot regeneration, retained attempt history, owner preview and permanent teaching');
 
     // Exercise the actual owner workflow: upload an STL, attach it to an AI answer,
     // match that answer in customer chat, and load the interactive preview mesh.
