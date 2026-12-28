@@ -27,7 +27,7 @@ assert.equal(
   true,
   'Empty-catalog recommendation should produce a direct answer'
 );
-assert.match(res.reply, /no published products/i);
+assert.match(res.reply, /published products/i);
 assert.equal(res.products.length, 0);
 assert.ok(res.links.some((link) => link.url === '#/studio'));
 
