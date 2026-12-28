@@ -338,21 +338,22 @@ const ARCH = () => { const A = require('./scratch-build'), B = require('./scratc
 const PROP_KEYS = ['len', 'hgt', 'bulk', 'leg', 'head', 'neck', 'tail', 'ear', 'wing', 'horn', 'arm', 'snout', 'eye', 'trunk', 'beak', 'dorsal', 'wheel', 'abdomen', 'legT'];
 function moved(part, dx, dz) { const q = part.slice(); if (q[0] === 'k') { q[1] += dx; q[3] += dz; q[4] += dx; q[6] += dz; } else if (q[0] === 'w') { for (const i of [1, 4, 7]) q[i] += dx; for (const i of [3, 6, 9]) q[i] += dz; } else { q[1] += dx; q[3] += dz; } return q; }
 function boxOf(p) { const t = p[0]; if (t === 'k') { const r = Math.max(p[7], p[8]); return [Math.min(p[1], p[4]) - r, Math.min(p[2], p[5]) - r, Math.min(p[3], p[6]) - r, Math.max(p[1], p[4]) + r, Math.max(p[2], p[5]) + r, Math.max(p[3], p[6]) + r]; } if (t === 'w') { const xs = [p[1], p[4], p[7]], ys = [p[2], p[5], p[8]], zs = [p[3], p[6], p[9]]; return [Math.min(...xs), Math.min(...ys), Math.min(...zs), Math.max(...xs), Math.max(...ys), Math.max(...zs)]; } const [, x, y, z, a, b, c] = p; const e = t === 's' ? [a, b, c] : t === 'b' ? [a / 2, b / 2, c / 2] : [a, b / 2, a]; return [x - e[0], y - e[1], z - e[2], x + e[0], y + e[1], z + e[2]]; }
-function placeScaled(part, scale, dx, dy, dz, mirrorX = false, mirrorCenterX = 0) {
+function placeScaled(part, scale, dx, dy, dz, mirrorX = false, mirrorCenterX = 0, mirrorZ = false, mirrorCenterZ = 0) {
   const q = part.slice();
   const tx = (x) => (mirrorX ? 2 * mirrorCenterX - x : x) * scale + dx;
+  const tz = (z) => (mirrorZ ? 2 * mirrorCenterZ - z : z) * scale + dz;
   if (q[0] === 'k') {
     for (const i of [1, 4]) q[i] = tx(q[i]);
     for (const i of [2, 5]) q[i] = q[i] * scale + dy;
-    for (const i of [3, 6]) q[i] = q[i] * scale + dz;
+    for (const i of [3, 6]) q[i] = tz(q[i]);
     q[7] *= scale; q[8] *= scale;
   } else if (q[0] === 'w') {
     for (const i of [1, 4, 7]) q[i] = tx(q[i]);
     for (const i of [2, 5, 8]) q[i] = q[i] * scale + dy;
-    for (const i of [3, 6, 9]) q[i] = q[i] * scale + dz;
+    for (const i of [3, 6, 9]) q[i] = tz(q[i]);
     q[10] *= scale;
   } else {
-    q[1] = tx(q[1]); q[2] = q[2] * scale + dy; q[3] = q[3] * scale + dz;
+    q[1] = tx(q[1]); q[2] = q[2] * scale + dy; q[3] = tz(q[3]);
     for (let i = 4; i < q.length; i++) q[i] *= scale;
   }
   return q;
@@ -410,8 +411,11 @@ function generate(text, lessons = []) {
       const scale = 1;
       const dx = targetCenterX - centerX * scale;
       const dy = -sourceBounds[1] * scale;
-      const dz = -((sourceBounds[2] + sourceBounds[5]) / 2) * scale;
-      transform = (part) => placeScaled(part, scale, dx, dy, dz, i === 1, centerX);
+      const centerZ = (sourceBounds[2] + sourceBounds[5]) / 2;
+      const dz = -centerZ * scale;
+      /* A true 180-degree Y rotation (X and Z together) keeps triangle winding
+         intact, unlike a one-axis mirror that can detach wing membranes. */
+      transform = (part) => placeScaled(part, scale, dx, dy, dz, i === 1, centerX, i === 1, centerZ);
       interactionScales[i] = scale;
     } else if (holdingLayout && i > 0) {
       const main = built[0].o.A || {};
