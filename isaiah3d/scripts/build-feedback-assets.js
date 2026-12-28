@@ -17,7 +17,12 @@ function replaceExactly(source, from, to, label) {
 const app = replaceExactly(read('app.js'), "import('./admin.js')", "import('./admin-feedback.js')", 'app admin import');
 const admin = replaceExactly(read('admin.js'), "import('./modelcreator-ui.js')", "import('./modelcreator-ui-feedback.js')", 'admin Model Creator import');
 const ui = read('modelcreator-ui.js');
-const index = replaceExactly(read('index.html'), '<script type="module" src="/app.js"></script>', '<script type="module" src="/app-feedback.js"></script>', 'index app entry');
+const indexSource = read('index.html');
+const oldEntry = '<script type="module" src="/app.js"></script>';
+const versionedEntry = '<script type="module" src="/app-feedback.js"></script>';
+const index = indexSource.includes(versionedEntry)
+  ? indexSource
+  : replaceExactly(indexSource, oldEntry, versionedEntry, 'index app entry');
 
 write('app-feedback.js', '/* Versioned customer entry for the automatic model feedback loop. */\n' + app);
 write('admin-feedback.js', '/* Versioned admin entry for the automatic model feedback loop. */\n' + admin);
