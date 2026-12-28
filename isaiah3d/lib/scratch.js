@@ -274,7 +274,11 @@ function understand(text, lessons = []) {
       if (!bp.subject) { addSubject(ent, adj, cnt); last = bp.subject; }
       else if (ACC.has(w) && connector !== 'and') { bp.acc.push({ ...ACC.get(w), name: w, cnt, adj }); }
       else if (/^(platform|base|stand|plinth|pedestal)$/.test(w)) { bp.base = true; }
-      else if (bp.subjects.length < 3 && (connector === 'and' || (exactEnt && (connector === 'with' || connector === 'on' || connector === 'under')))) { if (connector === 'under') bp.relation = 'under'; addSubject(ent, adj, cnt); }
+      else if (bp.subjects.length < 3 && (connector === 'and' || (exactEnt && ['with', 'on', 'under', 'holding', 'carrying'].includes(connector)))) {
+        if (connector === 'under') bp.relation = 'under';
+        else if ((connector === 'holding' || connector === 'carrying') && bp.subjects.length === 1) bp.relation = 'holding';
+        addSubject(ent, adj, cnt);
+      }
       else notes.push(`I left out "${w}".`);
       connector = ''; continue;
     }
@@ -320,6 +324,29 @@ const ARCH = () => { const A = require('./scratch-build'), B = require('./scratc
 const PROP_KEYS = ['len', 'hgt', 'bulk', 'leg', 'head', 'neck', 'tail', 'ear', 'wing', 'horn', 'arm', 'snout', 'eye', 'trunk', 'beak', 'dorsal', 'wheel', 'abdomen', 'legT'];
 function moved(part, dx, dz) { const q = part.slice(); if (q[0] === 'k') { q[1] += dx; q[3] += dz; q[4] += dx; q[6] += dz; } else if (q[0] === 'w') { for (const i of [1, 4, 7]) q[i] += dx; for (const i of [3, 6, 9]) q[i] += dz; } else { q[1] += dx; q[3] += dz; } return q; }
 function boxOf(p) { const t = p[0]; if (t === 'k') { const r = Math.max(p[7], p[8]); return [Math.min(p[1], p[4]) - r, Math.min(p[2], p[5]) - r, Math.min(p[3], p[6]) - r, Math.max(p[1], p[4]) + r, Math.max(p[2], p[5]) + r, Math.max(p[3], p[6]) + r]; } if (t === 'w') { const xs = [p[1], p[4], p[7]], ys = [p[2], p[5], p[8]], zs = [p[3], p[6], p[9]]; return [Math.min(...xs), Math.min(...ys), Math.min(...zs), Math.max(...xs), Math.max(...ys), Math.max(...zs)]; } const [, x, y, z, a, b, c] = p; const e = t === 's' ? [a, b, c] : t === 'b' ? [a / 2, b / 2, c / 2] : [a, b / 2, a]; return [x - e[0], y - e[1], z - e[2], x + e[0], y + e[1], z + e[2]]; }
+function placeScaled(part, scale, dx, dy, dz) {
+  const q = part.slice();
+  if (q[0] === 'k') {
+    for (const i of [1, 4]) q[i] = q[i] * scale + dx;
+    for (const i of [2, 5]) q[i] = q[i] * scale + dy;
+    for (const i of [3, 6]) q[i] = q[i] * scale + dz;
+    q[7] *= scale; q[8] *= scale;
+  } else if (q[0] === 'w') {
+    for (const i of [1, 4, 7]) q[i] = q[i] * scale + dx;
+    for (const i of [2, 5, 8]) q[i] = q[i] * scale + dy;
+    for (const i of [3, 6, 9]) q[i] = q[i] * scale + dz;
+    q[10] *= scale;
+  } else {
+    q[1] = q[1] * scale + dx; q[2] = q[2] * scale + dy; q[3] = q[3] * scale + dz;
+    for (let i = 4; i < q.length; i++) q[i] *= scale;
+  }
+  return q;
+}
+function boundsOfParts(parts) {
+  const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (const p of parts) { const q = boxOf(p); for (let i = 0; i < 3; i++) { b[i] = Math.min(b[i], q[i]); b[i + 3] = Math.max(b[i + 3], q[i + 3]); } }
+  return b.every(Number.isFinite) ? b : [-1, 0, -1, 1, 2, 1];
+}
 
 function buildOne(bp, subj) {
   const A = ARCH(); const arch = subj.arch; const PRE = { ...(subj.preset || {}) }; const T = bp.t;
@@ -352,21 +379,34 @@ function generate(text, lessons = []) {
   /* Multiple subjects normally stand side by side. For "A under B", B is
      built first and A is placed in front of its lower section as one scene. */
   const underLayout = bp.relation === 'under' && built.length === 2;
+  const holdingLayout = bp.relation === 'holding' && built.length > 1;
   let parts = [], cuts = [], radius = 0, needsBase = false, zoff = 0; const gap = 7;
   built.forEach((r, i) => {
-    let shiftX = 0, shiftZ = 0;
-    if (underLayout) {
+    let shiftX = 0, shiftZ = 0, transform = null;
+    if (holdingLayout && i > 0) {
+      const main = built[0].o.A || {};
+      const fallback = [main.front || 8, main.torsoY || 26, main.side || 8];
+      const anchor = (i === 1 ? main.hand : main.hand2) || main.hand || fallback;
+      const sourceBounds = boundsOfParts(r.o.P);
+      const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
+      const animal = ['quad', 'bird', 'fish', 'insect', 'serpent'].includes(bp.subjects[i]?.arch);
+      const sizeWords = (bp.subjects[i]?.adj || []).join(' ').toLowerCase();
+      const sizeFactor = /\\b(tiny|small|little|miniature)\\b/.test(sizeWords) ? .82 : /\\b(huge|giant|large|big)\\b/.test(sizeWords) ? 1.12 : 1;
+      const scale = Math.max(.2, Math.min(.42, (animal ? .27 : .34) * sizeFactor));
+      const target = [anchor[0] + 1.5, anchor[1] + 1.1, anchor[2] + (anchor[2] >= 0 ? 1.2 : -1.2)];
+      transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
+    } else if (underLayout) {
       if (i === 1) shiftX = Math.max(12, Math.min(20, (built[0].o.A?.radius || 18) * .62));
     } else {
       let lo = 1e9, hi = -1e9;
       for (const p of r.o.P) { const b = boxOf(p); lo = Math.min(lo, b[2]); hi = Math.max(hi, b[5]); }
       const w = hi - lo; shiftZ = built.length > 1 ? zoff - lo : 0; zoff += w + gap;
     }
-    for (const p of r.o.P) parts.push(shiftX || shiftZ ? moved(p, shiftX, shiftZ) : p);
-    for (const c of r.o.C) cuts.push(shiftX || shiftZ ? moved(c, shiftX, shiftZ) : c);
+    for (const p of r.o.P) parts.push(transform ? transform(p) : (shiftX || shiftZ ? moved(p, shiftX, shiftZ) : p));
+    for (const c of r.o.C) cuts.push(transform ? transform(c) : (shiftX || shiftZ ? moved(c, shiftX, shiftZ) : c));
     radius = Math.max(radius, r.o.A.radius || 0); needsBase = needsBase || r.o.A.needsBase || built.length > 1;
   });
-  if (built.length > 1 && !underLayout) {
+  if (built.length > 1 && !underLayout && !holdingLayout) {
     let lo = 1e9, hi = -1e9;
     for (const p of parts) { const b = boxOf(p); lo = Math.min(lo, b[2]); hi = Math.max(hi, b[5]); }
     const dz = -(lo + hi) / 2;
@@ -385,8 +425,9 @@ function generate(text, lessons = []) {
   const traits = []; for (const [k, v] of Object.entries(T)) if (v && v !== 'none' && !['base'].includes(k)) traits.push(typeof v === 'number' && v > 1 ? `${k} ×${v}` : k); if (traits.length) bits.push('Parts from your words: ' + traits.join(', '));
   const pp = Object.entries(bp.p).filter(([, v]) => Math.abs(v - 1) > .05).map(([k, v]) => `${k} ${v > 1 ? '↑' : '↓'}`); if (pp.length) bits.push('Proportions: ' + pp.join(', '));
   if (accNotes.length) bits.push('Accessories: ' + accNotes.join(', '));
+  if (holdingLayout) bits.push('Scene layout: ' + bp.subjects.slice(1).map((s) => s.word || s.name).join(' and ') + ' held in the figure’s hand');
   if (wantBase) bits.push('Added a flat base so it stands and prints well');
-  return { parts, cuts, arch: bp.arch, subject: nm, known: !bp.unknown.length || bp.subjects.length > 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
+  return { parts, cuts, arch: bp.arch, subject: nm, known: !bp.unknown.length || bp.subjects.length > 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
 }
 
 module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem };
