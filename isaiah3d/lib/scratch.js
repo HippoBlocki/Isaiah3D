@@ -469,7 +469,7 @@ function generate(text, lessons = []) {
     parts = parts.map((p) => moved(p, 0, dz)); cuts = cuts.map((p) => moved(p, 0, dz));
   }
   const wantBase = bp.base === true || (bp.base !== false && needsBase && !(built[0].o.A.flat));
-  if (wantBase) { let mx = 0, mz = 0; for (const p of parts) { const b = boxOf(p); mx = Math.max(mx, Math.abs(b[0]), Math.abs(b[3])); mz = Math.max(mz, Math.abs(b[2]), Math.abs(b[5])); } const R = Math.max(10, Math.min(radius || 14, Math.max(mx, mz) * 1.02) + 2); parts.push(built.length > 1 ? ['b', 0, 1.2, 0, mx * 2 + 4, 2.4, mz * 2 + 4] : ['c', 0, 1.2, 0, Math.max(R, Math.min(mx, mz)), 2.4]); }
+  if (wantBase) { let mx = 0, mz = 0; for (const p of parts) { const b = boxOf(p); mx = Math.max(mx, Math.abs(b[0]), Math.abs(b[3])); mz = Math.max(mz, Math.abs(b[2]), Math.abs(b[5])); } const R = Math.max(10, Math.min(radius || 14, Math.max(mx, mz) * 1.02) + 2); parts.push(built.length > 1 ? ['b', 0, 2.5, 0, mx * 2 + 4, 5, mz * 2 + 4] : ['c', 0, 1.2, 0, Math.max(R, Math.min(mx, mz)), 2.4]); }
   /* keep it printable and light: round, drop nothing but cap the count, and put a plain solid first (the scale reference) */
   parts = parts.slice(0, 280).map((p) => p.map((v, i) => (i === 0 ? v : +(+v).toFixed(2)))); cuts = cuts.slice(0, 40).map((p) => p.map((v, i) => (i === 0 ? v : +(+v).toFixed(2))));
   if (!parts.some((p) => ['s', 'b', 'c', 'n'].includes(p[0]))) { const k = parts[0]; parts.unshift(k && k[0] === 'k' ? ['s', k[1], k[2], k[3], k[7], k[7], k[7]] : ['s', 0, 4, 0, 4, 4, 4]); }
