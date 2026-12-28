@@ -7,6 +7,7 @@
    Standalone (no database): the owner's saved corrections ("lessons") are passed in. */
 
 const CHARACTER_VOCAB = require('./character-vocabulary');
+const MODEL_CATALOG = require('./model-catalog');
 
 const NUMW = { one: 1, single: 1, two: 2, double: 2, twin: 2, pair: 2, three: 3, triple: 3, four: 4, quad: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 
@@ -222,6 +223,9 @@ const LEX = new Map(), ACC = new Map();
 for (const line of LEX_SRC) { const [names, arch, pre] = line.split('|'); const preset = {}; for (const kv of (pre || '').trim().split(/\s+/).filter(Boolean)) { const [k, v] = kv.split('='); preset[k] = isNaN(+v) ? v : +v; } for (const n of names.trim().split(/\s+/)) if (!LEX.has(n)) LEX.set(n, { arch, preset, name: names.trim().split(/\s+/)[0], word: n, species: CHARACTER_VOCAB.speciesByWord[n] || null }); }
 for (const line of ACC_SRC) { const [names, kind, at] = line.split('|'); for (const n of names.split(' ')) ACC.set(n, { kind, at }); }
 for (const [word, entry] of Object.entries(CHARACTER_VOCAB.entries)) {
+  if (!LEX.has(word)) LEX.set(word, { ...entry });
+}
+for (const [word, entry] of MODEL_CATALOG.entries) {
   if (!LEX.has(word)) LEX.set(word, { ...entry });
 }
 
@@ -500,4 +504,4 @@ function generate(text, lessons = []) {
   return { parts, cuts, arch: bp.arch, subject: nm, known: !bp.unknown.length || bp.subjects.length > 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
 }
 
-module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem };
+module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem, catalogCount: MODEL_CATALOG.count };
