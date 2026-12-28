@@ -613,7 +613,7 @@ function serpent(o, bp, M) {
   if (cnt('horns', 0)) for (const z of [1, -1]) o.n(H[0] - 1, H[1] + hr * .8 + 1.2, H[2] + z * hr * .5, 1.1, 4);
   if (cnt('wings', 0)) wings(o, [H[0] - 8, H[1] - 6, 0], cnt('wings', 2), pr('wing') * .7);
   if (bp.raw && /cobra|hood/.test(bp.raw)) o.e(H[0] - hr, H[1] - hr * 1.5, 0, 2.4, hr * 3.6, hr * 2.6);
-  o.A = { head: H, hr, headTop: [H[0], H[1] + hr, H[2]], mouth: [H[0] + hr * 1.65, H[1] - hr * .12, H[2]], back: [0, 6, 0], side: 8, hand: [0, 4, 14], top: H[1] + hr, front: H[0] + hr * 2, rx: 24, rz: 10, backX: -20, backY: 4, radius: coil ? 22 : 34, needsBase: false };
+  o.A = { head: H, hr, headTop: [H[0], H[1] + hr, H[2]], mouth: [H[0] - hr * 1.65, H[1] - hr * .12, H[2]], mouthDirection: -1, back: [0, 6, 0], side: 8, hand: [0, 4, 14], top: H[1] + hr, front: H[0] + hr * 2, rx: 24, rz: 10, backX: -20, backY: 4, radius: coil ? 22 : 34, needsBase: false };
 }
 function snail(o, bp, M) {
   const { pr } = M; const L = 20 * pr('len'); o.chain([[L * .9, 12, 0, 4], [L * .55, 5, 0, 5.6], [0, 3.6, 0, 6.5], [-L * .6, 3.2, 0, 6.2], [-L, 2.2, 0, 3.2]]); o.e(L * .55, 3.2, 0, L * 1.4, 3.6, 7); o.e(L * .9, 15, 0, 4, 4.2, 3.5);
