@@ -485,7 +485,7 @@ function generate(text, lessons = []) {
       const seat = r.o.A?.seat || center;
       /* Leave the rider's feet on the mount's back while keeping the torso and
          head well above its silhouette; a tiny rider gets hidden by the mount. */
-      const target = [back[0] - 6, back[1] + 11, back[2] || 0];
+      const target = [back[0] - 6, back[1] + 5.5, back[2] || 0];
       transform = (part) => placeScaled(part, scale, target[0] - seat[0] * scale, target[1] - seat[1] * scale, target[2] - seat[2] * scale);
       interactionScales[i] = scale;
     } else if ((holdingLayout || eatingLayout || ridingLayout) && i === 0) {
