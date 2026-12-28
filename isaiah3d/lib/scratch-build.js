@@ -146,7 +146,8 @@ function speciesQuad(o, bp, M, species) {
     o.k([31,32,0],[39,36,0],3,.35);head(34,24,0,6,4,8);
     tail([[-27,21,0,4],[-35,16,0,2],[-40,12,0,.8]]);
     A={head:[22,29,0],hr:12,headTop:[22,41,0],mouth:[42,23,0],back:[0,35,0],top:47,front:44,rx:32,rz:17,side:18,hand:[12,20,22],radius:36,backX:-29,backY:25};
- read as an animal instead of a few fused blobs. */
+  }
+  /* Small raised details make the silhouette read as an animal instead of a few fused blobs. */
   const [hx,hy,hz]=A.head, hr=A.hr || 7, faceX=hx+hr*.64;
   for(const z of [-1,1]) {
     o.e(faceX,hy+hr*.25,hz+z*hr*.72,1.65,1.9,1.1);
