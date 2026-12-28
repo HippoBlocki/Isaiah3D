@@ -37,6 +37,7 @@ const cases = [
   { prompt: 'Create a human', arch: 'upright', subject: 'human' },
   { prompt: 'Create a human holding a dragon', arch: 'upright', subject: 'human + dragon', relation: 'holding', subjects: ['human', 'dragon'] },
   { prompt: 'Create a human eating an apple', arch: 'upright', subject: 'human + apple', relation: 'eating', subjects: ['human', 'apple'] },
+  { prompt: 'Create a snake eating an apple', arch: 'serpent', subject: 'snake + apple', relation: 'eating', subjects: ['snake', 'apple'] },
   { prompt: 'Create a human fighting a soldier', arch: 'upright', subject: 'human + soldier', relation: 'fighting', subjects: ['human', 'soldier'] },
   { prompt: 'Create a human fighting a dragon', arch: 'upright', subject: 'human + dragon', relation: 'fighting', subjects: ['human', 'dragon'] },
   { prompt: 'Create a human riding a horse', arch: 'quad', subject: 'horse + human', relation: 'riding', subjects: ['horse', 'human'] },
@@ -175,6 +176,24 @@ for (const [prompt, requiredAccessory] of magicCases) {
   assert.ok(g.parts.length >= 25, prompt + ': magical model should include a detailed body and accessories');
   if (requiredAccessory !== 'wizard') assert.ok(g.blueprint.acc.includes(requiredAccessory), prompt + ': expected magical accessory was not attached');
 }
+const wizardWithWand = scratch.generate('Create a wizard holding a wand', []);
+const wizardMaxZ = Math.max(...wizardWithWand.parts.map(p => {
+  if (p[0] === 'k') return Math.max(Math.abs(p[3]), Math.abs(p[6]));
+  if (p[0] === 'w') return Math.max(Math.abs(p[3]), Math.abs(p[6]), Math.abs(p[9]));
+  return Math.abs(p[3] || 0) + (p[6] || 0);
+}));
+assert.ok(wizardMaxZ > 10, 'Wizard arms and wand must extend visibly beyond the torso instead of being embedded');
+const outstretched = scratch.generate('Create a person with hands stretched out', []);
+const normalPerson = scratch.generate('Create a person', []);
+const maxPartZ = g => Math.max(...g.parts.map(p => {
+  if (p[0] === 'k') return Math.max(Math.abs(p[3]), Math.abs(p[6]));
+  if (p[0] === 'w') return Math.max(Math.abs(p[3]), Math.abs(p[6]), Math.abs(p[9]));
+  return Math.abs(p[3] || 0) + (p[6] || 0);
+}));
+assert.ok(maxPartZ(outstretched) > maxPartZ(normalPerson) + 8, 'Outstretched-arm prompts must move both hands clearly away from the body');
+const snakeEating = scratch.generate('Create a snake eating an apple', []);
+assert.ok(!snakeEating.how.some(n => /Added a flat base/.test(n)), 'A snake eating food should not receive an automatic display platform');
+assert.ok(!snakeEating.parts.some(p => p[0] === 'b'), 'A snake eating an apple should not contain a generated rectangular platform');
 const detailedAnimalChecks = [
   ['Create a panda', 'bear'],
   ['Create a zebra', 'horse'],
