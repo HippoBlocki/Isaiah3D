@@ -15,7 +15,9 @@ function init(db, q) {
   Q = q;
   db.exec(`CREATE TABLE IF NOT EXISTS model_lessons(id INTEGER PRIMARY KEY, phrase TEXT NOT NULL, fix_text TEXT DEFAULT '', arch TEXT DEFAULT 'auto', traits TEXT DEFAULT '{}', p TEXT DEFAULT '{}', image TEXT DEFAULT '', notes TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT, created_by TEXT DEFAULT '', uses INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT NULL, note TEXT DEFAULT '', ref_image TEXT DEFAULT '', status TEXT DEFAULT 'open', n INTEGER DEFAULT 1, created TEXT, lesson_id INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS model_report_attempts(id INTEGER PRIMARY KEY, report_id INTEGER NOT NULL, attempt_no INTEGER NOT NULL, customer_note TEXT DEFAULT '', attempt_prompt TEXT DEFAULT '', attempt_reason TEXT DEFAULT '', attempt_directives TEXT DEFAULT '[]', attempt_how TEXT DEFAULT '[]', attempt_arch TEXT DEFAULT '', attempt_parts INTEGER DEFAULT 0, attempt_error TEXT DEFAULT '', created TEXT);`);
+CREATE TABLE IF NOT EXISTS model_report_attempts(id INTEGER PRIMARY KEY, report_id INTEGER NOT NULL, attempt_no INTEGER NOT NULL, customer_note TEXT DEFAULT '', attempt_prompt TEXT DEFAULT '', attempt_reason TEXT DEFAULT '', attempt_directives TEXT DEFAULT '[]', attempt_how TEXT DEFAULT '[]', attempt_arch TEXT DEFAULT '', attempt_parts INTEGER DEFAULT 0, attempt_error TEXT DEFAULT '', created TEXT);
+CREATE TABLE IF NOT EXISTS model_unknown_words(word TEXT PRIMARY KEY, occurrences INTEGER DEFAULT 0, first_seen TEXT DEFAULT '', last_seen TEXT DEFAULT '', status TEXT DEFAULT 'unknown', meaning TEXT DEFAULT '', kind TEXT DEFAULT 'main', arch TEXT DEFAULT 'generic', taught_by TEXT DEFAULT '', taught_at TEXT DEFAULT '');`);
+  Q = q;
   const reportColumns = [
     ['attempt_count', 'INTEGER DEFAULT 0'], ['attempt_prompt', "TEXT DEFAULT ''"],
     ['attempt_reason', "TEXT DEFAULT ''"], ['attempt_directives', "TEXT DEFAULT '[]'"],
@@ -24,8 +26,46 @@ CREATE TABLE IF NOT EXISTS model_report_attempts(id INTEGER PRIMARY KEY, report_
     ['attempt_error', "TEXT DEFAULT ''"], ['attempted_at', "TEXT DEFAULT ''"]
   ];
   for (const [name, type] of reportColumns) { try { db.exec('ALTER TABLE model_reports ADD COLUMN ' + name + ' ' + type); } catch { /* already present */ } }
+  restoreLearnedWords();
+  reset();
 }
-const lessons = () => { if (cache) return cache; try { cache = Q.all('SELECT * FROM model_lessons WHERE active=1 ORDER BY id').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) })); } catch { cache = []; } return cache; };
+const wordArchs = new Set(['generic','quad','upright','bird','fish','serpent','snail','insect','ghost','snowman','vehicle','craft','vessel','building','vessel2','furniture','plant','food','object','tag','shape']);
+function heldShape(meaning) {
+  const t = String(meaning || '').toLowerCase();
+  if (/ball|sphere|round|orb|globe/.test(t)) return 'ball';
+  if (/book|card|paper|flat|rectangular|tablet|phone|sign/.test(t)) return 'flat';
+  if (/rod|stick|shaft|long|tool|screwdriver|handle|wand|tube|cylinder/.test(t)) return 'rod';
+  return 'box';
+}
+function restoreLearnedWords() {
+  if (!Q) return;
+  try {
+    for (const row of Q.all("SELECT word,meaning,kind,arch FROM model_unknown_words WHERE status='taught'")) {
+      const word = scratch.stem(String(row.word || '').toLowerCase());
+      if (!/^[a-z]{3,30}$/.test(word)) continue;
+      if (row.kind === 'held') { scratch.LEX.delete(word); scratch.ACC.set(word, { kind: 'held', at: 'hand', shape: heldShape(row.meaning) }); }
+      else { scratch.ACC.delete(word); scratch.LEX.set(word, { arch: wordArchs.has(row.arch) ? row.arch : 'generic', preset: {}, name: word, word }); }
+    }
+  } catch { /* static builds may not have a database */ }
+}
+function trackUnknownWords(words) {
+  if (!Q || !Array.isArray(words)) return;
+  const now = nowIso(), unique = [...new Set(words.map((w) => scratch.stem(String(w || '').toLowerCase())).filter((w) => /^[a-z]{3,30}$/.test(w)))];
+  for (const word of unique) {
+    try { Q.run(`INSERT INTO model_unknown_words(word,occurrences,first_seen,last_seen,status) VALUES(?,1,?,?,'unknown')
+      ON CONFLICT(word) DO UPDATE SET occurrences=occurrences+1,last_seen=excluded.last_seen
+      WHERE model_unknown_words.status='unknown'`, word, now, now); } catch { /* never interrupt generation */ }
+  }
+}
+const lessons = () => {
+  if (cache) return cache;
+  try {
+    const saved = Q.all('SELECT * FROM model_lessons WHERE active=1 ORDER BY id').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) }));
+    const learned = Q.all("SELECT word,meaning FROM model_unknown_words WHERE status='taught' AND meaning<>''").map((r) => ({ id: 0, phrase: r.word, fix_text: r.meaning, arch: 'auto', traits: {}, p: {}, active: 1 }));
+    cache = saved.concat(learned);
+  } catch { cache = []; }
+  return cache;
+};
 
 const reset = () => { cache = null; ver++; memo.clear(); };
 
@@ -117,9 +157,10 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
 function build(prompt, draft) {
   prompt = String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim();
   const key = ver + '|' + prompt + '|' + (draft ? JSON.stringify(draft) : '');
-  if (memo.has(key)) return memo.get(key);
+  if (memo.has(key)) { const cached = memo.get(key); if (!draft) trackUnknownWords(cached.unknown); return cached; }
   const L = draft ? [{ ...draft, id: 0 }].concat(lessons()) : lessons();
   const g = scratch.generate(String(prompt || ''), L);
+  if (!draft) trackUnknownWords(g.unknown);
   g.key = crypto.createHash('sha1').update(JSON.stringify([g.parts, g.cuts])).digest('hex').slice(0, 16);
   if (!draft) for (const a of g.applied || []) { try { if (a && a.id) Q.run('UPDATE model_lessons SET uses=uses+1 WHERE id=?', a.id); } catch { /* counter only */ } }
   memo.set(key, g); if (memo.size > 200) memo.delete(memo.keys().next().value);
@@ -190,6 +231,7 @@ function analyze(buf) {
 /* ---------- routes ---------- */
 function install(app, d) {
   const { adminRoute, wrap, bad, str, limited, logActivity, files, previewBin, shapeJob, cleanSpec, sendPrev, saveUpload } = d;
+  if (!Q && d.db && d.q) init(d.db, d.q);
   app.post('/api/admin/modelcreator/upload', adminRoute('aiteach', (req, res) => { res.json({ url: saveUpload(req.body?.data, req.body?.kind === 'model' ? 'any' : 'image', req.body?.kind === 'model' ? 30 * 1048576 : 6 * 1048576) }); }));
   /* preview of the owner's uploaded reference model (for side-by-side comparison; admin only) */
   app.post('/api/admin/modelcreator/refpreview', adminRoute('aiteach', wrap(async (req, res) => {
@@ -248,8 +290,42 @@ function install(app, d) {
     })),
     lessons: Q.all('SELECT * FROM model_lessons ORDER BY id DESC').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) })),
     words: [...scratch.LEX.keys()].length,
+    unknown_words: Q.get("SELECT COUNT(*) c FROM model_unknown_words WHERE status='unknown'").c,
   });
   app.get('/api/admin/modelcreator', adminRoute('aiteach', (req, res) => res.json(state())));
+  app.get('/api/admin/modelcreator/unknown-words', adminRoute('aiteach', (req, res) => {
+    const unknown = Q.all("SELECT word,occurrences,first_seen,last_seen FROM model_unknown_words WHERE status='unknown' ORDER BY occurrences DESC,last_seen DESC LIMIT 300");
+    const learned = Q.all("SELECT word,meaning,kind,arch,taught_by,taught_at FROM model_unknown_words WHERE status='taught' ORDER BY taught_at DESC LIMIT 300");
+    res.json({ unknown, learned });
+  }));
+  app.post('/api/admin/modelcreator/unknown-words/teach', adminRoute('aiteach', (req, res) => {
+    const word = scratch.stem(str(req.body?.word, 40).trim().toLowerCase());
+    const meaning = str(req.body?.meaning, 300).trim();
+    const kind = req.body?.kind === 'held' ? 'held' : 'main';
+    const arch = wordArchs.has(req.body?.arch) ? req.body.arch : 'generic';
+    if (!/^[a-z]{3,30}$/.test(word)) throw bad('Enter one word using letters only (3–30 characters).');
+    if (meaning.length < 3) throw bad('Add a short explanation of what this word means or looks like.');
+    const existing = Q.get("SELECT status FROM model_unknown_words WHERE word=?", word);
+    if (scratch.LEX.has(word) || scratch.ACC.has(word)) {
+      if (!existing || existing.status !== 'taught') throw bad('The model creator already knows this word. Try a different word.');
+    }
+    if (kind === 'held') { scratch.LEX.delete(word); scratch.ACC.set(word, { kind: 'held', at: 'hand', shape: heldShape(meaning) }); }
+    else { scratch.ACC.delete(word); scratch.LEX.set(word, { arch, preset: {}, name: word, word }); }
+    if (existing) Q.run("UPDATE model_unknown_words SET status='taught',meaning=?,kind=?,arch=?,taught_by=?,taught_at=? WHERE word=?", meaning, kind, arch, req.admin.email, nowIso(), word);
+    else Q.run("INSERT INTO model_unknown_words(word,occurrences,first_seen,last_seen,status,meaning,kind,arch,taught_by,taught_at) VALUES(?,0,?,?, 'taught',?,?,?,?,?)", word, nowIso(), nowIso(), meaning, kind, arch, req.admin.email, nowIso());
+    reset(); logActivity(req.admin.email, 'Taught model creator a word', word);
+    res.json({ unknown: Q.all("SELECT word,occurrences,first_seen,last_seen FROM model_unknown_words WHERE status='unknown' ORDER BY occurrences DESC,last_seen DESC LIMIT 300"), learned: Q.all("SELECT word,meaning,kind,arch,taught_by,taught_at FROM model_unknown_words WHERE status='taught' ORDER BY taught_at DESC LIMIT 300") });
+  }));
+  app.delete('/api/admin/modelcreator/unknown-words/:word', adminRoute('aiteach', (req, res) => {
+    const word = scratch.stem(str(req.params.word, 40).toLowerCase());
+    Q.run("UPDATE model_unknown_words SET status='dismissed' WHERE word=? AND status='unknown'", word); res.json({ ok: true });
+  }));
+  app.delete('/api/admin/modelcreator/learned-words/:word', adminRoute('aiteach', (req, res) => {
+    const word = scratch.stem(str(req.params.word, 40).toLowerCase()), row = Q.get("SELECT status FROM model_unknown_words WHERE word=?", word);
+    if (!row || row.status !== 'taught') throw bad('Learned word not found.', 404);
+    Q.run("DELETE FROM model_unknown_words WHERE word=?", word); scratch.LEX.delete(word); scratch.ACC.delete(word); reset();
+    logActivity(req.admin.email, 'Removed learned model word', word); res.json({ ok: true });
+  }));
   /* "what it should have made": the owner's picture is looked at, and what is missing is suggested */
   app.post('/api/admin/modelcreator/analyze', adminRoute('aiteach', (req, res) => {
     const u = String(req.body?.url || ''); const m = /^\/uploads\/([\w.-]+)$/.exec(u); if (!m) throw bad('Upload a picture first.');

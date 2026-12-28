@@ -248,7 +248,7 @@ function accessory(o, bp, a, i) {
   else if (a.kind === 'cape') { const bx = (A.backX || -8), by = (A.backY || 20), h = Math.max(14, (A.top || 40) * .5); o.w([bx + 3, by + h * .5, hr * .9], [bx - 6, 3, hr * 2.0], [bx - 6, 3, -hr * 2.0], 1.8); o.w([bx + 3, by + h * .5, hr * .9], [bx + 3, by + h * .5, -hr * .9], [bx - 6, 3, -hr * 2.0], 1.8); }
   else if (a.kind === 'scarf') { const nk = A.neck || [0, hy - hr, 0]; o.ring(nk[0], nk[1], 0, hr * .8, 1.9, 10, 'xz', 1.9); o.k([nk[0] + 1, nk[1] - 1, hr * .8], [nk[0] + 2, nk[1] - 10, hr * .9], 1.9, 1.4); }
   else if (a.kind === 'pack') { const bx = A.backX || -8, by = A.backY || 20; o.b(bx - 4, by + 1, 0, 8, 16 * S, 14 * S); }
-  else if (a.kind === 'sword' || a.kind === 'staff' || a.kind === 'axe' || a.kind === 'hammer' || a.kind === 'umbrella' || a.kind === 'flag' || a.kind === 'balloon' || a.kind === 'flower' || a.kind === 'heart' || a.kind === 'star' || a.kind === 'guitar' || a.kind === 'mug' || a.kind === 'shield' || a.kind === 'bone') {
+  else if (a.kind === 'sword' || a.kind === 'staff' || a.kind === 'axe' || a.kind === 'hammer' || a.kind === 'umbrella' || a.kind === 'flag' || a.kind === 'balloon' || a.kind === 'flower' || a.kind === 'heart' || a.kind === 'star' || a.kind === 'guitar' || a.kind === 'mug' || a.kind === 'shield' || a.kind === 'bone' || a.kind === 'held') {
     const hnd = (a.at === 'hand2' ? A.hand2 : null) || A.hand || [0, 10, 14], hx2 = hnd[0], hy2 = hnd[1], hz = hnd[2] || (A.side || 10);
     if (a.kind === 'sword') { o.k([hx2, hy2 - 4, hz], [hx2, hy2 + 28 * S * big, hz], 1.6, .5); o.b(hx2, hy2 + 1, hz, 2, 2, 7); }
     else if (a.kind === 'staff') { o.k([hx2, 0, hz], [hx2, hy2 + 34 * S * big, hz], 1.5, 1.5); o.e(hx2, hy2 + 36 * S * big, hz, 3.4 * S, 3.4 * S, 3.4 * S); o.c(hx2, 1, hz, 4, 2); }
@@ -262,6 +262,12 @@ function accessory(o, bp, a, i) {
     else if (a.kind === 'star') { for (let i = 0; i < 5; i++) { const an = (i / 5) * TAU - Math.PI / 2; o.k([hx2, hy2 + 8, hz], [hx2 + Math.cos(an) * 6, hy2 + 8 + Math.sin(an) * 6, hz], 1.5, .3); } }
     else if (a.kind === 'guitar') { o.e(hx2 + 2, hy2, hz, 6, 8, 2); o.e(hx2 + 2, hy2 + 9, hz, 4.4, 5, 2); o.k([hx2 + 2, hy2 + 13, hz], [hx2 + 2, hy2 + 28, hz], 1, 1); }
     else if (a.kind === 'mug') { o.c(hx2, hy2, hz, 3.6, 7); }
+    else if (a.kind === 'held') {
+      if (a.shape === 'ball') o.e(hx2, hy2 + 7, hz, 6.5 * big, 6.5 * big, 6.5 * big);
+      else if (a.shape === 'flat') o.b(hx2, hy2 + 7, hz, 8 * big, 6 * big, 1.8);
+      else if (a.shape === 'rod') o.k([hx2, hy2 - 5, hz], [hx2, hy2 + 20 * big, hz], 2.1, 1.6);
+      else o.b(hx2, hy2 + 7, hz, 4.5 * big, 8 * big, 4.5 * big);
+    }
     else if (a.kind === 'bone') { const m = A.mouth || [hx2, hy2, hz]; o.k([m[0] - 3, m[1], -7], [m[0] - 3, m[1], 7], 1.4, 1.4); for (const z of [1, -1]) o.e(m[0] - 3, m[1], z * 8, 2.2, 2.2, 2.2); }
   }
 }
