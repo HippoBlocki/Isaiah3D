@@ -63,7 +63,7 @@ spider tarantula|insect|legs=8 antenna=0 abdomen=1.3 bulk=1.1
 scorpion crab lobster|insect|legs=8 antenna=0 claws=1 tail=curl
 person man woman boy girl human guy lady kid child king queen prince princess|upright|head=1
 knight soldier warrior guard|upright|helmet=1 sword=1 shield=1
-wizard mage witch sorcerer|upright|hat=wizard cape=1 staff=1 beard=1
+wizard mage witch sorcerer sorceress warlock enchanter conjurer magician spellcaster necromancer|upright|hat=wizard cape=1 staff=1 beard=1
 pirate|upright|hat=pirate beard=1
 ninja|upright|hood=1 sword=1
 astronaut spaceman cosmonaut|upright|helmet=bubble pack=1
@@ -179,7 +179,7 @@ scarf|scarf|neck
 backpack|pack|back
 sword blade dagger|sword|hand
 shield|shield|hand2
-staff wand|staff|hand
+staff|staff|hand\nwand|wand|hand\nspellbook book grimoire tome|book|hand
 axe|axe|hand
 hammer|hammer|hand
 umbrella|umbrella|hand
