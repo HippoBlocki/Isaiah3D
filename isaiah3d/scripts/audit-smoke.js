@@ -153,7 +153,7 @@ async function waitForServer() {
       name: 'Audit Customer', email: 'audit-customer@example.invalid', relation: 'Family member',
       items: [{ product_id: orderProduct.body.id, qty: 1, color: 'Blue', quality: 'standard' }]
     }});
-    assert.match(placed.body.number || '', /^ISA-\\d{4}-\\d{5}$/);
+    assert.match(placed.body.number || '', /^ISA-\d{4}-\d{5}$/);
     assert.equal(placed.body.status, 'received');
     const orderRows = await request('/api/admin/orders', { token });
     const orderRow = orderRows.body.find(x => x.number === placed.body.number);
