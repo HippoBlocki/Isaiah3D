@@ -135,13 +135,13 @@ function remember(out, text) {
   const mem = out.memory = out.memory || {}; if (out.products && out.products.length) { mem.lastQuery = out.followText || text; mem.prices = out.products.map((p) => p.price_cents / 100); mem.size = Math.round(out.products.reduce((a, p) => a + p.size_mm, 0) / out.products.length); mem.shown = [...new Set([...(EXCLUDE.length ? mem.shown || EXCLUDE : []), ...out.products.map((p) => p.id)])].slice(-40); }
   return out;
 }
-function assist(message, ctx = {}) {
+async function assist(message, ctx = {}) {
   const cfg = aikb.getCfg(); if (!cfg.enabled) return { reply: cfg.offMessage, products: [], links: [], design: null };
-  EXCLUDE = []; let out; try { out = remember(assistCore(message, ctx, cfg), message); } finally { EXCLUDE = []; }
+  EXCLUDE = []; let out; try { out = remember(await assistCore(message, ctx, cfg), message); } finally { EXCLUDE = []; }
   if (out.unanswered) { if (!ctx.noLog) aikb.logUnanswered(message); delete out.unanswered; if (cfg.fallback) out.reply += ' ' + cfg.fallback; }
   return out;
 }
-function assistCore(message, ctx, cfg) {
+async function assistCore(message, ctx, cfg) {
   const original = String(message || '').slice(0, 600).trim();
   const normalized = language.expandSlang(original);
   const fx = original ? fuzzy.correct(normalized, vocabulary()) : { text: original, changed: false, fixes: [] };
@@ -151,11 +151,11 @@ function assistCore(message, ctx, cfg) {
   if (original && (ACTION_ATTEMPT.test(original) || ACTION_ATTEMPT.test(text))) { res.reply = "I can't do that. I'm a read-only helper: I can't change prices, discounts, orders, products, settings or accounts, and I don't learn anything that would. I can show you what we sell, answer questions, and help you design a model."; res.noLearn = true; return res; }
   if (original && !ctx.product_slug && extra.faq(text.toLowerCase(), res)) return res;
   if (original && !ctx.product_slug) { const hit = learn.aliasMatch(text) || aikb.match(text); if (hit) { if (!ctx.noLog) aikb.bump(hit.id); res.reply = hit.answer; if (hit.link_url) res.links.push({ label: hit.link_label || 'Learn more', url: hit.link_url }); if (hit.model_file) res.model = { id: hit.id, name: hit.model_name || hit.title }; res.source = 'knowledge'; res.kb_id = hit.id; return res; } }
-  const out = assistInner(text, t, res, { ...ctx, original: normalized }, cfg);
+  const out = await assistInner(text, t, res, { ...ctx, original: normalized }, cfg);
   if (fx.changed && out.reply && !out.scratch) out.reply = `(I read that as “${text}”.) ${out.reply}`;
   return out;
 }
-function assistInner(text, t, res, ctx, cfg = aikb.DEFAULT_CFG) {
+async function assistInner(text, t, res, ctx, cfg = aikb.DEFAULT_CFG) {
   if (!text) { res.reply = cfg.greeting; return res; }
   if (PRIVATE.some((re) => re.test(text))) { res.reply = "I can't help with that — that information isn't available. I can help with products, colors, ordering, pickup, and designing a model."; return res; }
   const st = storeState();
@@ -241,9 +241,18 @@ function assistInner(text, t, res, ctx, cfg = aikb.DEFAULT_CFG) {
     res.reply = `${extra.listReply(products.length > 1 ? 'Here are the best matches from our store:' : 'This is the best match from our store:', products)} ${notes.join(' ')}${nums.color && products.some((p) => p.colors.some((c) => c.name.toLowerCase() === nums.color.toLowerCase() && !c.available)) ? ` Suggested alternatives: ${[...new Set(products.flatMap((p) => p.colors.filter((c) => c.available).map((c) => c.name)))].slice(0, 4).join(', ')}.` : ''}`.trim();
   } else {
     const query = cleanQuery(text) || text;
-    res.reply = `I couldn't find "${query}" in the Isaiah 3D store (${had} products searched). I won't automatically generate a different model while you're searching. You can request it or ask me directly to design "${query}" from scratch. Online model searches are also available when you ask me to search online.`;
-    res.links = [{ label: 'Request this model', url: '#/requests' }, { label: 'Open Design Studio', url: '#/studio?prompt=' + encodeURIComponent(text) }].concat(onlineLinks(query).slice(0, 2));
-    res.unanswered = true;
+    const terms = query.toLowerCase().match(/[a-z][a-z'-]{1,}/g) || [];
+    let known = null;
+    for (const term of terms.slice(0, 4)) { try { known = await language.lookupDefinition(term); } catch { known = null; } if (known && known.senses?.length) break; }
+    if (known && known.senses?.length) {
+      const sense = known.senses.find((x) => /noun|meaning/i.test(x.partOfSpeech)) || known.senses[0];
+      res.reply = `I understand “${known.word}”: ${sense.definition} We don't currently have a matching item listed in the Isaiah 3D store (${had} products searched), but I can help you design one. Choose “Open Design Studio” to create a custom version.`;
+      res.links = [{ label: 'Design this in the Studio', url: '#/studio?prompt=' + encodeURIComponent('Create a detailed 3D-printable model of ' + known.word + ': ' + sense.definition) }, { label: 'Request this item', url: '#/requests' }];
+    } else {
+      res.reply = `I couldn't find "${query}" in the Isaiah 3D store (${had} products searched). I also couldn't find a reliable dictionary meaning for the main terms, so I don't want to guess. You can request it or describe what it looks like in the Design Studio.`;
+      res.links = [{ label: 'Request this model', url: '#/requests' }, { label: 'Open Design Studio', url: '#/studio?prompt=' + encodeURIComponent(text) }].concat(onlineLinks(query).slice(0, 2));
+      res.unanswered = true;
+    }
   }
   return res;
 }
