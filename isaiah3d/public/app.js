@@ -331,19 +331,19 @@ function mountModelReport(host, { res, st, onRetry }) {
     send.disabled = true;
     send.textContent = 'Sending report…';
     try {
-      await api('/design/report', {
+      const report = await api('/design/report', {
         body: {
           prompt,
           note,
           ref: String(st?.ref || '').slice(0, 200)
         }
       });
-      box.querySelector('b').textContent = 'Report saved. Using your correction to build a new version…';
+      box.querySelector('b').textContent = 'Report saved. I tried a revised model using your correction. The owner can review both versions.';
       form.hidden = true;
       form.style.display = 'none';
       open.remove();
       if (typeof onRetry === 'function') {
-        try { await onRetry(note); }
+        try { await onRetry(note, report.attempt?.prompt || ''); }
         catch (retryError) { toast('Your report was saved, but I could not build the revised model: ' + (retryError.message || 'Please try again.'), 'bad'); }
       }
     } catch (error) {
@@ -374,13 +374,9 @@ async function studio(page, _s, q) {
     busy = true; paint(); try { res = await api('/design/generate', { body: body() }); st.size_mm = res.spec.size_mm; } catch (e) { toast(e.message, 'bad'); } busy = false; paint(true);
   }
   const later = () => { clearTimeout(timer); stage = Math.max(stage, 2); timer = setTimeout(gen, 450); };
-  async function retryWithFeedback(note) {
-    const original = String(st.prompt || res?.spec?.prompt || '').trim();
-    const correction = String(note || '').trim().slice(0, 120);
-    const suffix = correction
-      ? `. Correction: ${correction}. Make the subject recognizable with its defining parts.`
-      : '. Make a different, more recognizable version with the subject’s defining parts.';
-    st.prompt = (original.slice(0, Math.max(2, 240 - suffix.length)) + suffix).slice(0, 240);
+  async function retryWithFeedback(note, attemptPrompt) {
+    // Use the same revision prompt the server saved for the owner's review.
+    st.prompt = String(attemptPrompt || st.prompt || res?.spec?.prompt || '').trim().slice(0, 300);
     st.shape = '';
     st.dims_mm = null;
     stage = 2;
@@ -583,7 +579,16 @@ function renderMsg(box, who, data) {
       const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px';
       row.innerHTML = '<button type="button" class="btn sm primary" data-d="high">⬇ Download this model free (STL)</button><button type="button" class="btn sm" data-d="ultra">⬇ Ultra detail</button><button type="button" class="btn sm" data-d="master">⬇ Master detail (down to 0.1 mm, ~1 min, big file)</button>'; d.append(row);
       const reportHost = document.createElement('div'); reportHost.style.marginTop = '8px'; d.append(reportHost);
-      mountModelReport(reportHost, { res: { spec: data.design.spec }, st: { prompt: data.design.prompt || data.design.spec.prompt || '' } });
+      mountModelReport(reportHost, {
+        res: { spec: data.design.spec },
+        st: { prompt: data.design.prompt || data.design.spec.prompt || '' },
+        onRetry: async (_note, attemptPrompt) => {
+          if (!attemptPrompt) return;
+          const revised = await api('/assistant', { body: { message: attemptPrompt, context: chatCtx } });
+          revised.__q = attemptPrompt;
+          renderMsg(box, 'bot', revised);
+        }
+      });
       row.addEventListener('click', async (e) => { const b = e.target.closest('[data-d]'); if (!b) return; const old = b.textContent; b.disabled = true; b.textContent = 'Building your model…';
         try { const r = await fetch('/api/design/stl', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data.design.spec, prompt: data.design.prompt, detail: b.dataset.d }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Download failed'); const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = (data.design.spec.shape || 'model') + '.stl'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Downloaded. It is free to print on any printer.'); } catch (x) { toast(x.message, 'bad'); } b.disabled = false; b.textContent = old; });
     }
