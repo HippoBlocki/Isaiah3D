@@ -35,6 +35,7 @@ const cases = [
   { prompt: 'Create a cat', arch: 'quad', subject: 'cat' },
   { prompt: 'Create a castle', arch: 'building', subject: 'castle' },
   { prompt: 'Create a human', arch: 'upright', subject: 'human' },
+  { prompt: 'Create a human holding a dragon', arch: 'upright', subject: 'human + dragon', relation: 'holding' },
   { prompt: 'Create a dragon', arch: 'quad', subject: 'dragon' },
   { prompt: 'Create a blorpt', arch: 'generic', subject: 'blorpt' },
 ];
@@ -119,6 +120,13 @@ for (const item of cases) {
     assert.equal(g.parts.length, 1, 'An unknown subject should be a single neutral placeholder, not invented human anatomy');
     assert.equal(g.parts[0][0], 's', 'Unknown subject placeholder should be a neutral rounded solid');
     assert.ok(g.notes.some(n => /neutral placeholder/.test(n)), 'Unknown subject should be clearly identified as a placeholder');
+  }
+  if (item.relation === 'holding') {
+    assert.equal(g.unknown.length, 0, 'Both the human and held dragon must be recognized');
+    assert.equal(g.blueprint.relation, 'holding', 'The phrase holding must create a held-object relationship');
+    assert.deepEqual(g.blueprint.subjects, ['human', 'dragon'], 'The human and dragon must both enter the geometry builder');
+    assert.ok(g.parts.length >= 40, 'A human holding a dragon must contain geometry for both complete models');
+    assert.ok(g.how.some(n => /dragon held in the figure/.test(n)), 'The generation explanation must confirm the dragon was placed in the hand');
   }
   if (item.subject === 'dragon') {
     assert.equal(g.unknown.length, 0, 'Dragon must be recognized, not sent to the generic placeholder');
