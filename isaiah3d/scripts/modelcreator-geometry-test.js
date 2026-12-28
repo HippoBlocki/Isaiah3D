@@ -54,6 +54,15 @@ const indexSource = fs.readFileSync(require.resolve('../public/index.html'), 'ut
 const feedbackAppSource = fs.readFileSync(require.resolve('../public/app-feedback.js'), 'utf8');
 const feedbackAdminSource = fs.readFileSync(require.resolve('../public/admin-feedback.js'), 'utf8');
 const feedbackUiSource = fs.readFileSync(require.resolve('../public/modelcreator-ui-feedback.js'), 'utf8');
+assert.ok(indexSource.includes('app-feedback.js'), 'Homepage must load the versioned chatbot module');
+assert.ok(feedbackAppSource.includes('admin-feedback.js'), 'Versioned chatbot must load the versioned admin module');
+assert.ok(feedbackAppSource.includes('onRetry: async'), 'Versioned chatbot must include automatic model regeneration');
+assert.ok(feedbackAdminSource.includes('modelcreator-ui-feedback.js'), 'Versioned admin must load the versioned teaching panel');
+assert.ok(feedbackUiSource.includes('data-attempt-view'), 'Versioned teaching panel must include the attempt preview UI');
+const indexSource = fs.readFileSync(require.resolve('../public/index.html'), 'utf8');
+const feedbackAppSource = fs.readFileSync(require.resolve('../public/app-feedback.js'), 'utf8');
+const feedbackAdminSource = fs.readFileSync(require.resolve('../public/admin-feedback.js'), 'utf8');
+const feedbackUiSource = fs.readFileSync(require.resolve('../public/modelcreator-ui-feedback.js'), 'utf8');
 assert.ok(indexSource.includes('src="/app-feedback.js"'), 'The homepage must load the cache-busted chatbot module');
 assert.ok(feedbackAppSource.includes("import('./admin-feedback.js')"), 'The updated chatbot must load the versioned admin module');
 assert.ok(feedbackAppSource.includes('onRetry: async (_note, attemptPrompt)'), 'The live chatbot bundle must include model retry behavior');
