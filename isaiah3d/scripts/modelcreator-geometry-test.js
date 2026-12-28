@@ -171,11 +171,24 @@ const detailedAnimalChecks = [
   ['Create a zebra', 'horse'],
   ['Create a tortoise', 'turtle'],
   ['Create a dragon', 'dragon'],
+  ['Create a crocodile', 'crocodile'],
+  ['Create a cow', 'cow'],
+  ['Create a camel', 'camel'],
+  ['Create a triceratops', 'triceratops'],
+  ['Create a penguin', 'penguin'],
+  ['Create an owl', 'owl'],
+  ['Create a peacock', 'peacock'],
+  ['Create a shark', 'shark'],
+  ['Create a stingray', 'stingray'],
+  ['Create an octopus', 'octopus'],
+  ['Create a jellyfish', 'jellyfish'],
+  ['Create a seahorse', 'seahorse'],
 ];
 for (const [prompt, species] of detailedAnimalChecks) {
   const g=scratch.generate(prompt, []);
   assert.equal(g.unknown.length,0,prompt+': animal must be recognized');
   assert.equal(g.blueprint.subjects.length,1,prompt+': animal must remain a single subject');
+  assert.equal(scratch.understand(prompt, []).bp.subject.species, species, prompt+': expected species-specific builder was not selected');
   assert.ok(g.parts.length>=28,prompt+': animal detail geometry is missing');
 }
 for (const [prompt, expectedArch] of expandedCases) {
