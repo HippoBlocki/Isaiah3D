@@ -209,7 +209,12 @@ const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft
 const NOBASE = /\b(no|without)\s+(a\s+)?(base|stand|plinth|pedestal)\b/, WANTBASE = /\b(with|on)\s+(a\s+)?(base|stand|plinth|pedestal|platform)\b/;
 const STOP = new Set('a an the of for to in on at by is are be it its this that these those my your our their me i you we please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant'.split(' '));
 const COLORS = new Set('black white blue red green purple orange yellow pink grey gray silver gold golden teal brown cyan magenta navy maroon beige tan turquoise violet'.split(' '));
-const CONNECT = new Set('with wearing holding carrying has have having plus featuring riding using sporting rocking and on under'.split(' '));
+const RELATION_WORDS = {
+  holding: 'holding', carrying: 'holding', eating: 'eating', eats: 'eating', munching: 'eating', biting: 'eating', devouring: 'eating',
+  fighting: 'fighting', fight: 'fighting', battling: 'fighting', battles: 'fighting', wrestling: 'fighting', dueling: 'fighting', attacking: 'fighting', versus: 'fighting', vs: 'fighting', against: 'fighting',
+  riding: 'riding', rides: 'riding', mounting: 'riding',
+};
+const CONNECT = new Set('with wearing holding carrying eating eats munching biting devouring fighting fight battling battles wrestling dueling attacking versus vs against riding rides mounting has have having plus featuring using sporting rocking and on under'.split(' '));
 
 const LEX = new Map(), ACC = new Map();
 for (const line of LEX_SRC) { const [names, arch, pre] = line.split('|'); const preset = {}; for (const kv of (pre || '').trim().split(/\s+/).filter(Boolean)) { const [k, v] = kv.split('='); preset[k] = isNaN(+v) ? v : +v; } for (const n of names.trim().split(/\s+/)) if (!LEX.has(n)) LEX.set(n, { arch, preset, name: names.trim().split(/\s+/)[0], word: n }); }
@@ -246,7 +251,7 @@ function understand(text, lessons = []) {
     const w = tok[i];
     if (/^\d+$/.test(w)) { pendNum = clamp(+w, 0, 99); globalPend.push(...pendAdj); pendAdj = []; continue; }
     if (NUMW[w] && !(w === 'one' && ACC.has(tok[i + 1]))) { pendNum = NUMW[w]; globalPend.push(...pendAdj); pendAdj = []; continue; }
-    if (CONNECT.has(w)) { connector = w; pendAdj = []; globalPend = []; pendNum = 0; continue; }
+    if (CONNECT.has(w)) { connector = w; if (RELATION_WORDS[w]) bp.relation = RELATION_WORDS[w]; pendAdj = []; globalPend = []; pendNum = 0; continue; }
     if (COLORS.has(w) || STOP.has(w)) { if (SIZE_UP.test(w) || SIZE_DOWN.test(w)) pendAdj.push(w); continue; }
     let f = FLAGS.find(([re]) => re.test(w)); if (f) { bp.flags[f[1]] = true; continue; }
     if (STYLE_WORDS[w]) { const [k, v] = STYLE_WORDS[w]; bp.t[k] = v; continue; }
@@ -274,9 +279,9 @@ function understand(text, lessons = []) {
       if (!bp.subject) { addSubject(ent, adj, cnt); last = bp.subject; }
       else if (ACC.has(w) && connector !== 'and') { bp.acc.push({ ...ACC.get(w), name: w, cnt, adj }); }
       else if (/^(platform|base|stand|plinth|pedestal)$/.test(w)) { bp.base = true; }
-      else if (bp.subjects.length < 3 && (connector === 'and' || (exactEnt && ['with', 'on', 'under', 'holding', 'carrying'].includes(connector)))) {
+      else if (bp.subjects.length < 3 && (connector === 'and' || (exactEnt && ['with', 'on', 'under', ...Object.keys(RELATION_WORDS)].includes(connector)))) {
         if (connector === 'under') bp.relation = 'under';
-        else if ((connector === 'holding' || connector === 'carrying') && bp.subjects.length === 1) bp.relation = 'holding';
+        else if (RELATION_WORDS[connector]) bp.relation = RELATION_WORDS[connector];
         addSubject(ent, adj, cnt);
       }
       else notes.push(`I left out "${w}".`);
@@ -324,20 +329,21 @@ const ARCH = () => { const A = require('./scratch-build'), B = require('./scratc
 const PROP_KEYS = ['len', 'hgt', 'bulk', 'leg', 'head', 'neck', 'tail', 'ear', 'wing', 'horn', 'arm', 'snout', 'eye', 'trunk', 'beak', 'dorsal', 'wheel', 'abdomen', 'legT'];
 function moved(part, dx, dz) { const q = part.slice(); if (q[0] === 'k') { q[1] += dx; q[3] += dz; q[4] += dx; q[6] += dz; } else if (q[0] === 'w') { for (const i of [1, 4, 7]) q[i] += dx; for (const i of [3, 6, 9]) q[i] += dz; } else { q[1] += dx; q[3] += dz; } return q; }
 function boxOf(p) { const t = p[0]; if (t === 'k') { const r = Math.max(p[7], p[8]); return [Math.min(p[1], p[4]) - r, Math.min(p[2], p[5]) - r, Math.min(p[3], p[6]) - r, Math.max(p[1], p[4]) + r, Math.max(p[2], p[5]) + r, Math.max(p[3], p[6]) + r]; } if (t === 'w') { const xs = [p[1], p[4], p[7]], ys = [p[2], p[5], p[8]], zs = [p[3], p[6], p[9]]; return [Math.min(...xs), Math.min(...ys), Math.min(...zs), Math.max(...xs), Math.max(...ys), Math.max(...zs)]; } const [, x, y, z, a, b, c] = p; const e = t === 's' ? [a, b, c] : t === 'b' ? [a / 2, b / 2, c / 2] : [a, b / 2, a]; return [x - e[0], y - e[1], z - e[2], x + e[0], y + e[1], z + e[2]]; }
-function placeScaled(part, scale, dx, dy, dz) {
+function placeScaled(part, scale, dx, dy, dz, mirrorX = false, mirrorCenterX = 0) {
   const q = part.slice();
+  const tx = (x) => (mirrorX ? 2 * mirrorCenterX - x : x) * scale + dx;
   if (q[0] === 'k') {
-    for (const i of [1, 4]) q[i] = q[i] * scale + dx;
+    for (const i of [1, 4]) q[i] = tx(q[i]);
     for (const i of [2, 5]) q[i] = q[i] * scale + dy;
     for (const i of [3, 6]) q[i] = q[i] * scale + dz;
     q[7] *= scale; q[8] *= scale;
   } else if (q[0] === 'w') {
-    for (const i of [1, 4, 7]) q[i] = q[i] * scale + dx;
+    for (const i of [1, 4, 7]) q[i] = tx(q[i]);
     for (const i of [2, 5, 8]) q[i] = q[i] * scale + dy;
     for (const i of [3, 6, 9]) q[i] = q[i] * scale + dz;
     q[10] *= scale;
   } else {
-    q[1] = q[1] * scale + dx; q[2] = q[2] * scale + dy; q[3] = q[3] * scale + dz;
+    q[1] = tx(q[1]); q[2] = q[2] * scale + dy; q[3] = q[3] * scale + dz;
     for (let i = 4; i < q.length; i++) q[i] *= scale;
   }
   return q;
@@ -380,10 +386,25 @@ function generate(text, lessons = []) {
      built first and A is placed in front of its lower section as one scene. */
   const underLayout = bp.relation === 'under' && built.length === 2;
   const holdingLayout = bp.relation === 'holding' && built.length > 1;
+  const eatingLayout = bp.relation === 'eating' && built.length > 1;
+  const ridingLayout = bp.relation === 'riding' && built.length > 1;
+  const fightingLayout = bp.relation === 'fighting' && built.length === 2;
+  const interactionScales = [];
   let parts = [], cuts = [], radius = 0, needsBase = false, zoff = 0; const gap = 7;
   built.forEach((r, i) => {
     let shiftX = 0, shiftZ = 0, transform = null;
-    if (holdingLayout && i > 0) {
+    if (fightingLayout) {
+      const sourceBounds = boundsOfParts(r.o.P);
+      const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
+      const width = sourceBounds[3] - sourceBounds[0];
+      const targetCenterX = i === 0 ? -(width / 2 + 2.5) : (width / 2 + 2.5);
+      const scale = 1;
+      const dx = targetCenterX - centerX * scale;
+      const dy = -sourceBounds[1] * scale;
+      const dz = -((sourceBounds[2] + sourceBounds[5]) / 2) * scale;
+      transform = (part) => placeScaled(part, scale, dx, dy, dz, i === 1, centerX);
+      interactionScales[i] = scale;
+    } else if (holdingLayout && i > 0) {
       const main = built[0].o.A || {};
       const fallback = [main.front || 8, main.torsoY || 26, main.side || 8];
       const anchor = (i === 1 ? main.hand : main.hand2) || main.hand || fallback;
@@ -391,10 +412,31 @@ function generate(text, lessons = []) {
       const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
       const animal = ['quad', 'bird', 'fish', 'insect', 'serpent'].includes(bp.subjects[i]?.arch);
       const sizeWords = (bp.subjects[i]?.adj || []).join(' ').toLowerCase();
-      const sizeFactor = /\b(tiny|small|little|miniature)\b/.test(sizeWords) ? .82 : /\b(huge|giant|large|big)\b/.test(sizeWords) ? 1.12 : 1;
-      const scale = Math.max(.2, Math.min(.42, (animal ? .27 : .34) * sizeFactor));
-      const target = [anchor[0] + 1.5, anchor[1] + 1.1, anchor[2] + (anchor[2] >= 0 ? 1.2 : -1.2)];
+      const sizeFactor = /\b(tiny|small|little|miniature)\b/.test(sizeWords) ? .9 : /\b(huge|giant|large|big)\b/.test(sizeWords) ? 1.1 : 1;
+      const scale = Math.max(.32, Math.min(.52, (animal ? .48 : .5) * sizeFactor));
+      const target = [anchor[0] + 3, anchor[1] + 4.5, anchor[2] + (anchor[2] >= 0 ? 3 : -3)];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
+      interactionScales[i] = scale;
+    } else if (eatingLayout && i > 0) {
+      const main = built[0].o.A || {};
+      const head = main.head || [main.front || 8, main.top || 30, 0];
+      const hr = main.hr || 7;
+      const mouth = main.mouth || [head[0] + hr * 1.1, head[1] - hr * .25, head[2] || 0];
+      const sourceBounds = boundsOfParts(r.o.P);
+      const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
+      const scale = .48;
+      const target = [mouth[0] + 2.5, mouth[1] + .5, mouth[2] + (main.side || 6) * .45];
+      transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
+      interactionScales[i] = scale;
+    } else if (ridingLayout && i > 0) {
+      const main = built[0].o.A || {};
+      const back = main.back || [main.backX || -10, main.torsoY || 24, 0];
+      const sourceBounds = boundsOfParts(r.o.P);
+      const center = [(sourceBounds[0] + sourceBounds[3]) / 2, (sourceBounds[1] + sourceBounds[4]) / 2, (sourceBounds[2] + sourceBounds[5]) / 2];
+      const scale = .42;
+      const target = [back[0], Math.max(back[1] + 7, (main.top || back[1] + 18) * .72), back[2] || 0];
+      transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
+      interactionScales[i] = scale;
     } else if (underLayout) {
       if (i === 1) shiftX = Math.max(12, Math.min(20, (built[0].o.A?.radius || 18) * .62));
     } else {
@@ -406,7 +448,7 @@ function generate(text, lessons = []) {
     for (const c of r.o.C) cuts.push(transform ? transform(c) : (shiftX || shiftZ ? moved(c, shiftX, shiftZ) : c));
     radius = Math.max(radius, r.o.A.radius || 0); needsBase = needsBase || r.o.A.needsBase || built.length > 1;
   });
-  if (built.length > 1 && !underLayout && !holdingLayout) {
+  if (built.length > 1 && !underLayout && !holdingLayout && !eatingLayout && !ridingLayout && !fightingLayout) {
     let lo = 1e9, hi = -1e9;
     for (const p of parts) { const b = boxOf(p); lo = Math.min(lo, b[2]); hi = Math.max(hi, b[5]); }
     const dz = -(lo + hi) / 2;
@@ -425,9 +467,12 @@ function generate(text, lessons = []) {
   const traits = []; for (const [k, v] of Object.entries(T)) if (v && v !== 'none' && !['base'].includes(k)) traits.push(typeof v === 'number' && v > 1 ? `${k} ×${v}` : k); if (traits.length) bits.push('Parts from your words: ' + traits.join(', '));
   const pp = Object.entries(bp.p).filter(([, v]) => Math.abs(v - 1) > .05).map(([k, v]) => `${k} ${v > 1 ? '↑' : '↓'}`); if (pp.length) bits.push('Proportions: ' + pp.join(', '));
   if (accNotes.length) bits.push('Accessories: ' + accNotes.join(', '));
-  if (holdingLayout) bits.push('Scene layout: ' + bp.subjects.slice(1).map((s) => s.word || s.name).join(' and ') + ' held in the figure’s hand');
+  if (holdingLayout) bits.push('Scene layout: ' + bp.subjects.slice(1).map((s) => s.word || s.name).join(' and ') + ' placed in the figure’s hand');
+  if (eatingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' with ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' positioned at the mouth');
+  if (ridingLayout) bits.push('Scene layout: ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' positioned riding on ' + (bp.subjects[0]?.word || bp.subjects[0]?.name));
+  if (fightingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' and ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' facing each other');
   if (wantBase) bits.push('Added a flat base so it stands and prints well');
-  return { parts, cuts, arch: bp.arch, subject: nm, known: !bp.unknown.length || bp.subjects.length > 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
+  return { parts, cuts, arch: bp.arch, subject: nm, known: !bp.unknown.length || bp.subjects.length > 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
 }
 
 module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem };
