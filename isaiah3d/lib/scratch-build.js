@@ -581,6 +581,56 @@ function insect(o, bp, M) {
   const wN = cnt('wings', 0); if (wN) { const big = pr('wing'); for (let i = 0; i < Math.max(1, wN / 2); i++) for (const z of [1, -1]) { const sx = 1 - i * 4; o.w([sx, by + r * .6, z * 1], [sx - 2 - i, by + r * .6 + 14 * big, z * (11 * big)], [sx - 15 * big, by + r * .6 + 7 * big, z * (8 * big)], 1.2); o.w([sx, by + r * .6, z * 1], [sx - 15 * big, by + r * .6 + 7 * big, z * (8 * big)], [sx - 12 * big, by + r * .5, z * 2], 1.2); } }
   if (cnt('antenna', 0)) for (const z of [1, -1]) { o.k([hx + r * .5, by + 3, z * 1.5], [hx + r * .5 + 7, by + 11, z * 5.5], .8, .6); o.e(hx + r * .5 + 7.4, by + 11.5, z * 5.7, 1.2, 1.2, 1.2); }
   if (str('tail', 'none') === 'curl') o.chain([[-r * 3, by + 1, 0, 2.6], [-r * 3.8, by + 6, 0, 2.3], [-r * 3.2, by + 12, 0, 2], [-r * 1.8, by + 15, 0, 1.6]]);
+  const insectName=(bp.subject&&bp.subject.word)||'';
+  /* Raised head facets, segmented abdomen, wing veins and foot details. */
+  for(const z of [-1,1]) {
+    o.e(hx+r*.72,by+2.1,z*r*.62,2.3,2.4,1.65);
+    for(let j=0;j<3;j++) o.e(hx+r*.82+j*.85,by+2.1,z*(r*.7+j*.08),.7,.85,.55);
+    o.k([hx+r*.8,by-.8,z*r*.5],[hx+r*1.05,by-2.5,z*r*.72],.9,.55);
+  }
+  const abdomenX=-r*(dome?.2:2.2), abdomenLen=dome?r*1.3:r*1.55*ab, abdomenH=dome?r*1.1:r*1.1*ab, abdomenD=dome?r*1.35:r*1.2*ab;
+  const bands=(insectName==='bee'||insectName==='wasp'||insectName==='hornet'||insectName==='bumblebee')?5:(insectName.includes('beetle')||insectName==='ladybug'||insectName==='ladybird')?3:2;
+  for(let i=1;i<=bands;i++) {
+    const xx=abdomenX-abdomenLen*.72+(i/(bands+1))*abdomenLen*1.44;
+    o.ring(xx,by+1,0,Math.max(1.8,Math.min(abdomenH,abdomenD)*.86),.7,10,'yz',.7);
+  }
+  if(insectName==='ladybug'||insectName==='ladybird'||insectName==='beetle') {
+    for(const side of [-1,1]) for(let j=0;j<3;j++) {
+      const xx=abdomenX+(j-1)*abdomenLen*.27, zz=side*abdomenD*.78;
+      o.e(xx,by+abdomenH*.35,zz,1.25,1.2,.75);
+    }
+    o.k([abdomenX+abdomenLen*.8,by+abdomenH*.8,0],[abdomenX+abdomenLen*.8,by+abdomenH*1.05,0],.85,.55);
+  }
+  if(wN) {
+    for(const z of [-1,1]) for(let wing=0;wing<Math.max(1,Math.round(wN/2));wing++) {
+      const root=[1-wing*4,by+r*.6,z*2], tip=[-14-wing*6,by+r*.6+14*pr('wing'),z*11*pr('wing')];
+      o.k(root,[root[0]-4,root[1]+7,z*7],.85,.55);
+      o.k([root[0]-4,root[1]+7,z*7],tip,.7,.4);
+      o.k(root,[root[0]-8,root[1]+3,z*9],.8,.45);
+      o.k([root[0]-8,root[1]+3,z*9],tip,.65,.35);
+      for(let vein=1;vein<=3;vein++) o.k([root[0]-vein*2,root[1]+vein*1.4,z*(2+vein*1.8)],[tip[0]+vein*1.4,tip[1]-vein*1.5,z*(tip[2]-.8)],.55,.3);
+    }
+  }
+  if(insectName==='bee'||insectName==='wasp'||insectName==='hornet'||insectName==='bumblebee') {
+    for(const z of [-1,1]) {
+      o.e(hx+r*.9,by+3,z*r*.55,1.15,1.25,.95);
+      o.k([hx+r*.3,by+1,z*r*.6],[hx+r*.7,by-2,z*r*.85],.85,.5);
+    }
+    if(insectName==='bee'||insectName==='bumblebee') for(let i=0;i<5;i++) o.k([abdomenX-abdomenLen*.72+i*abdomenLen*.32,by+abdomenH*.8,0],[abdomenX-abdomenLen*.72+i*abdomenLen*.32,by-abdomenH*.8,0],.55,.4);
+  }
+  if(insectName==='spider'||insectName==='tarantula'||insectName==='blackwidow'||insectName==='scorpion') {
+    for(const z of [-1,1]) for(let j=0;j<3;j++) o.e(-r*.2-j*2.1,by+2,z*r*.55,1.1,1.0,.85);
+  }
+  if(insectName==='butterfly'||insectName==='monarch'||insectName==='moth'||insectName==='dragonfly') {
+    for(const z of [-1,1]) {
+      o.e(-r*.1,by+r*.6,z*r*1.8,2.0,1.4,.75);
+      for(let j=0;j<4;j++) o.k([-2-j*2,by+r*.6,z*r*1.5],[-8-j*2,by+r*.6+5,z*(r*2.4)],.55,.3);
+    }
+  }
+  for(const z of [-1,1]) for(let j=0;j<pairs;j++) {
+    const x=(spider?4-(j*8)/Math.max(1,pairs-1):3-(j*6)/Math.max(1,pairs-1));
+    o.e(x+1,2,z*(r+15*(spider?1.2:1)),1.55,1.1,1.3);
+  }
   o.A = { head: [hx, by, 0], hr: r * .8, headTop: [hx, by + r * .7, 0], back: [0, by + r, 0], side: r + 2, hand: [hx + 8, by, r + 8], top: by + r * 1.2, front: hx + r, rx: r * 2, rz: r, backX: -r * 3, backY: by, radius: Math.max(r * 4, 18), needsBase: true, mouth: [hx + r, by - 1, 0] };
 }
 
