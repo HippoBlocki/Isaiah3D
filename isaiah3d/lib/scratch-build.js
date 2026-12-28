@@ -315,9 +315,36 @@ function upright(o, bp, M) {
   if (M.PRE.cape || cnt('cape', 0)) bp.acc.unshift({ kind: 'cape', cnt: 1, adj: [], at: 'back', auto: true });
   if (M.PRE.sword || T.sword) bp.acc.unshift({ kind: 'sword', cnt: 1, adj: [], at: 'hand', auto: true });
   if (M.PRE.shield || T.shield) bp.acc.unshift({ kind: 'shield', cnt: 1, adj: [], at: 'hand2', auto: true });
-  if (M.PRE.staff || T.staff) bp.acc.unshift({ kind: 'staff', cnt: 1, adj: [], at: 'hand', auto: true });
+  if ((M.PRE.staff || T.staff) && !bp.acc.some((a) => a.kind === 'wand')) bp.acc.unshift({ kind: 'staff', cnt: 1, adj: [], at: 'hand', auto: true });
   if (M.PRE.pack) bp.acc.unshift({ kind: 'pack', cnt: 1, adj: [], at: 'back', auto: true });
   if (M.PRE.hood) bp.acc.unshift({ kind: 'hood', cnt: 1, adj: [], at: 'top', auto: true });
+  /* Facial and hand details are deliberately raised, rounded and fused for reliable printing. */
+  for(const z of [-1,1]) {
+    o.e(hx+HR*.88,hy+HR*.2,z*HR*.5,1.35,1.55,1.15);
+    o.e(hx+HR*.98,hy+HR*.22,z*HR*.56,.62,.82,.55);
+    o.k([hx+HR*.58,hy+HR*.49,z*HR*.38],[hx+HR*1.0,hy+HR*.52,z*HR*.48],.75,.6);
+  }
+  o.e(hx+HR*1.05,hy-HR*.1,0,1.35,1.55,1.4);
+  o.k([hx+HR*.94,hy-HR*.48,-HR*.24],[hx+HR*1.13,hy-HR*.56,0],.72,.55);
+  o.k([hx+HR*1.13,hy-HR*.56,0],[hx+HR*.94,hy-HR*.48,HR*.24],.72,.55);
+  for(const wrist of hands) {
+    o.e(wrist[0]+.8,wrist[1]-.4,wrist[2],2.1,2.2,2.0);
+    for(let j=-1;j<=1;j++) o.k([wrist[0]+1,wrist[1]-.8,wrist[2]+j*1.1],[wrist[0]+2.3,wrist[1]-2.6,wrist[2]+j*1.45],.72,.48);
+  }
+  const magical = M.PRE.hat === 'wizard' || !!M.PRE.staff || /wizard|mage|witch|sorcer|warlock|enchanter|conjurer|necromancer|spellcaster/.test((bp.subject && bp.subject.word) || '');
+  if(magical) {
+    /* Layered flared robe, hem piping, waist sash and robe clasp. */
+    o.lathe(0,0,[[2,TW*1.58],[7,TW*1.5],[15,TW*1.28],[ty*.58,TW*.98]],5);
+    o.ring(0,3.8,0,TW*1.53,1.2,20,'xz',1.2);
+    o.ring(0,ty*.58,0,TW*.99,1.15,18,'xz',1.15);
+    o.ring(0,neckTop+1,0,HR*.95,1.15,14,'xz',1.15);
+    o.e(TW*.97,ty*.61,0,2.6,3.0,1.7);
+    for(let i=0;i<4;i++) o.e(TW*.92,ty*.48+i*3.6,0,1.15,1.35,1.0);
+    for(const z of [-1,1]) {
+      o.ring(hands[z===1?0:1]?.[0]||0,(hands[z===1?0:1]?.[1]||ty-8),hands[z===1?0:1]?.[2]||z*TD,2.1,.7,8,'xz',.7);
+      for(let i=0;i<3;i++) o.k([0,ty*.42+i*4,z*TD*.92],[0,ty*.42+i*4+2,z*(TD*1.02)],.55,.45);
+    }
+  }
   o.A = { head: [hx, hy, 0], hr: HR, seat: [0, ty - TY * .6, 0], headTop: [hx - 1, hy + HR * .95, 0], back: [-TW * .9, ty, 0], side: TW + 3, hand: hands[0] || [4, ty - 6, TW + 6], hand2: hands[1] || [4, ty - 6, -(TW + 6)], top: hy + HR, rx: TW, rz: TD, backX: -TD * 1.2, backY: ty, front: hx + HR * 1.4, radius: Math.max(TW * 2.4, 14), neck: [hx * .5, neckTop, 0], needsBase: true, torsoY: ty, torsoR: TW, torsoZ: TD, ground: 0 };
 }
 
