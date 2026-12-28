@@ -35,7 +35,7 @@ const CHARACTERS = [
   ['alexminecraft|minecraftalex','upright',{bulk:1.1,head:1.2}], ['creeper','upright',{bulk:1.1,leg:0.65}],
   ['enderman','upright',{hgt:1.55,arm:1.3,leg:1.35}], ['irongolem','upright',{bulk:1.6,arm:1.45,leg:0.9}],
   ['villager','upright',{head:1.35}], ['warden','upright',{bulk:1.4,hgt:1.15}], ['ghast','ghost',{bulk:1.35}],
-  ['sans','skeleton',{head:1.2,bulk:0.8}], ['papyrus','skeleton',{hgt:1.2}], ['frisk|chara','upright',{head:1.15}],
+  ['sans','upright',{head:1.2,bulk:0.8}], ['papyrus','upright',{hgt:1.2}], ['frisk|chara','upright',{head:1.15}],
   ['cuphead|mugman','upright',{head:1.35}], ['hollowknight','upright',{head:1.3,horns:'small'}],
   ['hornet','upright',{head:1.15}], ['ori','upright',{ears:'long',leg:0.9}],
   ['madelineceleste|madeline','upright',{head:1.15}], ['fallguy|fallguysbean','upright',{bulk:1.35,leg:0.55,arm:0.65}],
@@ -73,7 +73,7 @@ const CHARACTERS = [
   ['mowgli','upright',{bulk:0.9}], ['baloo','upright',{bulk:1.4}], ['bagheera','quad',{bulk:0.9,tail:'long'}]
 ];
 
-const phraseAliases = [];
+const phraseAliases = [["Donkey Kong","donkeykong"],["King Kong","donkeykong"],["Diddy Kong","diddykong"],["Dixie Kong","dixiekong"],["King K Rool","kingkrool"],["King K. Rool","kingkrool"],["Princess Peach","princesspeach"],["Princess Daisy","princessdaisy"],["Bowser Jr","bowserjr"],["Bowser Junior","bowserjr"],["Meta Knight","metaknight"],["King Dedede","kingdedede"],["Dr Eggman","dreggman"],["Doctor Eggman","dreggman"],["Crash Bandicoot","crashbandicoot"],["Coco Bandicoot","cocobandicoot"],["Ms Pacman","mspacman"],["Mega Man","megaman"],["Samus Aran","samusaran"],["Hero of Hyrule","link"],["Princess Zelda","princesszelda"],["Skull Kid","skullkid"],["Fox McCloud","foxmccloud"],["Falco Lombardi","falcolombardi"],["Captain Falcon","captainfalcon"],["Steve Minecraft","steveminecraft"],["Minecraft Steve","minecraftsteve"],["Alex Minecraft","alexminecraft"],["Minecraft Alex","minecraftalex"],["Iron Golem","irongolem"],["Among Us Crewmate","amonguscrewmate"],["Fall Guys Bean","fallguysbean"],["Hollow Knight","hollowknight"],["Madeline Celeste","madelineceleste"],["Harry Potter","harrypotter"],["Hermione Granger","hermionegranger"],["Ron Weasley","ronweasley"],["Albus Dumbledore","albusdumbledore"],["Rubeus Hagrid","rubeushagrid"],["Severus Snape","severussnape"],["Draco Malfoy","dracomalfoy"],["Luna Lovegood","lunalovegood"],["Neville Longbottom","nevillelongbottom"],["Percy Jackson","percyjackson"],["Annabeth Chase","annabethchase"],["Grover Underwood","groverunderwood"],["Nico di Angelo","nicodiangelo"],["Thalia Grace","thaliagrace"],["Frodo Baggins","frodobaggins"],["Samwise Gamgee","samwisegamgee"],["Bilbo Baggins","bilbobaggins"],["Alice in Wonderland","alicewonderland"],["Mad Hatter","madhatter"],["White Rabbit","whiterabbit"],["Cheshire Cat","cheshirecat"],["Peter Pan","peterpan"],["Tinker Bell","tinkerbell"],["Captain Hook","captainhook"],["Wendy Darling","wendydarling"],["Winnie the Pooh","winniethepooh"],["Pooh Bear","poohbear"],["Paddington Bear","paddingtonbear"],["Sherlock Holmes","sherlockholmes"],["Dr Watson","drwatson"],["John Watson","johnwatson"],["Little John","littlejohn"],["Pippi Longstocking","pippilongstocking"],["Matilda Wormwood","matildawormwood"],["Charlie Bucket","charliebucket"],["Oompa Loompa","oompaloompa"],["Dorothy Gale","dorothygale"],["Tin Woodman","tinwoodman"],["Tin Man","tinman"],["Cowardly Lion","cowardlylion"],["Lucy Pevensie","lucypevensie"],["Edmund Pevensie","edmundpevensie"],["Peter Pevensie","peterpevensie"],["Susan Pevensie","susanpevensie"],["Katniss Everdeen","katnisseverdeen"],["Peeta Mellark","peetamellark"],["Miles Tails Prower","milestailsprower"],["White Rabbit","whiterabbit"],["The Mad Hatter","madhatter"],["The Cheshire Cat","cheshirecat"]];
 const entries = {};
 for (const [aliases, arch, preset] of CHARACTERS) {
   const names = aliases.split('|');
@@ -81,7 +81,6 @@ for (const [aliases, arch, preset] of CHARACTERS) {
   entries[token] = { arch, preset, name: token, word: token };
   for (const alias of names) {
     entries[alias] = { arch, preset, name: token, word: alias };
-    if (alias.includes(' ')) phraseAliases.push([alias, token]);
   }
 }
 phraseAliases.sort((a, b) => b[0].length - a[0].length);
