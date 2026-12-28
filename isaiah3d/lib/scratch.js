@@ -488,6 +488,10 @@ function generate(text, lessons = []) {
       const target = [back[0] - 6, back[1] + 11, back[2] || 0];
       transform = (part) => placeScaled(part, scale, target[0] - seat[0] * scale, target[1] - seat[1] * scale, target[2] - seat[2] * scale);
       interactionScales[i] = scale;
+    } else if ((holdingLayout || eatingLayout || ridingLayout) && i === 0) {
+      /* Keep the primary subject at its authored origin. All secondary subjects
+         are positioned from its unshifted hand, mouth, or seat anchors. */
+      shiftX = 0; shiftZ = 0;
     } else if (underLayout) {
       if (i === 1) shiftX = Math.max(12, Math.min(20, (built[0].o.A?.radius || 18) * .62));
     } else {
