@@ -73,15 +73,15 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
   if (/\b(?:tail|tails)\b[^.!?]{0,30}\btoo short\b|\btoo short\b[^.!?]{0,30}\b(?:tail|tails)\b/.test(t)) add('long curved tail', 'Lengthened and curved the tail because the report said it was too short.');
   if (/\b(?:wing|wings)\b[^.!?]{0,30}\btoo small\b|\btoo small\b[^.!?]{0,30}\b(?:wing|wings)\b/.test(t)) add('large wings', 'Enlarged the wings because the report said they were too small.');
   if (/\b(?:neck)\b[^.!?]{0,30}\btoo short\b|\btoo short\b[^.!?]{0,30}\b(?:neck)\b/.test(t)) add('long neck', 'Lengthened the neck because the report said it was too short.');
-  if (/\btoo short\b/.test(t)) add('longer body', 'Lengthened the body because the report said it was too short.');
+  if (/\btoo short\b/.test(t) && !/\b(?:tail|neck)\b/.test(t)) add('elongated body', 'Lengthened the body because the report said it was too short.');
   if (/\btoo tall\b/.test(t)) add('shorter body', 'Reduced the height because the report said it was too tall.');
   if (/\b(?:head|heads)\b[^.!?]{0,30}\btoo small\b|\btoo small\b[^.!?]{0,30}\b(?:head|heads)\b/.test(t)) add('large head', 'Made the head larger based on the report.');
   if (/\b(?:head|heads)\b[^.!?]{0,30}\btoo big\b|\btoo big\b[^.!?]{0,30}\b(?:head|heads)\b/.test(t)) add('small head', 'Made the head smaller based on the report.');
   if (/\b(?:not recognizable|does not look like|doesn't look like|looks nothing like|hard to recognize)\b/.test(t)) {
-    add('clear defined head and longer body', 'Reinforced the main silhouette so the subject is easier to recognize.');
+    add('clear defined head and elongated body', 'Reinforced the main silhouette so the subject is easier to recognize.');
   }
   if (!directives.length) {
-    const variants = ['longer body', 'broader body', 'taller body'];
+    const variants = ['elongated body', 'broader body', 'taller body'];
     add(variants[(Math.max(1, attemptNo) - 1) % variants.length], note
       ? 'No specific missing part could be identified, so I tried a different body proportion based on the report.'
       : 'No correction note was supplied, so I tried a different body proportion.');
@@ -102,7 +102,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
       if (part === 'tail') return strength + ' curved tail';
       if (part === 'neck') return strength + ' long neck';
       if (part === 'head') return strength + ' head';
-      if (part === 'body') return attemptNo === 2 ? 'longer broader body' : 'more elongated body';
+      if (part === 'body') return attemptNo === 2 ? 'elongated broad body' : 'stretched broad body';
       return strength + ' ' + d;
     }).filter(Boolean);
     const extraReason = 'This is a stronger revision than the previous attempt (' + attemptNo + ').';
