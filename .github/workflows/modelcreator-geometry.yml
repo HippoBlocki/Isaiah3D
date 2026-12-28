@@ -8,6 +8,7 @@ on:
       - "isaiah3d/lib/scratch-build.js"
       - "isaiah3d/lib/scratch-build2.js"
       - "isaiah3d/lib/scratch.js"
+      - "isaiah3d/lib/character-vocabulary.js"
       - "isaiah3d/lib/sdf.js"
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
       - "isaiah3d/scripts/audit-smoke.js"
