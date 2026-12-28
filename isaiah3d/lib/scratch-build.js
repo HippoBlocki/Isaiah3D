@@ -189,6 +189,38 @@ function speciesQuad(o, bp, M, species) {
   } else if(species==='dragon') {
     for(let i=0;i<5;i++) o.e(17-i*7,31,0,3.0,5.5,9.5);
     for(const z of [-1,1]) { o.e(28,36,z*7,1.8,1.5,1.2); o.k([21,31,z*7],[18,27,z*8],.8,.5); }
+  } else if(['dog','wolf','cow','sheep','goat','camel','crocodile','triceratops'].includes(species)) {
+    for(const z of [-1,1]) {
+      o.e(hx+hr*.78,hy+hr*.2,hz+z*hr*.72,1.6,1.8,1.2);
+      o.e(hx+hr*.92,hy-hr*.3,hz+z*hr*.3,1.3,1.2,1.0);
+    }
+    if(species==='dog'||species==='wolf') {
+      o.e(hx+hr*1.3,hy-hr*.12,hz,3.5,2.8,4.2);
+      for(const z of [-1,1]) o.e(hx+hr*1.52,hy-hr*.1,hz+z*2.4,.8,.8,.8);
+      if(species==='wolf') for(let i=0;i<5;i++) o.n(-4-i*5,31,0,2.0,4.2);
+    } else if(species==='cow') {
+      o.e(hx+hr*.95,hy-hr*.45,hz,5.2,4.2,5.5);
+      for(const z of [-1,1]) o.n(hx-hr*.15,hy+hr*1.2,hz+z*hr*.72,2.0,7.0);
+      for(const x of [-13,2,15]) o.e(x,27,(x%2?1:-1)*8.8,4.0,3.2,1.4);
+    } else if(species==='sheep') {
+      for(let i=0;i<8;i++){const an=i*TAU/8;o.e(-5+Math.cos(an)*15,30+Math.sin(an)*8,Math.sin(an)*11,4.4,4.5,4.0);}
+    } else if(species==='goat') {
+      for(const z of [-1,1]) o.k([hx,hy+hr*.85,hz+z*hr*.38],[hx-2,hy+hr*1.75,hz+z*hr*.68],1.8,.4);
+      o.n(hx+hr*.6,hy-hr*1.0,hz,1.6,6);
+    } else if(species==='camel') {
+      for(let i=0;i<5;i++) o.k([-12+i*4,35,0],[-12+i*4,39,0],.7,.45);
+      o.e(-7,40,0,2.8,1.8,3.2);
+    } else if(species==='crocodile') {
+      for(let i=0;i<10;i++) {
+        const x=30-i*5.8;
+        o.n(x,20-i*.1,0,1.7,4.0);
+        for(const z of [-1,1]) o.n(x-1,15,z*7.2,1.1,2.4);
+      }
+      for(const z of [-1,1]) for(let i=0;i<5;i++) o.n(39-i*2.2,12,z*(5+i*.25),.9,2.4);
+    } else if(species==='triceratops') {
+      for(let i=0;i<9;i++){const an=i*TAU/9;o.e(10+Math.cos(an)*10,36+Math.sin(an)*9,Math.sin(an)*12,2.1,2.2,1.8);}
+      for(const z of [-1,1]) o.k([27,34,z*7],[34,44,z*10],1.0,.35);
+    }
   }
   A.needsBase=true;o.A=A;return true;
 }
