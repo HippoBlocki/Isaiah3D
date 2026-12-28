@@ -21,6 +21,8 @@ on:
       - "isaiah3d/lib/modelcreator.js"
       - "isaiah3d/lib/aikb.js"
       - "isaiah3d/lib/assistant.js"
+      - "isaiah3d/lib/assistant-extra.js"
+      - "isaiah3d/scripts/assistant-quality-test.js"
       - "isaiah3d/server.js"
       - "isaiah3d/public/admin.js"
       - "isaiah3d/public/gen-worker.js"
@@ -68,6 +70,8 @@ jobs:
           node --check isaiah3d/lib/character-vocabulary.js
           node --check isaiah3d/lib/aikb.js
           node --check isaiah3d/lib/assistant.js
+          node --check isaiah3d/lib/assistant-extra.js
+          node --check isaiah3d/scripts/assistant-quality-test.js
           node --check isaiah3d/server.js
           node --check isaiah3d/public/admin.js
           node --check isaiah3d/public/app.js
@@ -87,6 +91,9 @@ jobs:
       - name: Test shared dictionary and slang behavior
         working-directory: isaiah3d
         run: node scripts/shared-vocabulary-test.js
+      - name: Test customer assistant answer quality and catalog edge cases
+        working-directory: isaiah3d
+        run: node scripts/assistant-quality-test.js
       - name: Run customer and admin integration tests
         working-directory: isaiah3d
         run: node scripts/audit-smoke.js
