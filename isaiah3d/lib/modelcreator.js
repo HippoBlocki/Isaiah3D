@@ -14,7 +14,7 @@ const nowIso = () => new Date().toISOString();
 function init(db, q) {
   Q = q;
   db.exec(`CREATE TABLE IF NOT EXISTS model_lessons(id INTEGER PRIMARY KEY, phrase TEXT NOT NULL, fix_text TEXT DEFAULT '', arch TEXT DEFAULT 'auto', traits TEXT DEFAULT '{}', p TEXT DEFAULT '{}', image TEXT DEFAULT '', notes TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT, created_by TEXT DEFAULT '', uses INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT NULL, note TEXT DEFAULT '', ref_image TEXT DEFAULT '', status TEXT DEFAULT 'open', n INTEGER DEFAULT 1, created TEXT, lesson_id INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT NULL, note TEXT DEFAULT '', ref_image TEXT DEFAULT '', status TEXT DEFAULT 'open', n INTEGER DEFAULT 1, created TEXT, lesson_id INTEGER DEFAULT 0);`);
   const reportColumns = [
     ['attempt_count', 'INTEGER DEFAULT 0'], ['attempt_prompt', "TEXT DEFAULT ''"],
     ['attempt_reason', "TEXT DEFAULT ''"], ['attempt_directives', "TEXT DEFAULT '[]'"],
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT
     ['attempt_arch', "TEXT DEFAULT ''"], ['attempt_parts', 'INTEGER DEFAULT 0'],
     ['attempt_error', "TEXT DEFAULT ''"], ['attempted_at', "TEXT DEFAULT ''"]
   ];
-  for (const [name, type] of reportColumns) { try { db.exec('ALTER TABLE model_reports ADD COLUMN ' + name + ' ' + type); } catch { /* already present */ } }`);
+  for (const [name, type] of reportColumns) { try { db.exec('ALTER TABLE model_reports ADD COLUMN ' + name + ' ' + type); } catch { /* already present */ } }
 }
 const lessons = () => { if (cache) return cache; try { cache = Q.all('SELECT * FROM model_lessons WHERE active=1 ORDER BY id').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) })); } catch { cache = []; } return cache; };
 
@@ -48,7 +48,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
   const countFor = (part, fallback) => {
     const m = t.match(new RegExp('\\b(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+' + part + 's?\\b'));
     if (!m) return fallback;
-    const n = /^\\d+$/.test(m[1]) ? +m[1] : NUM_WORDS.indexOf(m[1]);
+    const numeric = Number(m[1]); const n = Number.isFinite(numeric) ? numeric : NUM_WORDS.indexOf(m[1]);
     return n > 0 ? Math.min(12, n) : fallback;
   };
   const missing = (part) => new RegExp(
@@ -62,18 +62,18 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
     const label = part === 'wing' ? 'wings' : part === 'tail' ? 'tail' : part === 'horn' ? 'horns' : part === 'leg' ? 'legs' : part === 'head' ? 'head' : part === 'arm' ? 'arms' : part === 'ear' ? 'ears' : part === 'eye' ? 'eyes' : 'claws';
     add(phrase, 'Added ' + (part === 'tail' ? 'a longer curved tail' : NUM_WORDS[count] + ' ' + label) + ' because the report said that part was missing or insufficient.');
   }
-  if (/\\b(?:too round|too spherical|too circular|looks? like (?:a )?(?:circle|ball|sphere)|just (?:a )?(?:circle|ball|sphere)|circle instead of|ball instead of|sphere instead of)\\b/.test(t)) {
+  if (/\b(?:too round|too spherical|too circular|looks? like (?:a )?(?:circle|ball|sphere)|just (?:a )?(?:circle|ball|sphere)|circle instead of|ball instead of|sphere instead of)\b/.test(t)) {
     add('long slender body', 'Changed the proportions away from a round placeholder toward a longer body, based on the circle/ball feedback.');
   }
-  if (/\\btoo (?:big|large|huge|oversized)\\b/.test(t)) add('smaller body', 'Reduced the overall body size because the report said it was too large.');
-  if (/\\btoo (?:small|tiny)\\b/.test(t)) add('larger body', 'Increased the overall body size because the report said it was too small.');
-  if (/\\btoo (?:thick|bulky|fat|chunky)\\b/.test(t)) add('slim body', 'Slimmed the body because the report said it was too bulky.');
-  if (/\\btoo (?:thin|skinny|narrow)\\b/.test(t)) add('thicker body', 'Made the body thicker because the report said it was too thin.');
-  if (/\\btoo short\\b/.test(t)) add('longer body', 'Lengthened the body because the report said it was too short.');
-  if (/\\btoo tall\\b/.test(t)) add('shorter body', 'Reduced the height because the report said it was too tall.');
-  if (/\\b(?:head|heads)\\b[^.!?]{0,30}\\btoo small\\b|\\btoo small\\b[^.!?]{0,30}\\b(?:head|heads)\\b/.test(t)) add('large head', 'Made the head larger based on the report.');
-  if (/\\b(?:head|heads)\\b[^.!?]{0,30}\\btoo big\\b|\\btoo big\\b[^.!?]{0,30}\\b(?:head|heads)\\b/.test(t)) add('small head', 'Made the head smaller based on the report.');
-  if (/\\b(?:not recognizable|does not look like|doesn't look like|looks nothing like|hard to recognize)\\b/.test(t)) {
+  if (/\btoo (?:big|large|huge|oversized)\b/.test(t)) add('smaller body', 'Reduced the overall body size because the report said it was too large.');
+  if (/\btoo (?:small|tiny)\b/.test(t)) add('larger body', 'Increased the overall body size because the report said it was too small.');
+  if (/\btoo (?:thick|bulky|fat|chunky)\b/.test(t)) add('slim body', 'Slimmed the body because the report said it was too bulky.');
+  if (/\btoo (?:thin|skinny|narrow)\b/.test(t)) add('thicker body', 'Made the body thicker because the report said it was too thin.');
+  if (/\btoo short\b/.test(t)) add('longer body', 'Lengthened the body because the report said it was too short.');
+  if (/\btoo tall\b/.test(t)) add('shorter body', 'Reduced the height because the report said it was too tall.');
+  if (/\b(?:head|heads)\b[^.!?]{0,30}\btoo small\b|\btoo small\b[^.!?]{0,30}\b(?:head|heads)\b/.test(t)) add('large head', 'Made the head larger based on the report.');
+  if (/\b(?:head|heads)\b[^.!?]{0,30}\btoo big\b|\btoo big\b[^.!?]{0,30}\b(?:head|heads)\b/.test(t)) add('small head', 'Made the head smaller based on the report.');
+  if (/\b(?:not recognizable|does not look like|doesn't look like|looks nothing like|hard to recognize)\b/.test(t)) {
     add('clear defined head and longer body', 'Reinforced the main silhouette so the subject is easier to recognize.');
   }
   if (!directives.length) {
@@ -185,7 +185,7 @@ function install(app, d) {
     let reportId, attemptNo;
     if (ex) {
       reportId = ex.id; attemptNo = (+ex.attempt_count || 0) + 1;
-      Q.run('UPDATE model_reports SET n=n+1, attempt_count=?, note=CASE WHEN ?<>\\'\\' THEN ? ELSE note END, ref_image=CASE WHEN ?<>\\'\\' THEN ? ELSE ref_image END WHERE id=?',
+      Q.run("UPDATE model_reports SET n=n+1, attempt_count=?, note=CASE WHEN ?<>'' THEN ? ELSE note END, ref_image=CASE WHEN ?<>'' THEN ? ELSE ref_image END WHERE id=?", attemptNo, note, note, ref, ref, reportId);
         attemptNo, note, note, ref, ref, reportId);
     } else {
       attemptNo = 1;
