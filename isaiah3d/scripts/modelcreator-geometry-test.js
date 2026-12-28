@@ -74,6 +74,18 @@ const correctionAgain = modelcreator.correctionPlan('Create a dragon', 'The drag
 assert.notEqual(correctionAgain.prompt, correction.prompt, 'A repeated report must produce a different attempt');
 assert.ok(correctionAgain.prompt.includes('oversized wings'), 'A repeated report should make a stronger wing correction');
 assert.ok(correctionAgain.prompt.includes('oversized curved tail'), 'A repeated report should strengthen the earlier tail correction');
+const unknownHeld = scratch.generate('Create a person holding gizmo', []);
+assert.ok(unknownHeld.unknown.includes('gizmo'), 'An unrecognized held item should be reported as an unknown word');
+scratch.ACC.set('gizmo', { kind: 'held', at: 'hand', shape: 'box' });
+const knownHeld = scratch.generate('Create a person holding gizmo', []);
+assert.ok(!knownHeld.unknown.includes('gizmo'), 'Teaching a held object should remove it from the unknown-word list');
+assert.ok(knownHeld.parts.length > unknownHeld.parts.length, 'A learned held object should add geometry to the person model');
+scratch.ACC.delete('gizmo');
+scratch.LEX.set('flibbertigibbet', { arch: 'vessel', preset: { kind: 'boat' }, name: 'flibbertigibbet', word: 'flibbertigibbet' });
+const knownSubject = scratch.generate('Create a flibbertigibbet', []);
+assert.equal(knownSubject.arch, 'vessel', 'A learned subject word should use its selected body plan');
+assert.ok(!knownSubject.unknown.includes('flibbertigibbet'), 'A learned subject word should no longer be reported as unknown');
+scratch.LEX.delete('flibbertigibbet');
 const computeSource = fs.readFileSync(require.resolve('../public/compute.js'), 'utf8');
 assert.ok(computeSource.includes('i3d-gen-v3'), 'Browser generation cache must be versioned so old previews cannot override updated model code');
 assert.ok(reportServer.includes("app.post('/api/design/report'"), 'Report submission endpoint is missing');
