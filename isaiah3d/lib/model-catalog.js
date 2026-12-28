@@ -92,12 +92,49 @@ const GROUPS = [
   ['shape','cone',`cone`],
   ['shape','torus',`torus donutring ringtorus`],
   ['shape','spiral',`spiral twist swirl helix`],
+  // Expanded animal catalogue
+
+  // More animal names are routed to distinct species anatomy where supported.
+  ['quad','bear',`panda koala grizzly polarbear blackbear brownbear sunbear slothbear`],
+  ['quad','horse',`pony stallion mare foal mustang zebra`],
+  ['quad','cat',`lynx cougar panther jaguar cheetah leopard tiger ocelot serval bobcat`],
+  ['quad','rabbit',`bunny hare jackrabbit cottontail`],
+  ['quad','pig',`hog boar warthog`],
+  ['quad','deer',`elk moose reindeer caribou stag fawn`],
+  ['quad','turtle',`tortoise terrapin`],
+  ['quad','elephant',`mammoth`],
+  ['quad','dragon',`wyvern drake`],
+  ['bird','bird',`albatross bluejay jay magpie cardinal canary finch goldfinch hummingbird woodpecker kingfisher toucan pelican stork heron crane ibis ostrich emu cassowary kiwi turkey pheasant peacock peafowl quail grouse partridge puffin auk cormorant`],
+  ['bird','bird',`macaw cockatoo budgie parakeet lovebird cockatiel lorikeet kestrel osprey vulture condor buzzard kite barnowl snowyowl greatowl`],
+  ['fish','fish',`guppy betta angelfish clownfish goldfish koi carp catfish swordfish marlin sailfish barracuda piranha seahorse jellyfish stingray manta ray manta octopus squid cuttlefish`],
+  ['fish','fish',`salmon trout tuna cod haddock halibut flounder mackerel sardine anchovy eel moray grouper snapper tilapia perch bass`],
+  ['insect','insect',`mosquito gnat termite grasshopper cricket katydid mantis prayingmantis cicada aphid caterpillar worm centipede millipede`],
+  ['insect','insect',`wasp hornet bumblebee honeybee firefly lightningbug fireant weevil dungbeetle stagbeetle rhinobeetle monarch swallowtail moth`],
+  ['serpent','serpent',`boa anaconda rattlesnake kingsnake gartersnake copperhead cottonmouth mamba taipan sidewinder`],
+  ['snail','snail',`snail slug`],
+  ['insect','insect',`crayfish crawdad shrimp prawn crab lobster hermitcrab horseshoecrab`],
+  ['quad','quad',`otter beaver badger weasel ferret mink skunk raccoon opossum possum armadillo anteater aardvark porcupine hedgehog echidna`],
+  ['quad','quad',`seal sea lion walrus manatee dugong`],
+  ['quad','quad',`yak ox bison buffalo gaur wildebeest antelope gazelle impala kudu oryx ibex chamois muskox`],
+  ['quad','quad',`hyena jackal dingo dhole fennec`],
+  ['quad','quad',`tapir okapi warthog peccary`],
+  ['quad','quad',`chinchilla marmot prairie dog meerkat mongoose lemur marmoset tamarin baboon orangutan gibbon`],
+  ['quad','quad',`capybara guinea pig vole lemming dormouse jerboa`],
+  ['quad','quad',`sloth armadillo pangolin`],
+  ['quad','quad',`chameleon skink monitor gecko iguana anole basilisk komodo dragon`],
+  ['quad','quad',`crocodile alligator caiman gharial`],
+  ['quad','quad',`triceratops stegosaurus ankylosaurus brachiosaurus brontosaurus diplodocus parasaurolophus spinosaurus velociraptor pterodactyl pterosaur`],
+  ['quad','quad',`griffin gryphon phoenix pegasus cerberus chimera basilisk hydra`],
+  ['fish','fish',`whale orca dolphin porpoise narwhal beluga humpback spermwhale bluewhale`],
+  ['insect','insect',`tarantula blackwidow wolfspider huntsman spider scorpion`],
 ];
+
+const SPECIES = { panda:'bear', koala:'bear', grizzly:'bear', polarbear:'bear', blackbear:'bear', brownbear:'bear', sunbear:'bear', slothbear:'bear', pony:'horse', stallion:'horse', mare:'horse', foal:'horse', mustang:'horse', zebra:'horse', lynx:'cat', cougar:'lion', panther:'lion', jaguar:'lion', cheetah:'lion', leopard:'lion', tiger:'lion', ocelot:'cat', serval:'cat', bobcat:'cat', bunny:'rabbit', hare:'rabbit', jackrabbit:'rabbit', cottontail:'rabbit', hog:'pig', boar:'pig', warthog:'pig', elk:'deer', moose:'deer', reindeer:'deer', caribou:'deer', stag:'deer', fawn:'deer', tortoise:'turtle', terrapin:'turtle', mammoth:'elephant', wyvern:'dragon', drake:'dragon' };
 
 const entries = new Map();
 for (const [arch, kind, words] of GROUPS) {
   for (const word of words.split(/\\s+/).filter(Boolean)) {
-    if (!entries.has(word)) entries.set(word, { arch, preset: { kind }, name: word, word, species: null, catalog: true });
+    if (!entries.has(word)) entries.set(word, { arch, preset: { kind }, name: word, word, species: SPECIES[word] || null, catalog: true });
   }
 }
 module.exports = { entries, count: entries.size, groups: GROUPS.length };
