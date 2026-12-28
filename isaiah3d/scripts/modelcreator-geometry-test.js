@@ -50,6 +50,15 @@ assert.ok(appSource.includes('onRetry: retryWithFeedback'), 'Design Studio must 
 assert.ok(appSource.includes('mountModelReport(reportHost'), 'Scratch models generated in the shopping chat must also have a flag control');
 assert.ok(appSource.includes('onRetry: async (_note, attemptPrompt)'), 'Chatbot model reports must automatically request and display a revised assistant model');
 const modelcreatorUiSource = fs.readFileSync(require.resolve('../public/modelcreator-ui.js'), 'utf8');
+const indexSource = fs.readFileSync(require.resolve('../public/index.html'), 'utf8');
+const feedbackAppSource = fs.readFileSync(require.resolve('../public/app-feedback.js'), 'utf8');
+const feedbackAdminSource = fs.readFileSync(require.resolve('../public/admin-feedback.js'), 'utf8');
+const feedbackUiSource = fs.readFileSync(require.resolve('../public/modelcreator-ui-feedback.js'), 'utf8');
+assert.ok(indexSource.includes('src="/app-feedback.js"'), 'Homepage must load the versioned chatbot module');
+assert.ok(feedbackAppSource.includes("import('./admin-feedback.js')"), 'Versioned chatbot must load the versioned admin module');
+assert.ok(feedbackAppSource.includes('onRetry: async'), 'Versioned chatbot must include automatic model regeneration');
+assert.ok(feedbackAdminSource.includes("import('./modelcreator-ui-feedback.js')"), 'Versioned admin must load the versioned teaching panel');
+assert.ok(feedbackUiSource.includes('data-attempt-view'), 'Versioned teaching panel must include the attempt preview UI');
 assert.ok(reportServer.includes('CREATE TABLE IF NOT EXISTS model_report_attempts'), 'Every automatic improvement attempt must be saved as separate history');
 assert.ok(reportServer.includes("reports/:id/preview"), 'The owner must be able to preview the attempted model');
 assert.ok(modelcreatorUiSource.includes('data-attempt-view'), 'The owner panel must expose a 3D preview of the automatic attempt');
