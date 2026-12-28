@@ -225,18 +225,18 @@ function furniture(o, bp, M) {
   else if (kind === 'shelf') { const f = clamp(cnt('floors', 4), 2, 8), H = f * 14 * sc; for (const z of [1, -1]) o.b(0, H / 2, z * 16, 3, H, 3); o.b(-.5, H / 2, 0, 3, H + 3, 36); for (let i = 0; i <= f; i++) o.b(7, 1.5 + i * (H - 3) / f, 0, 30, 3, 36); o.A = { head: [0, H, 0], hr: 6, headTop: [0, H + 3, 0], back: [-2, H, 0], top: H + 3, front: 22, rx: 18, rz: 18, radius: 28, hand: [10, H * .5, 20], side: 20, backX: -3, backY: H * .5 }; }
   else { const sh = 20 * sc; o.c(0, sh, 0, 12, 3.4); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; o.k([Math.cos(a) * 6, sh - 1, Math.sin(a) * 6], [Math.cos(a) * 13, 1.2, Math.sin(a) * 13], 1.8, 1.4); } o.A = { head: [0, sh, 0], hr: 6, headTop: [0, sh + 2, 0], back: [0, sh, 0], top: sh + 3, front: 12, rx: 12, rz: 12, radius: 16, hand: [12, sh, 0], side: 12, backX: -12, backY: sh }; }
   /* Wood grain, seams, padded panels and reinforced joints for furniture. */
-  const A=o.A, W=A.rx||18, D=A.rz||16, top=A.top||30;
+  const A=o.A, WW=A.rx||18, D=A.rz||16, top=A.top||30;
   if(kind==='table'||kind==='desk') {
-    for(let i=-2;i<=2;i++) o.k([-W*.72,top-3,i*D*.23],[W*.72,top-3,i*D*.23],.55,.55);
-    for(const x of [-W*.85,W*.85]) for(const z of [-D*.7,D*.7]) o.e(x,top*.48,z,2.0,2.4,2.0);
+    for(let i=-2;i<=2;i++) o.k([-WW*.72,top-3,i*D*.23],[WW*.72,top-3,i*D*.23],.55,.55);
+    for(const x of [-WW*.85,WW*.85]) for(const z of [-D*.7,D*.7]) o.e(x,top*.48,z,2.0,2.4,2.0);
   } else if(kind==='chair'||kind==='sofa'||kind==='bed') {
     for(const z of [-1,1]) {
-      o.k([-W*.72,top*.66,z*D*.72],[W*.72,top*.66,z*D*.72],.7,.7);
+      o.k([-WW*.72,top*.66,z*D*.72],[WW*.72,top*.66,z*D*.72],.7,.7);
       o.e(0,top*.66,z*D*.7,1.3,1.5,1.0);
     }
-    if(kind==='sofa'||kind==='bed') for(let x=-1;x<=1;x++) o.e(x*W*.36,top*.78,0,1.0,1.3,1.0);
+    if(kind==='sofa'||kind==='bed') for(let x=-1;x<=1;x++) o.e(x*WW*.36,top*.78,0,1.0,1.3,1.0);
   } else if(kind==='shelf') {
-    for(let level=1;level<=4;level++) o.k([-W*.7,level*top/5,-D],[W*.7,level*top/5,-D],.7,.7);
+    for(let level=1;level<=4;level++) o.k([-WW*.7,level*top/5,-D],[WW*.7,level*top/5,-D],.7,.7);
   }
 
 }
