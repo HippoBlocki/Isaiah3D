@@ -496,7 +496,7 @@ app.get('/api/admin/dashboard', adminRoute('dashboard', (req, res) => {
     recent: q.all('SELECT at,admin,action,detail FROM activity ORDER BY id DESC LIMIT 8'), has_sample: q.get('SELECT COUNT(*) c FROM products WHERE is_sample=1').c > 0, partner_unread: q.get("SELECT COUNT(*) c FROM messages WHERE sender='partner' AND read=0").c, partner_pending: q.get("SELECT COUNT(*) c FROM products WHERE status='pending'").c,
   });
 }));
-app.get('/api/admin/health', adminRoute('health', (req, res) => {
+app.get('/api/admin/health', adminRoute('health', async (req, res) => {
   const checks = []; const add = (name, level, msg) => checks.push({ name, level, message: msg });
   add('Website', 'ok', `The website is running (up ${Math.round((Date.now() - started) / 60000)} minutes).`);
   try { q.get('SELECT 1'); add('Database', 'ok', CF ? 'The database is working (managed by Cloudflare).' : `The database is working (${(require('fs').statSync(core.DB_PATH).size / 1048576).toFixed(1)} MB).`); } catch { add('Database', 'bad', 'The website cannot read its database. Contact your developer right away.'); }
