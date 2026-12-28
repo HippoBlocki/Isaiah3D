@@ -12,7 +12,7 @@ const CHARACTERS = [
   ['wario','upright',{bulk:1.35,head:1.18}], ['waluigi','upright',{hgt:1.18,leg:1.12}],
   ['princesspeach|peach','upright',{head:1.15}], ['princessdaisy|daisy','upright',{head:1.15}],
   ['rosalina','upright',{hgt:1.12}], ['toad','upright',{head:1.45,leg:0.72}],
-  ['yoshi','quad',{snout:1.2,tail:'long',leg:1.15,bulk:1.12}], ['bowser','quad',{bulk:1.35,tail:'long',horns:'small',shell:1}],
+  ['yoshi','upright',{snout:1.4,tail:'long',leg:1.15,bulk:1.12,arm:1.15}], ['bowser','quad',{bulk:1.35,tail:'long',horns:'small',shell:1}],
   ['bowserjr','quad',{bulk:1.12,tail:'long',shell:1}], ['donkeykong|kingkong','upright',{bulk:1.4,arm:1.55,leg:0.82,head:1.12}],
   ['diddykong|dixiekong','upright',{arm:1.25,leg:0.9,tail:'long'}], ['kingkrool','upright',{bulk:1.4,tail:'long'}],
   ['kirby','upright',{bulk:1.55,head:1.45,arm:0.65,leg:0.55}], ['metaknight','upright',{bulk:0.9}],
