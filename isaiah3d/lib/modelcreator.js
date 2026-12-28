@@ -88,8 +88,15 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
   }
   // Repeated reports for the same request must produce a stronger/different revision.
   if (attemptNo > 1) {
-    const upgrade = attemptNo === 2 ? 'large' : 'oversized';
-    directives = directives.map((d) => /\bwings?\b/.test(d) ? d.replace(/\b(?:large|oversized|broad)\b\s*/g, '').replace(/^(two|one|three|four|five|six|seven|eight|nine|ten|\d+)\s+/, '$1 ' + upgrade + ' ') : /\bbody\b/.test(d) ? (attemptNo === 2 ? 'longer broader body' : 'more elongated body') : d);
+    const sizeWord = attemptNo === 2 ? 'oversized' : attemptNo === 3 ? 'huge' : 'extra large';
+    directives = directives.map((d) => {
+      if (/\\bwings?\\b/.test(d)) return sizeWord + ' wings';
+      if (/\\btail\\b/.test(d)) return sizeWord + ' curved tail';
+      if (/\\bneck\\b/.test(d)) return sizeWord + ' neck';
+      if (/\\bbody\\b/.test(d)) return attemptNo === 2 ? 'longer broader body' : 'more elongated body';
+      if (/\\bhead\\b/.test(d)) return sizeWord + ' head';
+      return sizeWord + ' ' + d;
+    });
     const extraReason = 'This is a stronger revision than the previous attempt (' + attemptNo + ').';
     if (!reasons.includes(extraReason)) reasons.push(extraReason);
   }
