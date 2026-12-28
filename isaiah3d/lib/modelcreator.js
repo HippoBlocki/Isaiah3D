@@ -34,7 +34,7 @@ const reset = () => { cache = null; ver++; memo.clear(); };
 const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
   const t = String(note || '').toLowerCase().replace(/[’']/g, "'");
-  const directives = [], reasons = [];
+  let directives = []; const reasons = [];
   const add = (phrase, reason) => {
     if (phrase && !directives.includes(phrase)) {
       directives.push(phrase);
@@ -86,17 +86,25 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
       ? 'No specific missing part could be identified, so I tried a different body proportion based on the report.'
       : 'No correction note was supplied, so I tried a different body proportion.');
   }
-  // Repeated reports for the same request must produce a stronger/different revision.
+  // Repeated reports must create a stronger variation while retaining earlier corrections.
   if (attemptNo > 1) {
-    const sizeWord = attemptNo === 2 ? 'oversized' : attemptNo === 3 ? 'huge' : 'extra large';
+    const strength = attemptNo === 2 ? 'oversized' : attemptNo === 3 ? 'huge' : 'extra large';
+    const seen = new Set();
     directives = directives.map((d) => {
-      if (/\\bwings?\\b/.test(d)) return sizeWord + ' wings';
-      if (/\\btail\\b/.test(d)) return sizeWord + ' curved tail';
-      if (/\\bneck\\b/.test(d)) return sizeWord + ' neck';
-      if (/\\bbody\\b/.test(d)) return attemptNo === 2 ? 'longer broader body' : 'more elongated body';
-      if (/\\bhead\\b/.test(d)) return sizeWord + ' head';
-      return sizeWord + ' ' + d;
-    });
+      const part = /\bwings?\b/.test(d) ? 'wings' : /\btail\b/.test(d) ? 'tail' : /\bneck\b/.test(d) ? 'neck' : /\bheads?\b/.test(d) ? 'head' : /\blegs?\b/.test(d) ? 'legs' : /\bbody\b/.test(d) ? 'body' : '';
+      if (part && seen.has(part)) return '';
+      if (part) seen.add(part);
+      const countMatch = d.match(/^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)\s+/);
+      const fallbackCount = part === 'wings' ? (baseline?.blueprint?.traits?.wings || 2) : part === 'legs' ? (baseline?.blueprint?.traits?.legs || 4) : 1;
+      const count = countMatch ? (Number.isFinite(Number(countMatch[1])) ? Number(countMatch[1]) : NUM_WORDS.indexOf(countMatch[1])) : fallbackCount;
+      const number = NUM_WORDS[Math.max(1, Math.min(12, count))];
+      if (part === 'wings' || part === 'legs') return number + ' ' + strength + ' ' + part;
+      if (part === 'tail') return strength + ' curved tail';
+      if (part === 'neck') return strength + ' long neck';
+      if (part === 'head') return strength + ' head';
+      if (part === 'body') return attemptNo === 2 ? 'longer broader body' : 'more elongated body';
+      return strength + ' ' + d;
+    }).filter(Boolean);
     const extraReason = 'This is a stronger revision than the previous attempt (' + attemptNo + ').';
     if (!reasons.includes(extraReason)) reasons.push(extraReason);
   }
@@ -209,7 +217,8 @@ function install(app, d) {
       const inserted = Q.run('INSERT INTO model_reports(prompt,note,ref_image,created,attempt_count) VALUES(?,?,?,?,?)', prompt, note, ref, nowIso(), attemptNo);
       reportId = inserted.lastInsertRowid;
     }
-    const feedback = note || ex?.note || '';
+    const priorNotes = ex ? Q.all('SELECT customer_note FROM model_report_attempts WHERE report_id=? ORDER BY attempt_no', reportId).map((a) => a.customer_note).filter(Boolean) : [];
+    const feedback = [...priorNotes, note].filter(Boolean).join('. ').slice(0, 600) || ex?.note || '';
     let result = { prompt: '', reason: '', directives: [], how: [], arch: '', parts: 0, blueprint: {}, error: '' };
     try {
       const baseline = build(prompt);
