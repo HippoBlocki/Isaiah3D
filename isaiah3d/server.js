@@ -841,6 +841,39 @@ app.post('/api/design/preview', wrap(async (req, res) => {
 /* ---------- admin: quick add, filament helper ---------- */
 const slugify = core.slugify;
 app.post('/api/admin/filament-parse', adminRoute('filament', (req, res) => res.json({ items: autofill.parseFilamentText(str(req.body?.text, 2000)) })));
+app.get('/api/admin/color-options', adminRoute('products', (req, res) => {
+  let colors = []; try { colors = JSON.parse(getSetting('custom_color_options') || '[]'); } catch {}
+  res.json({ colors: Array.isArray(colors) ? colors.filter((x) => typeof x === 'string') : [] });
+}));
+app.post('/api/admin/color-options', adminRoute('products', (req, res) => {
+  const color = str(req.body?.color, 30).trim().replace(/\s+/g, ' ');
+  if (!color) throw bad('Enter a color name.');
+  let colors = []; try { colors = JSON.parse(getSetting('custom_color_options') || '[]'); } catch {}
+  if (!Array.isArray(colors)) colors = [];
+  const original = ['Black','White','Blue','Red','Green','Purple','Orange','Yellow','Pink','Grey','Silver','Gold','Teal','Clear'];
+  if ([...original, ...colors].some((x) => x.toLowerCase() === color.toLowerCase())) throw bad('That color already exists.');
+  colors.push(color); setSetting('custom_color_options', JSON.stringify(colors)); logActivity(req.admin.email, 'Color option added', color); res.json({ ok: true, colors });
+}));
+app.delete('/api/admin/color-options', adminRoute('products', (req, res) => {
+  const color = str(req.body?.color, 30).trim(), scope = String(req.body?.scope || '').toUpperCase();
+  if (!color || !['ALL','CURRENT'].includes(scope)) throw bad('Choose ALL or CURRENT.');
+  const original = ['Black','White','Blue','Red','Green','Purple','Orange','Yellow','Pink','Grey','Silver','Gold','Teal','Clear'];
+  if (original.some((x) => x.toLowerCase() === color.toLowerCase())) throw bad('Original colors cannot be removed.');
+  let colors = []; try { colors = JSON.parse(getSetting('custom_color_options') || '[]'); } catch {}
+  colors = (Array.isArray(colors) ? colors : []).filter((x) => x.toLowerCase() !== color.toLowerCase());
+  setSetting('custom_color_options', JSON.stringify(colors));
+  let changed = 0;
+  if (scope === 'ALL') {
+    const V = vend(req), rows = q.all('SELECT id,colors FROM products' + (V !== null ? ' WHERE vendor_id=?' : ''), ...(V !== null ? [V] : []));
+    for (const row of rows) {
+      let arr = []; try { arr = JSON.parse(row.colors || '[]'); } catch {}
+      const next = (Array.isArray(arr) ? arr : []).filter((x) => String(x?.name || x).toLowerCase() !== color.toLowerCase());
+      if (next.length !== arr.length) { q.run('UPDATE products SET colors=?,updated=? WHERE id=?', JSON.stringify(next), nowIso(), row.id); changed++; }
+    }
+  }
+  core.bust(); logActivity(req.admin.email, 'Color option removed', color + ' (' + scope + ')'); res.json({ ok: true, changed });
+}));
+
 app.post('/api/admin/spools-bulk', adminRoute('filament', (req, res) => {
   const items = (req.body?.items || []).slice(0, 40); let added = 0, updated = 0;
   tx(() => { for (const it of items) {
