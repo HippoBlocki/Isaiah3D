@@ -2,7 +2,7 @@
 import { $, $$, esc, api, toast, shrinkImage, fileToB64 } from '/util.js';
 
 /* ---------- Design Studio: "How I built this" + "This isn't what I wanted" ---------- */
-export function studioExtras(host, { res, st }) {
+export function studioExtras(host, { res, st, onRetry }) {
   if (!host || !res) return;
   const how = res.estimate?.how || res.how;
   const fromScratch = res.spec?.shape === 'scratch';
@@ -26,8 +26,10 @@ export function studioExtras(host, { res, st }) {
     button.disabled = true;
     button.textContent = 'Sending report…';
     try {
-      await api('/design/report', { body: { prompt: st.prompt, note: $('#mc_note', box).value, ref: st.ref || '' } });
-      box.querySelector('b').textContent = 'Thank you — your report was sent to the owner.';
+      const note = $('#mc_note', box).value;
+      const report = await api('/design/report', { body: { prompt: st.prompt, note, ref: st.ref || '' } });
+      box.querySelector('b').textContent = 'Report saved. I tried a revision using your correction; the owner can review both versions.';
+      if (typeof onRetry === 'function' && report.attempt?.prompt) await onRetry(note, report.attempt.prompt, report.attempt);
       $('#mc_form', box).style.display = 'none';
       $('#mc_bad', box).remove();
     } catch (er) {
@@ -47,15 +49,31 @@ const PROPS = [['len', 'Length'], ['hgt', 'Height'], ['bulk', 'Thickness'], ['le
 export async function adminPanel(el, { mountViewer }) {
   let d = await api('/admin/modelcreator');
   let rv = null, f = blank(), vw = null, report = null, analysis = null, timer = 0, liveSeq = 0;
+  const reportViewers = new Map();
   function blank() { return { id: 0, phrase: '', prompt: '', fix_text: '', arch: 'auto', traits: {}, p: {}, image: '', notes: '' }; }
   const draftOf = () => ({ phrase: f.phrase || f.prompt, fix_text: f.fix_text, arch: f.arch, traits: f.traits, p: f.p, image: '', notes: '' });
   const paint = () => {
     const rep = d.reports; if (vw) { vw.destroy(); vw = null; } if (rv) { rv.destroy(); rv = null; }
+    for (const v of reportViewers.values()) v.destroy(); reportViewers.clear();
     el.innerHTML = `<div class="panel" style="margin-top:16px" id="mcp"><div class="head"><h3>Model creator — builds every model from scratch</h3><span class="small muted">${d.lessons.length} lesson${d.lessons.length === 1 ? '' : 's'} taught · knows ${d.words} words</span></div>
-      <p class="small muted">Customers’ descriptions are turned into 3D shapes part by part — nothing is picked from the catalog. When a customer says a model was not what they wanted, it shows up here. Show it a picture of what it should have made, fix the build with the live preview, and save the lesson. From then on, anything that mentions your words is built that way.</p>
+      <p class="small muted">Customers’ descriptions are turned into 3D shapes part by part. Every flag now creates a separate automatic revision using the customer’s explanation. You can inspect what it changed and preview that model here. The attempt does not change the shared generator until you choose Teach it and save your own lesson.</p>
       <h4>Customers said “not what I wanted” (${rep.length})</h4>
-      ${rep.length ? `<div class="tablewrap"><table class="data"><tbody>${rep.map((r) => `<tr><td><b>${esc(r.prompt)}</b>${r.note ? `<br><span class="small muted">${esc(r.note)}</span>` : ''}</td><td>${r.ref_image ? `<a href="${esc(r.ref_image)}" target="_blank" rel="noopener"><img src="${esc(r.ref_image)}" alt="Customer picture" style="height:44px;border-radius:6px"></a>` : ''}</td><td class="small muted">${r.n}×</td><td class="right nowrap"><button class="btn sm primary" data-fix="${r.id}">Teach it</button> <button class="btn sm" data-dis="${r.id}">Dismiss</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Nothing reported yet.</p>'}
+      ${rep.length ? `<div class="grid two">${rep.map((r) => `<div class="panel" style="margin:8px 0">
+        <div><span class="small muted">Original customer request · reported ${r.n}×</span><b style="display:block">${esc(r.prompt)}</b></div>
+        <p class="small" style="margin:8px 0"><b>What the customer said:</b> ${esc(r.note || 'No written explanation was supplied.')}</p>
+        ${r.ref_image ? `<a href="${esc(r.ref_image)}" target="_blank" rel="noopener"><img src="${esc(r.ref_image)}" alt="Customer reference" style="height:48px;border-radius:6px"></a>` : ''}
+        <div class="check ok" style="margin-top:8px"><div class="ic">↻</div><div><b>Automatic attempt #${r.attempt_count || 1}</b>
+          <span>${esc(r.attempt_reason || (r.attempt_error ? 'The automatic attempt could not be built.' : 'A revised attempt was saved.'))}</span>
+          <span class="small muted">${esc(r.attempt_arch || '—')} · ${r.attempt_parts || 0} model parts</span>
+        </div></div>
+        ${r.attempt_how?.length ? `<ul class="small muted" style="margin:8px 0;padding-left:18px">${r.attempt_how.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+        ${r.attempt_error ? `<p class="small err">${esc(r.attempt_error)}</p>` : ''}
+        <details class="small" style="margin:8px 0"><summary>See the revised instructions</summary><p>${esc(r.attempt_prompt || 'No revised prompt was saved.')}</p><p class="muted">${(r.attempt_directives || []).map(esc).join(' · ')}</p></details>
+        <div class="viewer" data-report-viewer="${r.id}" hidden style="min-height:230px;margin:8px 0" role="img" aria-label="Automatic improvement attempt preview"></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-attempt-view="${r.id}" ${r.attempt_prompt ? '' : 'disabled'}>Show 3D attempt</button> <button class="btn sm primary" data-fix="${r.id}">Teach it</button> <button class="btn sm" data-dis="${r.id}">Dismiss</button></div>
+      </div>`).join('')}</div>` : '<p class="small muted">Nothing reported yet.</p>'}
       <form id="mcf" style="margin-top:14px"><h4>${f.id ? 'Edit lesson' : report ? 'Teach it: ' + esc(report.prompt) : 'Teach it a new thing'}</h4>
+        ${report ? `<div class="check ok"><div class="ic">i</div><div><b>Customer feedback</b><span>${esc(report.note || 'No written explanation was supplied.')}</span><span class="small muted">Automatic attempt: ${esc(report.attempt_reason || '')}</span></div></div>` : ''}
         <div class="grid two"><div>
           <label for="mc_p">Customer description to test</label><input id="mc_p" maxlength="300" value="${esc(f.prompt)}" placeholder="a pikachu holding a lightning bolt">
           <label for="mc_ph">Words that trigger this lesson</label><input id="mc_ph" maxlength="80" value="${esc(f.phrase)}" placeholder="pikachu">
@@ -129,9 +147,20 @@ export async function adminPanel(el, { mountViewer }) {
       } catch (er) { $('#mc_err').textContent = er.message; }
     };
     el.onclick = async (e) => {
-      const b = e.target.closest('button[data-fix],button[data-dis],button[data-edit],button[data-tog],button[data-del]'); if (!b) return; const D = b.dataset;
+      const b = e.target.closest('button[data-attempt-view],button[data-fix],button[data-dis],button[data-edit],button[data-tog],button[data-del]'); if (!b) return; const D = b.dataset;
       try {
-        if (D.fix) { report = d.reports.find((r) => r.id === +D.fix); f = { ...blank(), prompt: report.prompt, phrase: '', image: report.ref_image || '' }; analysis = null; if (f.image) { try { analysis = await api('/admin/modelcreator/analyze', { body: { url: f.image } }); } catch { /* picture could not be read */ } } paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
+        if (D.attemptView) {
+          const host = el.querySelector(`[data-report-viewer="${D.attemptView}"]`);
+          const existing = reportViewers.get(+D.attemptView);
+          if (existing) { existing.destroy(); reportViewers.delete(+D.attemptView); host.hidden = true; b.textContent = 'Show 3D attempt'; }
+          else if (host) {
+            host.hidden = false; b.disabled = true; b.textContent = 'Loading preview…';
+            const v = await mountViewer(host, [], { meshSpec: () => ({ url: '/admin/modelcreator/reports/' + D.attemptView + '/preview' }) });
+            if (host.isConnected) reportViewers.set(+D.attemptView, v); else v.destroy();
+            b.disabled = false; b.textContent = 'Hide 3D attempt';
+          }
+        }
+        if (D.fix) { report = d.reports.find((r) => r.id === +D.fix); f = { ...blank(), prompt: report.prompt, phrase: '', fix_text: (report.attempt_directives || []).join(', '), image: report.ref_image || '' }; analysis = null; if (f.image) { try { analysis = await api('/admin/modelcreator/analyze', { body: { url: f.image } }); } catch { /* picture could not be read */ } } paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
         if (D.dis) { d = await api('/admin/modelcreator/reports/' + D.dis, { method: 'DELETE' }); paint(); }
         if (D.edit) { const l = d.lessons.find((x) => x.id === +D.edit); f = { id: l.id, phrase: l.phrase, prompt: l.phrase, fix_text: l.fix_text, arch: l.arch, traits: { ...l.traits }, p: { ...l.p }, image: l.image, notes: l.notes }; report = null; analysis = null; paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
         if (D.tog) { const l = d.lessons.find((x) => x.id === +D.tog); d = await api('/admin/modelcreator/lessons/' + l.id, { method: 'PUT', body: { ...l, active: l.active ? 0 : 1 } }); paint(); }
