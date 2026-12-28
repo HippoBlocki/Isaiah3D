@@ -257,6 +257,10 @@ function understand(text, lessons = []) {
     raw = raw.replace(new RegExp('\\b' + pattern + '\\b', 'g'), token);
   }
   raw = raw.replace(/\b(ice cream)\b/g, 'icecream').replace(/\bteddy bear\b/g, 'teddy').replace(/\bhot air balloon\b/g, 'balloon').replace(/\bspace ?ship\b/g, 'spaceship').replace(/\bt[- ]rex\b/g, 'trex').replace(/\bsnow ?man\b/g, 'snowman').replace(/\b(?:christmas|xmas) tree\b/g, 'pine').replace(/\blady ?bug\b/g, 'ladybug').replace(/\bflying saucer\b/g, 'ufo').replace(/\bkey ?chain\b/g, 'keychain').replace(/\bname ?tag\b/g, 'nametag').replace(/\blight ?house\b/g, 'lighthouse').replace(/\bwind ?mill\b/g, 'windmill').replace(/\bcup ?cake\b/g, 'cupcake').replace(/\bpickup truck\b/g, 'truck').replace(/\bmotor ?cycle\b/g, 'motorcycle').replace(/\bbook ?shelf\b/g, 'shelf').replace(/\bflower ?pot\b/g, 'flowerpot').replace(/\btea ?pot\b/g, 'teapot');
+  // Common compound collectible names describe one object, not two separate subjects.
+  // Keep these aliases explicit so a phrase such as "Yoshi egg" builds an egg,
+  // rather than accidentally building a Yoshi figure and dropping the egg.
+  raw = raw.replace(/\b(?:yoshi(?:s)?|dragon|dinosaur|bird|snake)\s+egg\b/g, 'egg');
   /* "three-headed", "six legged", "two winged" */
   const tok = []; const comp = raw.replace(/\b([a-z]+)[- ](headed|legged|winged|eyed|armed|tailed|horned|wheeled|storied|storey|story|floored)\b/g, (m, n, k) => { const c = NUMW[n] || (isNaN(+n) ? 0 : +n); if (!c) return m; return ` ${c} ${({ headed: 'head', legged: 'leg', winged: 'wing', eyed: 'eye', armed: 'arm', tailed: 'tail', horned: 'horn', wheeled: 'wheel', storied: 'floor', storey: 'floor', story: 'floor', floored: 'floor' })[k]} `; });
   for (const w of comp.replace(/-/g, ' ').split(/\s+/).filter(Boolean)) tok.push(w);
@@ -298,9 +302,17 @@ function understand(text, lessons = []) {
       if (!bp.subject) { addSubject(ent, adj, cnt); last = bp.subject; }
       else if (ACC.has(w) && connector !== 'and') { bp.acc.push({ ...ACC.get(w), name: w, cnt, adj }); }
       else if (/^(platform|base|stand|plinth|pedestal)$/.test(w)) { bp.base = true; }
-      else if (bp.subjects.length < 3 && (connector === 'and' || (exactEnt && ['with', 'on', 'under', ...Object.keys(RELATION_WORDS)].includes(connector)))) {
+      else if (bp.subjects.length < 3 && (
+        connector === 'and' ||
+        (exactEnt && ['with', 'on', 'under', ...Object.keys(RELATION_WORDS)].includes(connector)) ||
+        // Treat two adjacent recognized nouns as a requested scene composition.
+        // This lets the generator combine catalog concepts instead of silently
+        // discarding the second object (for example, "wizard dragon").
+        (connector === '' && last && last.word && exactEnt)
+      )) {
         if (connector === 'under') bp.relation = 'under';
         else if (RELATION_WORDS[connector]) bp.relation = RELATION_WORDS[connector];
+        else if (connector === '') bp.relation = bp.relation || 'with';
         addSubject(ent, adj, cnt);
       }
       else notes.push(`I left out "${w}".`);
