@@ -41,6 +41,10 @@ const cases = [
   { prompt: 'Create a human fighting a dragon', arch: 'upright', subject: 'human + dragon', relation: 'fighting', subjects: ['human', 'dragon'] },
   { prompt: 'Create a human riding a horse', arch: 'quad', subject: 'horse + human', relation: 'riding', subjects: ['horse', 'human'] },
   { prompt: 'Create a dragon', arch: 'quad', subject: 'dragon' },
+  { prompt: 'Create Yoshi eating an apple', arch: 'quad', subject: 'yoshi + apple', relation: 'eating', subjects: ['yoshi', 'apple'] },
+  { prompt: 'Create Mario fighting Donkey Kong', arch: 'upright', subject: 'mario + donkeykong', relation: 'fighting', subjects: ['mario', 'donkeykong'] },
+  { prompt: 'Create Harry Potter holding a wand', arch: 'upright', subject: 'harrypotter' },
+  { prompt: 'Create Frodo Baggins riding a horse', arch: 'quad', subject: 'horse + frodobaggins', relation: 'riding', subjects: ['horse', 'frodobaggins'] },
   { prompt: 'Create a blorpt', arch: 'generic', subject: 'blorpt' },
 ];
 
