@@ -172,7 +172,7 @@ const SPECIES = { horse:'horse', donkey:'donkey', elephant:'elephant', giraffe:'
 
 const entries = new Map();
 for (const [arch, kind, words] of GROUPS) {
-  for (const word of words.split(/\\s+/).filter(Boolean)) {
+  for (const word of words.split(/\s+/).filter(Boolean)) {
     if (!entries.has(word)) entries.set(word, { arch, preset: { kind }, name: word, word, species: SPECIES[word] || null, catalog: true });
   }
 }
