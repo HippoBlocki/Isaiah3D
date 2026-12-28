@@ -413,14 +413,21 @@ function upright(o, bp, M) {
     // Keep both arms nested into the torso. The earlier outward elbow/wrist
     // coordinates made the limbs look like detached tapered pods in the preview.
     const innerDepth = dino ? TW * .72 : TD * .42;
-    const outerDepth = dino ? TW * 1.02 : TD * .96;
+    /* Keep wrists outside the torso's actual side surface. The old TD*.96
+       endpoint was still inside the torso ellipsoid, hiding hands and held items. */
+    const outerDepth = dino ? TW * 1.02 : TD + 5.5;
+    const armsOut = /\b(t-?pose|arms?\s+(?:stretched|extended|out|wide|straight)|hands?\s+(?:stretched|extended|out)|outstretched\s+arms?|reaching\s+out|spread\s+arms?)\b/.test(bp.raw || '');
     const shoulder = [sx + .2, sy, side * innerDepth];
     const elbow = bp.fightingRole
       ? [sx + (row ? 7 : 10), sy + (row ? 6 : -1), side * (innerDepth + (outerDepth - innerDepth) * .65)]
-      : [sx + 1.2 + row * .6, sy - aLen * .4, side * (innerDepth + (outerDepth - innerDepth) * .65)];
+      : armsOut
+        ? [sx + 1.2 + row * .6, sy - 1.2, side * (TD + 3.2)]
+        : [sx + 1.2 + row * .6, sy - aLen * .4, side * (innerDepth + (outerDepth - innerDepth) * .65)];
     const wrist = bp.fightingRole
       ? [sx + (row ? 10 : 17), sy + (row ? 10 : -4), side * outerDepth]
-      : [sx + 2.1 + row * .6, sy - aLen * .82, side * outerDepth];
+      : armsOut
+        ? [sx + 2.1 + row * .6, sy - .4, side * (TD + aLen + 3.5)]
+        : [sx + 2.1 + row * .6, sy - aLen * .82, side * outerDepth];
     o.e(shoulder[0], shoulder[1], shoulder[2], 2.2, 2.5, 2.2);
     o.limb(shoulder, elbow, 2.0, 1.75);
     o.limb(elbow, wrist, 1.75, 1.45);
@@ -465,7 +472,7 @@ function upright(o, bp, M) {
       for(let i=0;i<3;i++) o.k([0,ty*.42+i*4,z*TD*.92],[0,ty*.42+i*4+2,z*(TD*1.02)],.55,.45);
     }
   }
-  o.A = { head: [hx, hy, 0], hr: HR, seat: [0, ty - TY * .6, 0], headTop: [hx - 1, hy + HR * .95, 0], back: [-TW * .9, ty, 0], side: TW + 3, hand: hands[0] || [4, ty - 6, TW + 6], hand2: hands[1] || [4, ty - 6, -(TW + 6)], top: hy + HR, rx: TW, rz: TD, backX: -TD * 1.2, backY: ty, front: hx + HR * 1.4, radius: Math.max(TW * 2.4, 14), neck: [hx * .5, neckTop, 0], needsBase: true, torsoY: ty, torsoR: TW, torsoZ: TD, ground: 0 };
+  o.A = { head: [hx, hy, 0], hr: HR, mouth: [hx + HR * 1.05, hy - HR * .38, 0], seat: [0, ty - TY * .6, 0], headTop: [hx - 1, hy + HR * .95, 0], back: [-TW * .9, ty, 0], side: TW + 3, hand: hands[0] || [4, ty - 6, TW + 6], hand2: hands[1] || [4, ty - 6, -(TW + 6)], top: hy + HR, rx: TW, rz: TD, backX: -TD * 1.2, backY: ty, front: hx + HR * 1.4, radius: Math.max(TW * 2.4, 14), neck: [hx * .5, neckTop, 0], needsBase: true, torsoY: ty, torsoR: TW, torsoZ: TD, ground: 0 };
 }
 
 /* ---------- birds ---------- */
@@ -606,7 +613,7 @@ function serpent(o, bp, M) {
   if (cnt('horns', 0)) for (const z of [1, -1]) o.n(H[0] - 1, H[1] + hr * .8 + 1.2, H[2] + z * hr * .5, 1.1, 4);
   if (cnt('wings', 0)) wings(o, [H[0] - 8, H[1] - 6, 0], cnt('wings', 2), pr('wing') * .7);
   if (bp.raw && /cobra|hood/.test(bp.raw)) o.e(H[0] - hr, H[1] - hr * 1.5, 0, 2.4, hr * 3.6, hr * 2.6);
-  o.A = { head: H, hr, headTop: [H[0], H[1] + hr, H[2]], back: [0, 6, 0], side: 8, hand: [0, 4, 14], top: H[1] + hr, front: H[0] + hr * 2, rx: 24, rz: 10, backX: -20, backY: 4, radius: coil ? 22 : 34, needsBase: false };
+  o.A = { head: H, hr, headTop: [H[0], H[1] + hr, H[2]], mouth: [H[0] - hr * 1.65, H[1] - hr * .12, H[2]], mouthDirection: -1, back: [0, 6, 0], side: 8, hand: [0, 4, 14], top: H[1] + hr, front: H[0] + hr * 2, rx: 24, rz: 10, backX: -20, backY: 4, radius: coil ? 22 : 34, needsBase: false };
 }
 function snail(o, bp, M) {
   const { pr } = M; const L = 20 * pr('len'); o.chain([[L * .9, 12, 0, 4], [L * .55, 5, 0, 5.6], [0, 3.6, 0, 6.5], [-L * .6, 3.2, 0, 6.2], [-L, 2.2, 0, 3.2]]); o.e(L * .55, 3.2, 0, L * 1.4, 3.6, 7); o.e(L * .9, 15, 0, 4, 4.2, 3.5);
