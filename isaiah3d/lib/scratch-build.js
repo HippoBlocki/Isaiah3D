@@ -216,6 +216,19 @@ function speciesQuad(o, bp, M, species) {
   } else if(species==='dragon') {
     for(let i=0;i<5;i++) o.e(17-i*7,31,0,3.0,5.5,9.5);
     for(const z of [-1,1]) { o.e(28,36,z*7,1.8,1.5,1.2); o.k([21,31,z*7],[18,27,z*8],.8,.5); }
+  } else if(species==='platypus') {
+    /* Bill texture, webbed-foot rays, fur ridges and tail markings. */
+    for(const z of [-1,1]) {
+      for(let i=0;i<4;i++) o.k([27,19,z*(2+i*1.2)],[34,18.8,z*(2+i*1.2)],.48,.32);
+      for(let toe=0;toe<3;toe++) {
+        const zz=z*(8+toe*1.8);
+        o.k([14,3,zz],[18,2,zz+z*1.4],.72,.35);
+      }
+      o.e(25,25,z*4.5,1.25,1.5,1.0);
+    }
+    for(let i=0;i<5;i++) o.k([-36+i*3,10,-7],[-36+i*3,10,7],.65,.45);
+    for(let i=0;i<4;i++) o.e(-7+i*4,22,0,1.1,1.0,1.1);
+    o.e(35,17,0,1.2,1.0,1.2);
   } else if(['dog','wolf','cow','sheep','goat','camel','crocodile','triceratops'].includes(species)) {
     for(const z of [-1,1]) {
       o.e(hx+hr*.78,hy+hr*.2,hz+z*hr*.72,1.6,1.8,1.2);
