@@ -74,7 +74,7 @@ async function waitForServer() {
 
     const page = await request('/');
     assert.match(page.response.headers.get('content-type') || '', /text\/html/);
-    assert.match(await (await fetch(base + '/')).text(), /\/app\.js/);
+    assert.match(await (await fetch(base + '/')).text(), /app-feedback\\.js/);
     passed.push('homepage HTML');
 
     for (const file of ['/app-feedback.js', '/admin.js', '/modelcreator-ui.js', '/app-feedback.js', '/admin-feedback.js', '/modelcreator-ui-feedback.js', '/viewer.js', '/util.js', '/compute.js', '/gen-worker.js']) {
