@@ -139,6 +139,27 @@ assert.ok(!assistantSource.slice(productSearchStart).includes('scratchConcept(')
 
 
 
+
+assert.ok(scratch.catalogCount >= 1000, 'The built-in model catalogue must contain at least 1,000 unique vocabulary entries');
+const expandedCases = [
+  ['Create a helicopter', 'craft'],
+  ['Create a pickup', 'vehicle'],
+  ['Create a mansion', 'building'],
+  ['Create a shoebill', 'bird'],
+  ['Create an opah', 'fish'],
+  ['Create a scorpionfly', 'insect'],
+  ['Create a panda', 'quad'],
+  ['Create a zebra', 'quad'],
+  ['Create a tortoise', 'quad'],
+  ['Create a platypus', 'quad'],
+];
+for (const [prompt, expectedArch] of expandedCases) {
+  const g = scratch.generate(prompt, []);
+  assert.equal(g.arch, expectedArch, prompt + ': wrong catalogue body plan');
+  assert.equal(g.unknown.length, 0, prompt + ': catalogue term was not recognized');
+  assert.ok(g.parts.length > 1, prompt + ': catalogue term produced no meaningful model geometry');
+}
+
 for (const item of cases) {
   const slug = (item.relation ? item.relation + '-' : '') + item.subject;
   const g = scratch.generate(item.prompt, []);
