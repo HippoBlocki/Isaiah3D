@@ -27,6 +27,10 @@ on:
       - "isaiah3d/lib/browser-gen.js"
       - "isaiah3d/scripts/build-gen.js"
       - "isaiah3d/scripts/build-feedback-assets.js"
+      - "isaiah3d/scripts/postinstall.js"
+      - "isaiah3d/lib/shared-vocabulary.js"
+      - "isaiah3d/lib/design-safety.js"
+      - "isaiah3d/scripts/shared-vocabulary-test.js"
       - "isaiah3d/public/index.html"
       - "isaiah3d/public/app-feedback.js"
       - "isaiah3d/public/admin-feedback.js"
@@ -73,9 +77,16 @@ jobs:
           node --check isaiah3d/public/modelcreator-ui-feedback.js
           node --check isaiah3d/scripts/build-feedback-assets.js
           node --check isaiah3d/scripts/modelcreator-geometry-test.js
+          node --check isaiah3d/lib/shared-vocabulary.js
+          node --check isaiah3d/lib/design-safety.js
+          node --check isaiah3d/scripts/postinstall.js
+          node --check isaiah3d/scripts/shared-vocabulary-test.js
       - name: Check AI model attachments, scratch catalog behavior, and cat, castle, human, human-holding-dragon, dragon, and unknown-word previews
         working-directory: isaiah3d
         run: node scripts/modelcreator-geometry-test.js
+      - name: Test shared dictionary and slang behavior
+        working-directory: isaiah3d
+        run: node scripts/shared-vocabulary-test.js
       - name: Run customer and admin integration tests
         working-directory: isaiah3d
         run: node scripts/audit-smoke.js
@@ -95,7 +106,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add isaiah3d/public/gen-worker.js isaiah3d/public/index.html isaiah3d/public/app-feedback.js isaiah3d/public/admin-feedback.js isaiah3d/public/modelcreator-ui-feedback.js
+          git add isaiah3d/public/gen-worker.js isaiah3d/public/index.html isaiah3d/public/app-feedback.js isaiah3d/public/admin-feedback.js isaiah3d/public/modelcreator-ui-feedback.js isaiah3d/public/english-lexicon.json isaiah3d/public/english-lexicon-ATTRIBUTION.txt
           if git diff --cached --quiet; then
             echo "Generated browser assets already match source."
             exit 0

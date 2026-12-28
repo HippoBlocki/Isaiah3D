@@ -57,6 +57,7 @@ export class Store extends DurableObject {
     super(ctx, env);
     this.isPrimary = ctx.id.name === 'main';
     this.startupError = null;
+    globalThis.__ASSETS = env.ASSETS;
 
     // Only the named "main" object owns the store. Old/unnamed objects can
     // still have historical alarms, but must not initialize or use the app.

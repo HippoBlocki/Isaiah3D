@@ -6,6 +6,8 @@
    - adds the admin and visitor routes.  Everything is optional: if this file is removed the site still runs on its built-in shapes. */
 const crypto = require('crypto');
 const scratch = require('./scratch');
+const language = require('./shared-vocabulary');
+const designSafety = require('./design-safety');
 
 let Q = null, cache = null, ver = 0; const memo = new Map();
 const J = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
@@ -18,6 +20,7 @@ CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT
 CREATE TABLE IF NOT EXISTS model_report_attempts(id INTEGER PRIMARY KEY, report_id INTEGER NOT NULL, attempt_no INTEGER NOT NULL, customer_note TEXT DEFAULT '', attempt_prompt TEXT DEFAULT '', attempt_reason TEXT DEFAULT '', attempt_directives TEXT DEFAULT '[]', attempt_how TEXT DEFAULT '[]', attempt_arch TEXT DEFAULT '', attempt_parts INTEGER DEFAULT 0, attempt_error TEXT DEFAULT '', created TEXT);
 CREATE TABLE IF NOT EXISTS model_unknown_words(word TEXT PRIMARY KEY, occurrences INTEGER DEFAULT 0, first_seen TEXT DEFAULT '', last_seen TEXT DEFAULT '', status TEXT DEFAULT 'unknown', meaning TEXT DEFAULT '', kind TEXT DEFAULT 'main', arch TEXT DEFAULT 'generic', taught_by TEXT DEFAULT '', taught_at TEXT DEFAULT '');`);
   Q = q;
+  language.init(db, q);
   const reportColumns = [
     ['attempt_count', 'INTEGER DEFAULT 0'], ['attempt_prompt', "TEXT DEFAULT ''"],
     ['attempt_reason', "TEXT DEFAULT ''"], ['attempt_directives', "TEXT DEFAULT '[]'"],
@@ -42,12 +45,79 @@ function restoreLearnedWords() {
   try {
     for (const row of Q.all("SELECT word,meaning,kind,arch FROM model_unknown_words WHERE status='taught'")) {
       const word = scratch.stem(String(row.word || '').toLowerCase());
-      if (!/^[a-z]{3,30}$/.test(word)) continue;
+      if (!/^[a-z]{3,30}$/.test(word) || language.isRestrictedDefinitionText(row.meaning)) continue;
       if (row.kind === 'held') { scratch.LEX.delete(word); scratch.ACC.set(word, { kind: 'held', at: 'hand', shape: heldShape(row.meaning) }); }
-      else { scratch.ACC.delete(word); scratch.LEX.set(word, { arch: wordArchs.has(row.arch) ? row.arch : 'generic', preset: {}, name: word, word }); }
+      else { scratch.ACC.delete(word); scratch.LEX.set(word, { arch: wordArchs.has(row.arch) ? row.arch : 'generic', preset: word === 'bolt' ? { kind: 'bolt' } : {}, name: word, word }); }
     }
   } catch { /* static builds may not have a database */ }
 }
+
+function definitionArch(entry) {
+  const definitions = (entry.senses || []).filter((sense) => /noun/i.test(sense.partOfSpeech || '')).map((sense) => sense.definition).join(' ').toLowerCase();
+  if (/\b(bird|avian)\b/.test(definitions)) return 'bird';
+  if (/\b(fish|aquatic animal|marine animal)\b/.test(definitions)) return 'fish';
+  if (/\b(insect|spider|arachnid)\b/.test(definitions)) return 'insect';
+  if (/\b(four-legged|quadruped|mammal|animal)\b/.test(definitions)) return 'quad';
+  if (/\b(aircraft|airplane|aeroplane|spacecraft)\b/.test(definitions)) return 'craft';
+  if (/\b(boat|ship|watercraft|vessel)\b/.test(definitions)) return 'vessel';
+  if (/\b(vehicle|automobile|motor vehicle|car|truck|train)\b/.test(definitions)) return 'vehicle';
+  if (/\b(building|house|tower|castle|structure)\b/.test(definitions)) return 'building';
+  if (/\b(furniture|chair|table|sofa|bed)\b/.test(definitions)) return 'furniture';
+  if (/\b(plant|tree|flower|shrub)\b/.test(definitions)) return 'plant';
+  if (/\b(food|fruit|vegetable|dessert)\b/.test(definitions)) return 'food';
+  if (/\b(container|cup|bottle|jar|vase|bowl)\b/.test(definitions)) return 'vessel2';
+  if (/\b(geometric shape|sphere|cube|cylinder|cone)\b/.test(definitions)) return 'shape';
+  if (/\b(object|device|tool|instrument|fastener|utensil|machine|component|part)\b/.test(definitions)) return 'object';
+  return null;
+}
+
+function hasPhysicalNoun(entry) {
+  return (entry.senses || []).some((sense) =>
+    /noun/i.test(sense.partOfSpeech || '') &&
+    /\b(object|device|tool|instrument|animal|plant|building|vehicle|furniture|container|food|toy|utensil|machine|structure|shape|fastener|component|part)\b/i.test(sense.definition)
+  );
+}
+
+/* Safe dictionary nouns can become permanent generator vocabulary. Ambiguous
+   entries that contain restricted senses are not automatically made printable. */
+async function resolvePrompt(prompt) {
+  const text = String(prompt || '');
+  if (designSafety.isRestrictedPrompt(text)) return { blocked: true };
+  const parsed = scratch.understand(text, lessons()).bp;
+  const hasSubject = Array.isArray(parsed.subjects) && parsed.subjects.length > 0;
+  if (hasSubject && !/\b(?:holding|carrying)\b/i.test(text)) return { blocked: false };
+  const rawWord = (parsed.unknown || []).find((word) => /^[a-z]{3,30}$/.test(word));
+  if (!rawWord) return { blocked: false };
+  const word = scratch.stem(String(rawWord).toLowerCase());
+  if (scratch.LEX.has(word) || scratch.ACC.has(word)) return { blocked: false };
+  const entry = await language.lookupDefinition(word);
+  if (!entry) return { blocked: false };
+  const explicitSafeBolt = word === 'bolt' && /\b(?:fastener|hardware|threaded|nut|washer|machine screw|metal fastener|wood fastener)\b/i.test(text);
+  if (entry.restrictedForModel && !explicitSafeBolt) return { blocked: true };
+  if (!hasPhysicalNoun(entry)) return { blocked: false };
+  const nounSenses = (entry.senses || []).filter((sense) => /noun/i.test(sense.partOfSpeech || ''));
+  const meaning = nounSenses.slice(0, 3).map((sense) => sense.definition).join(' ').slice(0, 300);
+  if (!meaning || language.isRestrictedDefinitionText(meaning)) return { blocked: true };
+  const held = hasSubject;
+  const arch = explicitSafeBolt ? 'object' : definitionArch(entry);
+  if (!arch || !wordArchs.has(arch) || (arch === 'object' && !explicitSafeBolt)) return { blocked: false };
+  if (held) {
+    scratch.LEX.delete(word);
+    scratch.ACC.set(word, { kind: 'held', at: 'hand', shape: word === 'bolt' ? 'rod' : heldShape(meaning) });
+  } else {
+    scratch.ACC.delete(word);
+    scratch.LEX.set(word, { arch, preset: word === 'bolt' ? { kind: 'bolt' } : {}, name: word, word });
+  }
+  const stamp = nowIso();
+  try {
+    Q.run("INSERT INTO model_unknown_words(word,occurrences,first_seen,last_seen,status,meaning,kind,arch,taught_by,taught_at) VALUES(?,0,?,?,'taught',?,?,?,?,?) ON CONFLICT(word) DO UPDATE SET status='taught',meaning=excluded.meaning,kind=excluded.kind,arch=excluded.arch,taught_by=excluded.taught_by,taught_at=excluded.taught_at WHERE model_unknown_words.status<>'taught'",
+      word, stamp, stamp, meaning, held ? 'held' : 'main', arch, 'Shared dictionary', stamp);
+  } catch { /* Never interrupt a safe preview if the lesson cache is unavailable. */ }
+  reset();
+  return { blocked: false, learned: true, word };
+}
+
+
 function trackUnknownWords(words) {
   if (!Q || !Array.isArray(words)) return;
   const now = nowIso(), unique = [...new Set(words.map((w) => scratch.stem(String(w || '').toLowerCase())).filter((w) => /^[a-z]{3,30}$/.test(w)))];
@@ -301,6 +371,7 @@ function install(app, d) {
   app.post('/api/admin/modelcreator/unknown-words/teach', adminRoute('aiteach', (req, res) => {
     const word = scratch.stem(str(req.body?.word, 40).trim().toLowerCase());
     const meaning = str(req.body?.meaning, 300).trim();
+    if (language.isRestrictedDefinitionText(meaning)) throw bad('That definition cannot be used to teach the model generator.');
     const kind = req.body?.kind === 'held' ? 'held' : 'main';
     const arch = wordArchs.has(req.body?.arch) ? req.body.arch : 'generic';
     if (!/^[a-z]{3,30}$/.test(word)) throw bad('Enter one word using letters only (3–30 characters).');
@@ -310,9 +381,10 @@ function install(app, d) {
       if (!existing || existing.status !== 'taught') throw bad('The model creator already knows this word. Try a different word.');
     }
     if (kind === 'held') { scratch.LEX.delete(word); scratch.ACC.set(word, { kind: 'held', at: 'hand', shape: heldShape(meaning) }); }
-    else { scratch.ACC.delete(word); scratch.LEX.set(word, { arch, preset: {}, name: word, word }); }
+    else { scratch.ACC.delete(word); scratch.LEX.set(word, { arch, preset: word === 'bolt' ? { kind: 'bolt' } : {}, name: word, word }); }
     if (existing) Q.run("UPDATE model_unknown_words SET status='taught',meaning=?,kind=?,arch=?,taught_by=?,taught_at=? WHERE word=?", meaning, kind, arch, req.admin.email, nowIso(), word);
     else Q.run("INSERT INTO model_unknown_words(word,occurrences,first_seen,last_seen,status,meaning,kind,arch,taught_by,taught_at) VALUES(?,0,?,?, 'taught',?,?,?,?,?)", word, nowIso(), nowIso(), meaning, kind, arch, req.admin.email, nowIso());
+    language.saveCustomDefinition(word, meaning, 'Owner-taught model vocabulary');
     reset(); logActivity(req.admin.email, 'Taught model creator a word', word);
     res.json({ unknown: Q.all("SELECT word,occurrences,first_seen,last_seen FROM model_unknown_words WHERE status='unknown' ORDER BY occurrences DESC,last_seen DESC LIMIT 300"), learned: Q.all("SELECT word,meaning,kind,arch,taught_by,taught_at FROM model_unknown_words WHERE status='taught' ORDER BY taught_at DESC LIMIT 300") });
   }));
@@ -323,7 +395,7 @@ function install(app, d) {
   app.delete('/api/admin/modelcreator/learned-words/:word', adminRoute('aiteach', (req, res) => {
     const word = scratch.stem(str(req.params.word, 40).toLowerCase()), row = Q.get("SELECT status FROM model_unknown_words WHERE word=?", word);
     if (!row || row.status !== 'taught') throw bad('Learned word not found.', 404);
-    Q.run("DELETE FROM model_unknown_words WHERE word=?", word); scratch.LEX.delete(word); scratch.ACC.delete(word); reset();
+    Q.run("DELETE FROM model_unknown_words WHERE word=?", word); language.deleteCustomDefinition(word); scratch.LEX.delete(word); scratch.ACC.delete(word); reset();
     logActivity(req.admin.email, 'Removed learned model word', word); res.json({ ok: true });
   }));
   /* "what it should have made": the owner's picture is looked at, and what is missing is suggested */
@@ -333,7 +405,13 @@ function install(app, d) {
     let r; try { r = analyze(Buffer.from(buf)); } catch (e) { throw bad('I could not read that picture. Use a PNG or JPG.'); }
     res.json(r);
   }));
-  app.post('/api/admin/modelcreator/test', adminRoute('aiteach', (req, res) => { const g = build(str(req.body?.prompt, 300), req.body?.draft ? clean(req.body.draft) : null); res.json({ how: g.how, arch: g.arch, notes: g.notes, parts: g.parts.length, unknown: g.unknown }); }));
+  app.post('/api/admin/modelcreator/test', adminRoute('aiteach', async (req, res) => {
+    const prompt = str(req.body?.prompt, 300);
+    const safety = await resolvePrompt(prompt);
+    if (safety.blocked) throw bad('That request cannot be used to generate a 3D model.');
+    const g = build(prompt, req.body?.draft ? clean(req.body.draft) : null);
+    res.json({ how: g.how, arch: g.arch, notes: g.notes, parts: g.parts.length, unknown: g.unknown });
+  }));
   app.post('/api/admin/modelcreator/reports/:id/preview', adminRoute('aiteach', wrap(async (req, res) => {
     const r = Q.get("SELECT attempt_prompt FROM model_reports WHERE id=? AND status='open'", +req.params.id);
     if (!r?.attempt_prompt) throw bad('This report does not have a saved improvement attempt yet.', 404);
@@ -341,7 +419,10 @@ function install(app, d) {
   })));
   /* live 3D preview of a lesson that is not saved yet */
   app.post('/api/admin/modelcreator/preview', adminRoute('aiteach', wrap(async (req, res) => {
-    const draft = clean(req.body?.draft || {}); const spec = { ...cleanSpec({ shape: 'scratch', prompt: str(req.body?.prompt, 300), size_mm: 80 }), draft };
+    const prompt = str(req.body?.prompt, 300);
+    const safety = await resolvePrompt(prompt);
+    if (safety.blocked) throw bad('That request cannot be used to generate a 3D model.');
+    const draft = clean(req.body?.draft || {}); const spec = { ...cleanSpec({ shape: 'scratch', prompt, size_mm: 80 }), draft };
     sendPrev(res, await previewBin(spec, 'low'));
   })));
   app.post('/api/admin/modelcreator/lessons', adminRoute('aiteach', (req, res) => {
@@ -355,4 +436,4 @@ function install(app, d) {
   app.delete('/api/admin/modelcreator/reports/:id', adminRoute('aiteach', (req, res) => { if (req.params.id === 'all') Q.run("UPDATE model_reports SET status='dismissed' WHERE status='open'"); else Q.run("UPDATE model_reports SET status='dismissed' WHERE id=?", +req.params.id); res.json(state()); }));
 }
 
-module.exports = { init, build, lessons, reset, analyze, install, scratch, correctionPlan };
+module.exports = { init, build, lessons, reset, analyze, install, scratch, correctionPlan, resolvePrompt };

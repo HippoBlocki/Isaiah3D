@@ -6,6 +6,8 @@ const CF = core_platform();
 const path = require('path');
 const core = require('./lib/core');
 const { q, tx, J, db, getSetting, setSetting, getNum, storeState, localDate, addDays, estimate, calcPrice, productView, logActivity, nowIso, QUALITY, crypto } = core;
+const language = require('./lib/shared-vocabulary');
+language.init(db, q);
 const { orderMail, notifyAdmin, sendMail, BASE_URL, configured: mailConfigured, esc } = require('./lib/mail');
 const { assist, invalidateCatalog } = require('./lib/assistant');
 const { seedIfEmpty } = require('./lib/seed');
@@ -197,7 +199,18 @@ app.post('/api/assistant/feedback', wrap((req, res) => { if (limited(req, res, '
 app.post('/api/assistant/click', wrap((req, res) => { if (limited(req, res, 'aick', 120, 600000)) return; const p = q.get("SELECT id FROM products WHERE slug=? AND status IN ('published','coming_soon')", str(req.body?.slug, 120)); if (p) require('./lib/learn').recordClick(str(req.body?.query, 200), p.id); res.json({ ok: true }); }));
 app.get('/api/admin/ai/learning', adminRoute('ai', (req, res) => res.json(require('./lib/learn').stats())));
 app.delete('/api/admin/ai/learning', adminRoute('ai', (req, res) => { require('./lib/learn').reset(); logActivity(req.admin.email, 'AI learning data reset', ''); res.json({ ok: true }); }));
-app.post('/api/assistant', wrap((req, res) => { if (limited(req, res, 'ai', 1000, 600000)) return; res.json(assist(req.body?.message, req.body?.context || {})); }));
+app.post('/api/assistant', wrap(async (req, res) => {
+  if (limited(req, res, 'ai', 1000, 600000)) return;
+  const message = str(req.body?.message, 600);
+  const definition = await language.answerDefinitionQuestion(message);
+  if (definition) { res.json({ ...definition, products: [], design: null }); return; }
+  try { await language.loadWords(); } catch (error) { console.warn('English lexicon unavailable:', error.message); }
+  if (/\b(?:make me|create|design|generate|build me|custom model|custom print)\b/i.test(message)) {
+    const safety = await require('./lib/modelcreator').resolvePrompt(message);
+    if (safety.blocked) throw bad('That request cannot be used to generate a 3D model. Use a clear, safe everyday-object description.', 400);
+  }
+  res.json(assist(message, req.body?.context || {}));
+}));
 app.post('/api/assistant/model-preview/:id', wrap(async (req, res) => {
   const row = q.get('SELECT model_file FROM ai_kb WHERE id=? AND enabled=1', +req.params.id);
   const m = /^\/uploads\/([a-f0-9]{24}\.stl)$/i.exec(row?.model_file || '');
@@ -209,9 +222,11 @@ app.post('/api/assistant/model-preview/:id', wrap(async (req, res) => {
 function cleanSpec(b = {}) {
   return { shape: core.SHAPES[b.shape] ? b.shape : 'scratch', size_mm: Math.min(200, Math.max(10, Number(b.size_mm) || 80)), dims_mm: Array.isArray(b.dims_mm) && b.dims_mm.length === 3 && b.dims_mm.every((v) => Number(v) > 0) ? b.dims_mm.map((v) => Math.min(200, Math.max(10, Math.round(Number(v) * 10) / 10))) : undefined, detail: ['low', 'medium', 'high', 'ultra', 'master'].includes(b.detail) ? b.detail : 'medium', material: core.DENS[b.material] ? b.material : 'PLA', color: str(b.color, 30), max_filament_g: Math.max(0, Math.min(2000, Number(b.max_filament_g) || 0)), articulated: !!b.articulated, quality: QUALITY[b.quality] ? b.quality : 'standard', prompt: str(b.prompt, 300) };
 }
-app.post('/api/design/generate', wrap((req, res) => {
+app.post('/api/design/generate', wrap(async (req, res) => {
   if (limited(req, res, 'design', 1000, 600000)) return;
-  const spec = cleanSpec(req.body); const nums = {};
+  const spec = cleanSpec(req.body);
+  const safety = await require('./lib/modelcreator').resolvePrompt(spec.prompt);
+  if (safety.blocked) throw bad('That request cannot be used to generate a 3D model. Use a clear, safe everyday-object description.', 400);
   const e = estimate(spec); res.json({ spec: { ...spec, size_mm: e.size_mm }, estimate: e, how: e.how, gen_notes: e.gen_notes, colors: core.availableColorsFor(spec.material, e.grams + e.waste_g).map((n) => ({ name: n, hex: core.colorHex(n) })), shapes: Object.keys(core.SHAPES), materials: [...new Set(q.all('SELECT DISTINCT material FROM spools').map((r) => r.material).concat(['PLA']))], state: storeState() });
 }));
 
@@ -302,6 +317,10 @@ app.post('/api/orders', wrap(async (req, res) => {
   if (!RELATIONS.includes(b.relation)) throw bad('Please tell us how you are connected to Isaiah 3D.');
   if (b.relation === 'Other known connection' && !str(b.relation_other)) throw bad('Please describe your connection.');
   if (!Array.isArray(b.items) || !b.items.length || b.items.length > 10) throw bad('Your cart is empty.');
+  for (const item of b.items) if (item && item.design) {
+    const safety = await require('./lib/modelcreator').resolvePrompt(String(item.design.prompt || ''));
+    if (safety.blocked) throw bad('That custom design cannot be generated.', 400);
+  }
   let made = [];
   tx(() => {
     const { lines } = buildLines(b.items);
@@ -809,7 +828,10 @@ app.get('/api/products/:slug/model.stl', wrap(async (req, res) => {
 }));
 app.post('/api/design/stl', wrap(async (req, res) => {
   if (limited(req, res, 'stl', 60, 600000)) return;
-  const spec = cleanSpec(req.body || {}); sendBuf(res, await detailedStl(spec, spec.prompt || spec.shape), spec.prompt || spec.shape);
+  const spec = cleanSpec(req.body || {});
+  const safety = await require('./lib/modelcreator').resolvePrompt(spec.prompt);
+  if (safety.blocked) throw bad('That request cannot be used to generate a 3D model.', 400);
+  sendBuf(res, await detailedStl(spec, spec.prompt || spec.shape), spec.prompt || spec.shape);
 }));
 
 
@@ -835,7 +857,10 @@ app.get('/api/products/:slug/preview.bin', wrap(async (req, res) => {
 }));
 app.post('/api/design/preview', wrap(async (req, res) => {
   if (limited(req, res, 'prev', 240, 600000)) return;
-  const spec = cleanSpec(req.body || {}); sendPrev(res, await previewBin(spec, req.body?.lod));
+  const spec = cleanSpec(req.body || {});
+  const safety = await require('./lib/modelcreator').resolvePrompt(spec.prompt);
+  if (safety.blocked) throw bad('That request cannot be used to generate a 3D model.', 400);
+  sendPrev(res, await previewBin(spec, req.body?.lod));
 }));
 
 /* ---------- admin: quick add, filament helper ---------- */

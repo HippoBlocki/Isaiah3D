@@ -171,7 +171,14 @@ function food(o, bp, M) {
 function object(o, bp, M) {
   const { cnt, pr } = M; const kind = M.PRE.kind || 'gem', S = pr('bulk'), H = pr('hgt');
   const A = (top, rx, extra = {}) => { o.A = { head: [0, top, 0], hr: rx * .5, headTop: [0, top, 0], back: [-rx, top * .5, 0], top, front: rx, rx, rz: rx, radius: rx + 5, hand: [rx, top * .4, 0], side: rx, backX: -rx, backY: top * .5, ...extra }; };
-  if (kind === 'gift') {
+  if (kind === 'bolt') {
+    o.c(0, 22, 0, 3.4, 42);
+    for (let y = 5; y <= 29; y += 3.2) o.ring(0, y, 0, 3.55, 0.7, 12, 'xz', 0.7);
+    o.b(0, 43, 0, 11, 5, 11);
+    o.ring(0, 45.5, 0, 5.2, 2.1, 6, 'xz', 2.1);
+    A(50, 8, { needsBase: false });
+  }
+  else if (kind === 'gift') {
     const W = 28 * S, D = 24 * S, BH = 20 * H, bottom = 1.2, boxY = bottom + BH / 2, top = bottom + BH, band = Math.max(2.8, 3.8 * S);
     o.b(0, boxY, 0, W, BH, D);
     o.b(0, top - 1, 0, W + 1.4, 2, D + 1.4);
@@ -263,7 +270,12 @@ function accessory(o, bp, a, i) {
     else if (a.kind === 'guitar') { o.e(hx2 + 2, hy2, hz, 6, 8, 2); o.e(hx2 + 2, hy2 + 9, hz, 4.4, 5, 2); o.k([hx2 + 2, hy2 + 13, hz], [hx2 + 2, hy2 + 28, hz], 1, 1); }
     else if (a.kind === 'mug') { o.c(hx2, hy2, hz, 3.6, 7); }
     else if (a.kind === 'held') {
-      if (a.shape === 'ball') o.e(hx2, hy2 + 7, hz, 6.5 * big, 6.5 * big, 6.5 * big);
+      if (a.name === 'bolt') {
+        o.c(hx2, hy2 + 8, hz, 1.9, 18);
+        for (let y = -1; y <= 12; y += 3.2) o.ring(hx2, hy2 + y + 3, hz, 2.05, 0.45, 10, 'xz', 0.45);
+        o.b(hx2, hy2 + 18, hz, 6.8, 3.4, 6.8);
+      }
+      else if (a.shape === 'ball') o.e(hx2, hy2 + 7, hz, 6.5 * big, 6.5 * big, 6.5 * big);
       else if (a.shape === 'flat') o.b(hx2, hy2 + 7, hz, 8 * big, 6 * big, 1.8);
       else if (a.shape === 'rod') o.k([hx2, hy2 - 5, hz], [hx2, hy2 + 20 * big, hz], 2.1, 1.6);
       else o.b(hx2, hy2 + 7, hz, 4.5 * big, 8 * big, 4.5 * big);

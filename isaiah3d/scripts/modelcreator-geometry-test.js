@@ -202,4 +202,16 @@ for (const item of cases) {
   assert.equal(productionComponents.length, 1, item.prompt + ': production preview contains detached geometry (' + productionComponents.join(', ') + ' triangles)');
   console.log(item.prompt + ': ' + g.parts.length + ' primitives; production mesh ' + productionMesh.length / 9 + ' triangles; one connected component');
 }
-console.log('Model Creator, unknown-subject, AI model attachment, and production preview regression tests passed.');
+const designSafety = require('../lib/design-safety');
+assert.equal(designSafety.isRestrictedPrompt('Create a bolt'), true, 'An ambiguous bolt request must not enter the 3D generator');
+assert.equal(designSafety.isRestrictedPrompt('Create a threaded metal bolt fastener with a nut'), false, 'A clearly described everyday fastener is allowed');
+scratch.LEX.set('bolt', { arch: 'object', preset: { kind: 'bolt' }, name: 'bolt', word: 'bolt' });
+const bolt = scratch.generate('Create a threaded metal bolt fastener with a nut', []);
+assert.equal(bolt.arch, 'object');
+assert.equal(bolt.subject, 'bolt');
+assert.ok(bolt.parts.length >= 8, 'The fastener design should contain a head, shaft, and thread detail');
+const boltMesh = buildMesh({ parts: bolt.parts, cuts: bolt.cuts, shape: 'scratch', tier: 'low' });
+assert.ok(boltMesh.length > 0, 'The bolt fastener preview should create a mesh');
+assert.equal(meshComponentSizes(boltMesh).length, 1, 'The bolt fastener should be one connected printable part');
+scratch.LEX.delete('bolt');
+console.log('Model Creator, bolt fastener, unknown-subject, AI model attachment, and production preview regression tests passed.');

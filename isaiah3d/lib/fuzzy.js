@@ -61,7 +61,9 @@ const skelMap = (vocab) => { const m = new Map(); for (const v of vocab) { const
 function correct(text, vocabWords) {
   const vocab = new Set([...vocabWords, ...WORD_SHAPE.keys(), ...COMMON, ...MORE].map(alpha).filter((w) => w.length >= 3)); const skel = skelMap(vocab);
   const fixes = []; let out = String(text || '').replace(/[A-Za-z]{4,}/g, (tok) => {
-    const lw = tok.toLowerCase(); if (COMMON.has(lw)) return tok; const hit = closest(lw, vocab, skel);
+    const lw = tok.toLowerCase();
+    if (COMMON.has(lw) || (typeof globalThis.__I3D_HAS_WORD === 'function' && globalThis.__I3D_HAS_WORD(lw))) return tok;
+    const hit = closest(lw, vocab, skel);
     if (!hit) return tok;
     fixes.push([tok, hit]); return /^[A-Z]/.test(tok) ? hit[0].toUpperCase() + hit.slice(1) : hit;
   });

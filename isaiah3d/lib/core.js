@@ -252,7 +252,7 @@ function calcPrice({ grams = 0, meters, qty = 1 }) {
 // estimate(spec) -> geometry scaled to mm, filament, time, price, printability checks
 /* FROM-SCRATCH MODELS: shape 'scratch' builds its parts from the words of the description (lib/modelcreator.js). Ready-made shapes still work when a visitor picks one. */
 const mc = () => require('./modelcreator');
-function partsFor(spec) { if (typeof spec.shape === 'string' && spec.shape.startsWith('scratch:')) spec = { ...spec, shape: 'scratch', prompt: spec.prompt || spec.shape.slice(8) }; if (spec.shape === 'scratch') { const g = mc().build(spec.prompt, spec.draft); return { parts: g.parts.map((p) => p.slice()), cuts: g.cuts.map((p) => p.slice()), g }; } const sh = SHAPES[spec.shape] ? spec.shape : 'figurine'; return { parts: SHAPES[sh].map((p) => p.slice()), cuts: [], g: null }; }
+function partsFor(spec) { if (typeof spec.shape === 'string' && spec.shape.startsWith('scratch:')) spec = { ...spec, shape: 'scratch', prompt: spec.prompt || spec.shape.slice(8) }; if (spec.shape === 'scratch') { if (require('./design-safety').isRestrictedPrompt(spec.prompt)) throw Object.assign(new Error('That design request needs a safe, specific description before it can be generated.'), { status: 400 }); const g = mc().build(spec.prompt, spec.draft); return { parts: g.parts.map((p) => p.slice()), cuts: g.cuts.map((p) => p.slice()), g }; } const sh = SHAPES[spec.shape] ? spec.shape : 'figurine'; return { parts: SHAPES[sh].map((p) => p.slice()), cuts: [], g: null }; }
 /* Stretches parts per axis so a model can be made to exact typed dimensions (x = length, y = height, z = width). */
 function stretchPart(p, [sx, sy, sz]) {
   const q = p.slice(), t = p[0], av = Math.min(sx, sz);

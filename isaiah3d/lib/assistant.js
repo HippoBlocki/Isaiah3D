@@ -5,6 +5,7 @@ const fuzzy = require('./fuzzy');
 const aikb = require('./aikb');
 const extra = require('./assistant-extra');
 const learn = require('./learn');
+const language = require('./shared-vocabulary');
 let EXCLUDE = [];
 const { q, J, getSetting, storeState, productView, estimate, shapeFromText, availableColorsFor, COLOR_HEX, fmtMinutes } = require('./core');
 
@@ -125,7 +126,7 @@ let vocabCache = null, vocabAt = 0;
 function invalidateCatalog() { vocabCache = null; vocabAt = 0; }
 function vocabulary() {
   if (vocabCache && Date.now() - vocabAt < 60000) return vocabCache;
-  const words = new Set([...INTENT_WORDS, ...colorList().map((c) => c.toLowerCase()), 'pla', 'petg', 'abs', 'tpu']);
+  const words = new Set([...INTENT_WORDS, ...language.slangWords(), ...colorList().map((c) => c.toLowerCase()), 'pla', 'petg', 'abs', 'tpu']);
   for (const p of q.all(`SELECT name,tags FROM products WHERE ${PUB} ORDER BY sales DESC LIMIT 3000`)) for (const w of `${p.name} ${p.tags || ''}`.toLowerCase().match(/[a-z]{4,}/g) || []) words.add(w);
   for (const c of q.all('SELECT name FROM categories')) for (const w of String(c.name).toLowerCase().match(/[a-z]{4,}/g) || []) words.add(w);
   vocabCache = words; vocabAt = Date.now(); return words;
@@ -142,14 +143,15 @@ function assist(message, ctx = {}) {
 }
 function assistCore(message, ctx, cfg) {
   const original = String(message || '').slice(0, 600).trim();
-  const fx = original ? fuzzy.correct(original, vocabulary()) : { text: original, changed: false, fixes: [] };
+  const normalized = language.expandSlang(original);
+  const fx = original ? fuzzy.correct(normalized, vocabulary()) : { text: original, changed: false, fixes: [] };
   const text = fx.text; const t = text.toLowerCase();
   const res = { reply: '', products: [], links: [], design: null };
   if (original && (PRIVATE.some((re) => re.test(original)) || PRIVATE.some((re) => re.test(text)))) { res.reply = "I can't help with that — that information isn't available. I can help with products, colors, ordering, pickup, and designing a model."; return res; }
   if (original && (ACTION_ATTEMPT.test(original) || ACTION_ATTEMPT.test(text))) { res.reply = "I can't do that. I'm a read-only helper: I can't change prices, discounts, orders, products, settings or accounts, and I don't learn anything that would. I can show you what we sell, answer questions, and help you design a model."; res.noLearn = true; return res; }
   if (original && !ctx.product_slug && extra.faq(text.toLowerCase(), res)) return res;
   if (original && !ctx.product_slug) { const hit = learn.aliasMatch(text) || aikb.match(text); if (hit) { if (!ctx.noLog) aikb.bump(hit.id); res.reply = hit.answer; if (hit.link_url) res.links.push({ label: hit.link_label || 'Learn more', url: hit.link_url }); if (hit.model_file) res.model = { id: hit.id, name: hit.model_name || hit.title }; res.source = 'knowledge'; res.kb_id = hit.id; return res; } }
-  const out = assistInner(text, t, res, { ...ctx, original }, cfg);
+  const out = assistInner(text, t, res, { ...ctx, original: normalized }, cfg);
   if (fx.changed && out.reply && !out.scratch) out.reply = `(I read that as “${text}”.) ${out.reply}`;
   return out;
 }

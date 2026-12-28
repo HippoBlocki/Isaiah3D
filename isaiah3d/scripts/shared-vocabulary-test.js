@@ -1,0 +1,49 @@
+'use strict';
+const assert = require('node:assert/strict');
+const language = require('../lib/shared-vocabulary');
+const designSafety = require('../lib/design-safety');
+
+async function main() {
+  assert.equal(language.definitionTarget('Define bolt'), 'bolt');
+  assert.equal(language.definitionTarget('What does a bolt mean?'), 'bolt');
+  assert.equal(language.definitionTarget('What is rizz?'), 'rizz');
+  assert.equal(language.expandSlang('no cap, fr this is bussin'), 'for real, without exaggerating, for real this is very good');
+  assert.ok(language.slangWords().includes('rizz'));
+  assert.ok(language.slangWords().includes('no cap'));
+
+  const bolt = await language.lookupDefinition('bolt');
+  assert.ok(bolt);
+  assert.ok(bolt.senses.some((sense) => /metal fastener/i.test(sense.definition)));
+  assert.equal(bolt.restrictedForModel, true);
+
+  const filtered = language.sanitizeEntry({
+    word: 'sample',
+    etymologies: [{
+      partsOfSpeech: [{
+        partOfSpeech: 'Noun',
+        senses: [
+          { sense: 'A small metal fastener with a threaded shaft.' },
+          { sense: 'An unsafe firearm component.' }
+        ]
+      }]
+    }]
+  }, 'sample');
+  assert.equal(filtered.restrictedForModel, true);
+  assert.ok(filtered.senses.some((sense) => /metal fastener/i.test(sense.definition)));
+  assert.ok(!filtered.senses.some((sense) => /firearm/i.test(sense.definition)));
+
+  assert.equal(designSafety.isRestrictedPrompt('Create a bolt'), true);
+  assert.equal(designSafety.isRestrictedPrompt('Create a threaded metal bolt fastener with a nut'), false);
+  assert.equal(designSafety.isRestrictedPrompt('Create a firearm component'), true);
+
+  const loaded = await language.loadWords();
+  assert.ok(loaded.count >= 500000, 'The full word list must be installed.');
+  assert.equal(language.hasWord('apple'), true);
+  assert.equal(language.hasWord('notarealwordxyz'), false);
+  console.log('Shared vocabulary, dictionary safety, slang, and 500K word-list tests passed (' + loaded.count.toLocaleString() + ' words).');
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
