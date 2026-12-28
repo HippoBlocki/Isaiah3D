@@ -19,8 +19,8 @@ const admin = replaceExactly(read('admin.js'), "import('./modelcreator-ui.js')",
 const ui = read('modelcreator-ui.js');
 const index = replaceExactly(read('index.html'), '<script type="module" src="/app.js"></script>', '<script type="module" src="/app-feedback.js"></script>', 'index app entry');
 
-write('app-feedback.js', '/* Versioned customer entry for the automatic model feedback loop. */\\n' + app);
-write('admin-feedback.js', '/* Versioned admin entry for the automatic model feedback loop. */\\n' + admin);
-write('modelcreator-ui-feedback.js', '/* Versioned Model Creator module for the automatic model feedback loop. */\\n' + ui);
+write('app-feedback.js', '/* Versioned customer entry for the automatic model feedback loop. */\n' + app);
+write('admin-feedback.js', '/* Versioned admin entry for the automatic model feedback loop. */\n' + admin);
+write('modelcreator-ui-feedback.js', '/* Versioned Model Creator module for the automatic model feedback loop. */\n' + ui);
 write('index.html', index);
 console.log('Built versioned chatbot, admin, and Model Creator browser assets.');
