@@ -191,6 +191,11 @@ const detailedAnimalChecks = [
   ['Create an octopus', 'octopus'],
   ['Create a jellyfish', 'jellyfish'],
   ['Create a seahorse', 'seahorse'],
+  ['Create a platypus', 'platypus'],
+  ['Create a sloth', 'sloth'],
+  ['Create a raccoon', 'raccoon'],
+  ['Create an otter', 'otter'],
+  ['Create a beaver', 'beaver'],
 ];
 for (const [prompt, species] of detailedAnimalChecks) {
   const g=scratch.generate(prompt, []);
