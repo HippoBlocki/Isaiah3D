@@ -230,6 +230,10 @@ for (const [word, entry] of MODEL_CATALOG.entries) {
   if (!existing) LEX.set(word, { ...entry });
   else if (entry.species && !existing.species) LEX.set(word, { ...existing, species: entry.species });
 }
+for (const [word, species] of Object.entries(MODEL_CATALOG.speciesByWord)) {
+  const existing = LEX.get(word);
+  if (existing && !existing.species) LEX.set(word, { ...existing, species });
+}
 
 /* ---------------- tiny helpers ---------------- */
 const stem = (w) => (w.length > 4 && /ies$/.test(w) ? w.slice(0, -3) + 'y' : w.length > 4 && /(ses|xes|ches|shes)$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w);
