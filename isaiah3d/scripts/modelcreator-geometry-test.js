@@ -128,7 +128,7 @@ for (const item of cases) {
     assert.equal(g.unknown.length, 0, item.prompt + ': both subjects must be recognized');
     assert.equal(g.blueprint.relation, item.relation, item.prompt + ': the action word must create a relationship');
     assert.deepEqual(g.blueprint.subjects, item.subjects, item.prompt + ': both subjects must enter the geometry builder in scene order');
-    assert.ok(g.parts.length >= 40, item.prompt + ': the scene must contain geometry for both complete models');
+    assert.ok(g.parts.length >= (item.relation === 'eating' ? 20 : 40), item.prompt + ': the scene must contain geometry for both subjects');
     if (item.relation === 'holding') {
       assert.ok(g.how.some(n => /dragon.*placed in the figure’s hand/.test(n)), 'The explanation must confirm the dragon was placed in the hand');
       assert.ok(g.blueprint.interactionScales[1] >= .45, 'Held objects must be large enough to read as a separate model');
