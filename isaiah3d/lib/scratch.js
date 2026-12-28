@@ -473,7 +473,7 @@ function generate(text, lessons = []) {
          This creates a small bite/contact point without burying the food in the head. */
       const foodHalfX = (sourceBounds[3] - sourceBounds[0]) * .5 * scale;
       const mouthDirection = main.mouthDirection || 1;
-      const target = [mouth[0] + mouthDirection * (foodHalfX - 1.8), mouth[1], mouth[2] || 0];
+      const target = [mouth[0] + mouthDirection * (foodHalfX - 3.5), mouth[1], mouth[2] || 0];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
     } else if (ridingLayout && i > 0) {
