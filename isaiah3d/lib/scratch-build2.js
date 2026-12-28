@@ -224,6 +224,21 @@ function furniture(o, bp, M) {
   else if (kind === 'sofa') { o.b(0, 8, 0, 56, 9, 24); o.b(-9, 18, 0, 38, 12, 8); o.b(-12, 18, 0, 3, 20, 54); for (const z of [1, -1]) o.b(0, 14, z * 25, 36, 14, 6); for (const z of [1, -1]) o.e(8, 18, z * 10, 11, 3.6, 8); o.A = { head: [0, 24, 0], hr: 6, headTop: [0, 28, 0], back: [-12, 24, 0], top: 28, front: 28, rx: 28, rz: 28, radius: 34, hand: [0, 14, 30], side: 28, backX: -28, backY: 14 }; }
   else if (kind === 'shelf') { const f = clamp(cnt('floors', 4), 2, 8), H = f * 14 * sc; for (const z of [1, -1]) o.b(0, H / 2, z * 16, 3, H, 3); o.b(-.5, H / 2, 0, 3, H + 3, 36); for (let i = 0; i <= f; i++) o.b(7, 1.5 + i * (H - 3) / f, 0, 30, 3, 36); o.A = { head: [0, H, 0], hr: 6, headTop: [0, H + 3, 0], back: [-2, H, 0], top: H + 3, front: 22, rx: 18, rz: 18, radius: 28, hand: [10, H * .5, 20], side: 20, backX: -3, backY: H * .5 }; }
   else { const sh = 20 * sc; o.c(0, sh, 0, 12, 3.4); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; o.k([Math.cos(a) * 6, sh - 1, Math.sin(a) * 6], [Math.cos(a) * 13, 1.2, Math.sin(a) * 13], 1.8, 1.4); } o.A = { head: [0, sh, 0], hr: 6, headTop: [0, sh + 2, 0], back: [0, sh, 0], top: sh + 3, front: 12, rx: 12, rz: 12, radius: 16, hand: [12, sh, 0], side: 12, backX: -12, backY: sh }; }
+  /* Wood grain, seams, padded panels and reinforced joints for furniture. */
+  const A=o.A, W=A.rx||18, D=A.rz||16, top=A.top||30;
+  if(kind==='table'||kind==='desk') {
+    for(let i=-2;i<=2;i++) o.k([-W*.72,top-3,i*D*.23],[W*.72,top-3,i*D*.23],.55,.55);
+    for(const x of [-W*.85,W*.85]) for(const z of [-D*.7,D*.7]) o.e(x,top*.48,z,2.0,2.4,2.0);
+  } else if(kind==='chair'||kind==='sofa'||kind==='bed') {
+    for(const z of [-1,1]) {
+      o.k([-W*.72,top*.66,z*D*.72],[W*.72,top*.66,z*D*.72],.7,.7);
+      o.e(0,top*.66,z*D*.7,1.3,1.5,1.0);
+    }
+    if(kind==='sofa'||kind==='bed') for(let x=-1;x<=1;x++) o.e(x*W*.36,top*.78,0,1.0,1.3,1.0);
+  } else if(kind==='shelf') {
+    for(let level=1;level<=4;level++) o.k([-W*.7,level*top/5,-D],[W*.7,level*top/5,-D],.7,.7);
+  }
+
 }
 
 function plant(o, bp, M) {
@@ -234,6 +249,24 @@ function plant(o, bp, M) {
   else if (kind === 'flower') { const nP = clamp(cnt('petals', 8), 4, 16), Hs = 32 * pr('hgt'); o.k([0, 0, 0], [0, Hs, 0], 2.2, 1.7); o.c(0, 1.5, 0, 9, 3); o.e(0, Hs + 1, 0, 6, 3.6, 6); for (let i = 0; i < nP; i++) { const a = (i / nP) * TAU; o.e(Math.cos(a) * 9.5, Hs + .6, Math.sin(a) * 9.5, 6.6, 2.4, 3.6 * (8 / nP * .8 + .5)); } o.e(5, Hs * .4, 0, 7, 1.6, 3.6); o.A = { head: [0, Hs, 0], hr: 12, headTop: [0, Hs + 4, 0], back: [0, Hs * .5, 0], top: Hs + 4, front: 15, rx: 15, rz: 15, radius: 17, hand: [14, Hs * .3, 0], side: 14, backX: -14, backY: Hs * .5 }; }
   else if (kind === 'mushroom') { const sr = 6.4 * pr('bulk'); o.lathe(0, 0, [[0, sr * 1.25], [8, sr * 1.05], [18 * pr('hgt'), sr]]); const cy = 18 * pr('hgt'); o.e(0, cy + 6, 0, 20 * pr('bulk'), 11, 20 * pr('bulk')); o.c(0, cy + 1, 0, 12, 3); for (let i = 0; i < 5; i++) { const a = i * 1.4; o.e(Math.cos(a) * 12, cy + 14.4, Math.sin(a) * 12, 2.6, 1.4, 2.6); } o.A = { head: [0, cy + 6, 0], hr: 12, headTop: [0, cy + 17, 0], back: [-10, cy, 0], top: cy + 17, front: 14, rx: 20, rz: 20, radius: 22, hand: [8, 8, 8], side: 12, backX: -12, backY: cy }; }
   else { const H2 = 46 * pr('hgt'); o.c(0, H2 / 2, 0, 7.6, H2); o.e(0, H2, 0, 7.6, 5.4, 7.6); const nA = clamp(cnt('arms', 2), 0, 4); for (let i = 0; i < nA; i++) { const z = i % 2 ? -1 : 1, y = H2 * (.42 + .12 * (i >> 1)); o.chain([[0, y, z * 6, 3.4], [0, y, z * 14, 3.2], [0, y + 12, z * 15, 3]]); o.e(0, y + 13, z * 15, 3.2, 2.8, 3.2); } o.c(0, 3, 0, 12, 6); o.A = { head: [0, H2, 0], hr: 8, headTop: [0, H2 + 4, 0], back: [-7, H2 * .5, 0], top: H2 + 4, front: 8, rx: 8, rz: 16, radius: 18, hand: [8, H2 * .4, 18], side: 16, backX: -8, backY: H2 * .5 }; }
+  /* More natural plant surfaces: bark grooves, leaf veins, petal ridges and mushroom gills. */
+  const A=o.A, R=A.rz||12, top=A.top||40;
+  if(kind==='tree') {
+    for(const z of [-1,1]) for(let i=0;i<3;i++) o.k([-2+i*2,3,z*4],[-1+i*2,18+i*3,z*3.5],.65,.45);
+    for(let i=0;i<7;i++){const an=i*TAU/7; o.k([0,H*.82,0],[Math.cos(an)*R*.88,H*.82+R*.2,Math.sin(an)*R*.88],.75,.5);}
+  } else if(kind==='pine') {
+    for(let layer=0;layer<5;layer++) { const y=14+layer*H*.15, rr=17*(1-layer*.13)*pr('bulk'); o.ring(0,y,0,rr*.75,.7,12,'xz',.7); }
+  } else if(kind==='palm') {
+    for(let i=0;i<10;i++){const an=i*TAU/10;o.k([0,top-8,0],[Math.cos(an)*R*1.5,top-2,Math.sin(an)*R*1.5],1.0,.55);}
+  } else if(kind==='flower') {
+    for(let i=0;i<8;i++){const an=i*TAU/8;const x=Math.cos(an)*11,z=Math.sin(an)*11;o.k([x*.45,22,z*.45],[x,23.2,z],.7,.35);}
+    o.e(0,23,0,3.1,2.1,3.1);
+  } else if(kind==='mushroom') {
+    for(let i=0;i<12;i++){const an=i*TAU/12;o.k([Math.cos(an)*4,top-11,Math.sin(an)*4],[Math.cos(an)*15,top-4,Math.sin(an)*15],.65,.4);}
+  } else if(kind==='cactus') {
+    for(let y=12;y<top-4;y+=8) for(const z of [-1,1]) o.n(7,y,z*3,1.1,4);
+  }
+
 }
 
 function food(o, bp, M) {
@@ -247,6 +280,22 @@ function food(o, bp, M) {
   else if (kind === 'cookie') { o.c(0, 2.2, 0, 19, 4.4); o.e(0, 4, 0, 18, 1.8, 18); for (let i = 0; i < 7; i++) { const a = i * 2.4, r = 3 + (i % 3) * 5.2; o.e(Math.cos(a) * r, 5.4, Math.sin(a) * r, 2.5, 1.7, 2.5); } o.A = { head: [0, 5, 0], hr: 8, headTop: [0, 6, 0], back: [0, 6, 0], top: 7, front: 19, rx: 19, rz: 19, radius: 21, hand: [19, 3, 0], side: 19, backX: -19, backY: 3 }; }
   else if (kind === 'pizza') { o.w([-22, 1.8, 0], [22, 1.8, -14], [22, 1.8, 14], 3.6); o.k([22, 2, -14], [22, 2, 14], 2.6, 2.6); for (const [x, z] of [[8, 0], [12, -7], [12, 7], [0, 0]]) o.e(x, 4.2, z, 3, 1, 3); o.A = { head: [0, 4, 0], hr: 6, headTop: [0, 5, 0], back: [0, 4, 0], top: 5, front: 24, rx: 22, rz: 14, radius: 26, hand: [20, 2, 14], side: 14, backX: -22, backY: 3 }; }
   else { const L = clamp(cnt('layers', 2), 1, 5); for (let i = 0; i < L; i++) { o.c(0, 6 + i * 13, 0, (22 - i * 4.5) * S, 12); o.e(0, 12 + i * 13, 0, (22 - i * 4.5) * S, 2.6, (22 - i * 4.5) * S); } const ty = 12 + (L - 1) * 13 + 3; for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; o.k([Math.cos(a) * 5, ty, Math.sin(a) * 5], [Math.cos(a) * 5, ty + 9, Math.sin(a) * 5], .8, .8); o.e(Math.cos(a) * 5, ty + 10.4, Math.sin(a) * 5, 1.1, 1.8, 1.1); } o.A = { head: [0, ty, 0], hr: 8, headTop: [0, ty + 3, 0], back: [-10, ty - 6, 0], top: ty + 12, front: 22, rx: 22, rz: 22, radius: 24, hand: [22, 8, 0], side: 22, backX: -22, backY: ty - 6 }; }
+  /* Food accents: peel/stems, seeds, icing ridges and layered toppings. */
+  if(kind==='apple'||kind==='pear'||kind==='peach'||kind==='orange'||kind==='lemon'||kind==='pumpkin'||kind==='banana') {
+    o.k([0,18,0],[0,24,0],1.0,.75);
+    o.k([0,22,0],[5,25,1],.75,.45);
+    if(kind==='orange'||kind==='lemon') for(let i=0;i<8;i++){const an=i*TAU/8;o.e(Math.cos(an)*9,20,Math.sin(an)*9,1.05,1.35,1.05);}
+    if(kind==='banana') for(let i=0;i<3;i++) o.k([-8+i*6,7,0],[-13+i*6,2,0],.85,.55);
+  }
+  if(kind==='burger') for(let i=0;i<10;i++){const an=i*TAU/10,x=Math.cos(an)*11,z=Math.sin(an)*11;o.e(x,29,z,1.0,.65,.75);}
+  if(kind==='pizza') for(const [x,z] of [[-10,-5],[-8,5],[2,-8],[7,5],[15,0]]) {o.e(x,4.4,z,2.0,.8,2.0);}
+  if(kind==='cake'||kind==='cupcake') {
+    const rr=kind==='cupcake'?8:16, yy=kind==='cupcake'?27:30;
+    for(let i=0;i<10;i++){const an=i*TAU/10;o.e(Math.cos(an)*rr,yy,Math.sin(an)*rr,1.0,1.25,1.0);}
+    o.ring(0,yy-2,0,rr*.92,.9,16,'xz',.9);
+  }
+  if(kind==='strawberry') for(let i=0;i<9;i++){const x=-5+(i%3)*5,y=14+Math.floor(i/3)*4,z=(i%2?2:-2);o.e(x,y,z,1.0,1.35,1.0);}
+
 }
 
 function object(o, bp, M) {
