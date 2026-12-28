@@ -111,6 +111,48 @@ function speciesQuad(o, bp, M, species) {
     for(let i=0;i<7;i++)o.n(10-i*7,35,0,2.3,7);
     A={head:[24,34,0],hr:10,headTop:[24,44,0],mouth:[34,30,0],back:[0,35,0],top:57,front:36,rx:32,rz:27,side:28,hand:[12,20,28],radius:40,backX:-28,backY:27};
   } else return false;
+  /* Small raised details make the silhouette read as an animal instead of a few fused blobs. */
+  const [hx,hy,hz]=A.head, hr=A.hr || 7, faceX=hx+hr*.64;
+  for(const z of [-1,1]) {
+    o.e(faceX,hy+hr*.25,hz+z*hr*.72,1.65,1.9,1.1);
+    o.e(faceX+1.2,hy+hr*.27,hz+z*hr*.8,.65,.75,.55);
+  }
+  o.e(hx+hr*.92,hy-hr*.22,hz,Math.max(1.5,hr*.2),Math.max(1.1,hr*.15),Math.max(1.5,hr*.24));
+  o.k([hx+hr*.9,hy-hr*.55,hz-hr*.3],[hx+hr*1.12,hy-hr*.7,hz],[hx+hr*.9,hy-hr*.55,hz+hr*.3].map((v,i)=>v),.65,.4);
+  if(['cat','fox','lion','rabbit'].includes(species)) for(const z of [-1,1]) {
+    o.k([hx+hr*.82,hy-hr*.45,hz+z*hr*.25],[hx+hr*1.35,hy-hr*.42,hz+z*hr*.95],.42,.25);
+    o.k([hx+hr*.8,hy-hr*.58,hz+z*hr*.25],[hx+hr*1.32,hy-hr*.7,hz+z*hr*1.0],.42,.25);
+  }
+  if(species==='rabbit') {
+    o.e(hx+hr*.88,hy-hr*.62,hz,1.3,1.7,1.5);
+    o.e(hx+hr*.9,hy-hr*.98,hz-1.25,1.15,2.0,1.05);
+    o.e(hx+hr*.9,hy-hr*.98,hz+1.25,1.15,2.0,1.05);
+  } else if(species==='elephant') {
+    for(let j=0;j<3;j++) o.ring(31+j*2.1,25-j*4,0,4.0-j*.45,.55,10,'yz',.55);
+    for(const z of [-1,1]) o.e(37,25,z*8,2.5,2.5,2);
+  } else if(species==='giraffe') {
+    for(const x of [-16,-7,2,11]) for(const z of [-1,1]) o.e(x,29+((x+16)%3)*1.5,z*8.3,2.4,2.8,1.25);
+    o.e(23,57,0,1.5,1.3,1.4);
+  } else if(species==='bear') {
+    for(const z of [-1,1]) { o.e(29,35,z*4.2,4.4,3.6,3.2); o.n(34,32,z*6.4,1.35,2.1); }
+    for(const x of [-17,15]) for(const z of [-1,1]) for(let j=0;j<3;j++) o.k([x+2,4,z*11+(j-1)*2],[x+5,1.8,z*11+(j-1)*2],.9,.25);
+  } else if(species==='turtle') {
+    for(let i=0;i<6;i++){const x=-12+(i%3)*12,z=(i<3?-1:1)*8;o.e(x,37,z,5,1.3,4.2);}
+    for(const z of [-1,1]) for(let i=0;i<3;i++) o.k([22,18+i*2,z*5],[26,18+i*2,z*5],.6,.4);
+  } else if(species==='pig') {
+    for(const z of [-1,1]) o.e(34,22,z*2.5,1.05,1.35,.7);
+    o.e(24,31,0,2.1,1.5,2.1);
+  } else if(['horse','donkey','deer'].includes(species)) {
+    for(const z of [-1,1]) o.e(26, A.head[1]-2,z*4.5,1.0,1.25,.8);
+    if(species==='horse'||species==='donkey') for(let i=0;i<7;i++) o.k([15-i*2,47-i*2,0],[11-i*2,42-i*2,0],1.05,.65);
+    for(const x of [-19,15]) for(const z of [-1,1]) o.e(x+1,3,z*7,3.7,1.5,3.4);
+  } else if(['cat','fox','lion'].includes(species)) {
+    for(const z of [-1,1]) o.e(22, A.head[1]-4,z*5,1.1,1.4,.9);
+    if(species==='lion') for(let i=0;i<8;i++){const ang=i*Math.PI/4;o.e(20+Math.cos(ang)*10,36+Math.sin(ang)*10,Math.sin(ang)*7,2.2,2.4,2.2);}
+  } else if(species==='dragon') {
+    for(let i=0;i<5;i++) o.e(17-i*7,31,0,3.0,5.5,9.5);
+    for(const z of [-1,1]) { o.e(28,36,z*7,1.8,1.5,1.2); o.k([21,31,z*7],[18,27,z*8],.8,.5); }
+  }
   A.needsBase=true;o.A=A;return true;
 }
 
