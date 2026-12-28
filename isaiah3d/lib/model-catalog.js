@@ -168,7 +168,7 @@ const GROUPS = [
   ['quad','quad',`zorilla aardwolf blesbok bontebok`],
 ];
 
-const SPECIES = { panda:'bear', koala:'bear', grizzly:'bear', polarbear:'bear', blackbear:'bear', brownbear:'bear', sunbear:'bear', slothbear:'bear', pony:'horse', stallion:'horse', mare:'horse', foal:'horse', mustang:'horse', zebra:'horse', lynx:'cat', cougar:'lion', panther:'lion', jaguar:'lion', cheetah:'lion', leopard:'lion', tiger:'lion', ocelot:'cat', serval:'cat', bobcat:'cat', bunny:'rabbit', hare:'rabbit', jackrabbit:'rabbit', cottontail:'rabbit', hog:'pig', boar:'pig', warthog:'pig', elk:'deer', moose:'deer', reindeer:'deer', caribou:'deer', stag:'deer', fawn:'deer', tortoise:'turtle', terrapin:'turtle', mammoth:'elephant', wyvern:'dragon', drake:'dragon' };
+const SPECIES = { horse:'horse', donkey:'donkey', elephant:'elephant', giraffe:'giraffe', rabbit:'rabbit', bear:'bear', turtle:'turtle', pig:'pig', deer:'deer', fox:'fox', cat:'cat', lion:'lion', dragon:'dragon', panda:'bear', koala:'bear', grizzly:'bear', polarbear:'bear', blackbear:'bear', brownbear:'bear', sunbear:'bear', slothbear:'bear', pony:'horse', stallion:'horse', mare:'horse', foal:'horse', mustang:'horse', zebra:'horse', lynx:'cat', cougar:'lion', panther:'lion', jaguar:'lion', cheetah:'lion', leopard:'lion', tiger:'lion', ocelot:'cat', serval:'cat', bobcat:'cat', bunny:'rabbit', hare:'rabbit', jackrabbit:'rabbit', cottontail:'rabbit', hog:'pig', boar:'pig', warthog:'pig', elk:'deer', moose:'deer', reindeer:'deer', caribou:'deer', stag:'deer', fawn:'deer', tortoise:'turtle', terrapin:'turtle', mammoth:'elephant', wyvern:'dragon', drake:'dragon' };
 
 const entries = new Map();
 for (const [arch, kind, words] of GROUPS) {
