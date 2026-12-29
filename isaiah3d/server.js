@@ -875,7 +875,7 @@ app.get('/api/art/:slug.png', wrap(async (req, res) => {
   const p = q.get(`SELECT * FROM products WHERE slug=? AND ${PUBLIC_WHERE}`, req.params.slug); if (!p) throw bad('Not found', 404);
   const color = /^[0-9a-f]{6}$/i.test(req.query.c || '') ? '#' + req.query.c : '#2f6bff'; const key = [p.slug, color, p.updated].join('|');
   let png = artCache.get(key);
-  if (!png) { const r = await inWorker('artworker.js', { ...shapeJob(p), color, tier: 'medium' }); if (r.error) throw bad('Could not draw that.', 500); png = Buffer.from(r); artCache.set(key, png); if (artCache.size > 80) artCache.delete(artCache.keys().next().value); }
+  if (!png) { const r = await inWorker('artworker.js', { ...shapeJob(p), color, tier: 'high' }); if (r.error) throw bad('Could not draw that.', 500); png = Buffer.from(r); artCache.set(key, png); if (artCache.size > 80) artCache.delete(artCache.keys().next().value); }
   res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }).send(png);
 }));
 const stlCache = new Map(); let masterBusy = false;
