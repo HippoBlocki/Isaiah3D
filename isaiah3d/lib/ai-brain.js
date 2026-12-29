@@ -21,7 +21,10 @@ function matchKnowledge(value) {
 function designPrompt(value) {
   // Keep all numbers, names, dimensions, negation and relationship words intact;
   // only apply the shared offline phrase/dialect normalization.
-  return normalizeInput(value).slice(0, 300);
+  const translated = typeof multilingual.toEnglishDesignPrompt === 'function'
+    ? multilingual.toEnglishDesignPrompt(value)
+    : value;
+  return vocabulary.expandSlang(translated).slice(0, 300);
 }
 
 module.exports = { normalizeInput, matchKnowledge, designPrompt };
