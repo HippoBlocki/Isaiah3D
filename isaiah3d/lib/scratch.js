@@ -330,7 +330,7 @@ function understand(text, lessons = []) {
       )) {
         if (connector === 'under') bp.relation = 'under';
         else if (RELATION_WORDS[connector]) bp.relation = RELATION_WORDS[connector];
-        else if (connector === '') bp.relation = bp.relation || 'with';
+        else if (connector === '' || connector === 'with' || connector === 'beside' || connector === 'alongside' || connector === 'on') bp.relation = bp.relation || 'with';
         addSubject(ent, adj, cnt);
       }
       else notes.push(`I left out "${w}".`);
