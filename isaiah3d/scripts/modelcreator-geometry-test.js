@@ -359,6 +359,17 @@ const detailedOwl = scratch.generate('Create an owl', []);
 assert.ok(detailedOwl.parts.length > 65, 'Owl must include layered facial disks, eye rings, chest feathers, and talons');
 const detailedPeacock = scratch.generate('Create a peacock', []);
 assert.ok(detailedPeacock.parts.length > 70, 'Peacock must include a layered fan with raised eye-spots on its tail feathers');
+const boundsForModel = g => g.parts.reduce((acc,p) => {
+  const b=partBounds(p);
+  return [Math.min(acc[0],b[0]),Math.min(acc[1],b[1]),Math.min(acc[2],b[2]),Math.max(acc[3],b[3]),Math.max(acc[4],b[4]),Math.max(acc[5],b[5])];
+},[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]);
+const crabBounds=boundsForModel(detailedCrab);
+assert.ok(crabBounds[5]-crabBounds[2] > (crabBounds[3]-crabBounds[0])*.8, 'Crab silhouette must be broad across its shell, not a long generic insect body');
+assert.ok(!detailedCrab.parts.some(p=>p[0]==='b'), 'Crab should stand on its legs without a display pedestal');
+const opahBounds=boundsForModel(detailedOpah);
+assert.ok(opahBounds[4]-opahBounds[1] > (opahBounds[3]-opahBounds[0])*.55, 'Opah must have a deep, rounded moonfish silhouette rather than a narrow shark profile');
+const peacockBounds=boundsForModel(detailedPeacock);
+assert.ok(peacockBounds[4]-peacockBounds[1] > (peacockBounds[3]-peacockBounds[0])*.48, 'Peacock tail fan must spread visibly in the side-view silhouette');
 for (const [prompt, expectedArch] of expandedCases) {
   const g = scratch.generate(prompt, []);
   assert.equal(g.arch, expectedArch, prompt + ': wrong catalogue body plan');
