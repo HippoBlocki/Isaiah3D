@@ -191,10 +191,17 @@ assert.ok(twentyAccessories.parts.length > 80, 'All twenty accessories must cont
 assert.ok(!twentyAccessories.notes.some(n => /Could not build accessory/.test(n)), 'No accessory should fail during twenty-item generation');
 
 const multiHeld = scratch.generate('Create a person holding a dragon and a cat', []);
-assert.deepEqual(multiHeld.blueprint.subjects, ['human', 'dragon', 'cat'], 'One generation must retain every requested held subject');
+assert.deepEqual(multiHeld.blueprint.subjects, ['person', 'dragon', 'cat'], 'One generation must retain every requested held subject');
 assert.equal(multiHeld.blueprint.relation, 'holding', 'Multiple held subjects must retain their shared action');
 assert.equal(multiHeld.blueprint.interactionScales.length, 2, 'Every held subject must receive its own placement');
 assert.ok(multiHeld.parts.length > 45, 'Multiple held subjects must all contribute geometry');
+
+const threeWayFight = scratch.generate('Create a person fighting a dragon and a cat', []);
+assert.deepEqual(threeWayFight.blueprint.subjects, ['person', 'dragon', 'cat'], 'Three-way scenes must retain every participant');
+assert.equal(threeWayFight.blueprint.relation, 'fighting', 'Three-way scenes must retain the requested action');
+assert.equal(threeWayFight.blueprint.interactionScales.length, 3, 'Every fighter must receive an independent scene placement');
+assert.ok(threeWayFight.parts.length > 55, 'Every fighter must contribute geometry to a three-way scene');
+
 
 const flyingDragon = scratch.generate('Create a flying dragon', []);
 assert.equal(flyingDragon.unknown.length, 0, 'Flying creature prompt must remain recognized');
