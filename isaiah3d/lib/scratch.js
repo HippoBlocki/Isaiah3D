@@ -284,11 +284,11 @@ function understand(text, lessons = []) {
   for (const w of comp.replace(/-/g, ' ').split(/\s+/).filter(Boolean)) tok.push(w);
 
   const requestedFeatures = {
-    scar: /\\bscar\\b/.test(raw),
-    tongue: /\\btongue\\b/.test(raw),
-    forkedTongue: /\\bforked\\s+tongue\\b/.test(raw),
-    spiral: /\\b(?:spiral|spirals|twisting|twisted)\\b/.test(raw),
-    grip: /\\b(?:grip|place to grip|handle)\\b/.test(raw),
+    scar: /\bscar\b/.test(raw),
+    tongue: /\btongue\b/.test(raw),
+    forkedTongue: /\bforked\s+tongue\b/.test(raw),
+    spiral: /\b(?:spiral|spirals|twisting|twisted)\b/.test(raw),
+    grip: /\b(?:grip|place to grip|handle)\b/.test(raw),
   };
   const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place']);
   const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null, features: requestedFeatures };
