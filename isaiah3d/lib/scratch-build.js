@@ -477,11 +477,13 @@ function upright(o, bp, M) {
 
 /* ---------- birds ---------- */
 function bird(o, bp, M) {
-  const { cnt, str, pr } = M; const stand = cnt('upright', 0), bulk = pr('bulk'), headP = pr('head'), neckP = pr('neck'), legP = pr('leg'), beakP = pr('beak'), eyeP = pr('eye');
-  const legH = 11 * legP; const RX = (stand ? 9.5 : 13) * pr('len') * bulk, RY = (stand ? 15 : 9.5) * bulk * pr('hgt'), RZ = (stand ? 9.5 : 8.5) * bulk; const by = legH + RY * .9;
+  const { cnt, str, pr } = M; const birdKind=(bp.subject&&bp.subject.species)||((bp.subject&&bp.subject.word)||'');
+  const owl = birdKind === 'owl', peacock = birdKind === 'peacock';
+  const stand = cnt('upright', 0), bulk = pr('bulk'), headP = pr('head'), neckP = pr('neck'), legP = pr('leg'), beakP = pr('beak'), eyeP = pr('eye');
+  const legH = 11 * legP; const RX = (stand ? 9.5 : owl ? 14 : 13) * pr('len') * bulk, RY = (stand ? 15 : owl ? 13.5 : 9.5) * bulk * pr('hgt'), RZ = (stand ? 9.5 : owl ? 10 : 8.5) * bulk; const by = legH + RY * .9;
   o.s(0, by, 0, RX, RY, RZ);
   const hr = 6.5 * headP, nl = stand ? 1.5 : 7 * neckP; let H;
-  if (stand) { H = [RX * .35, by + RY * .95 + hr * .7, 0]; o.e(RX * .15, by + RY * .65, 0, RX * .85, RY * .5, RZ * .9); } else { const base = [RX * .75, by + RY * .45, 0]; const pts = [[...base, RZ * .62]]; const n = Math.max(1, Math.round(neckP * 2)); for (let i = 1; i <= n; i++) { const t = i / n; pts.push([base[0] + 3 + Math.sin(t * Math.PI) * 4, base[1] + t * nl * 1.05, 0, RZ * (.62 - .2 * t)]); } o.chain(pts); const e = pts[pts.length - 1]; H = [e[0] + hr * .6, e[1] + hr * .5, 0]; }
+  if (stand || owl) { H = [RX * (owl ? .28 : .35), by + RY * (owl ? .72 : .95) + hr * (owl ? .72 : .7), 0]; o.e(RX * .15, by + RY * (owl ? .42 : .65), 0, RX * (owl ? .78 : .85), RY * (owl ? .62 : .5), RZ * .9); } else { const base = [RX * .75, by + RY * .45, 0]; const pts = [[...base, RZ * .62]]; const n = Math.max(1, Math.round(neckP * 2)); for (let i = 1; i <= n; i++) { const t = i / n; pts.push([base[0] + 3 + Math.sin(t * Math.PI) * 4, base[1] + t * nl * 1.05, 0, RZ * (.62 - .2 * t)]); } o.chain(pts); const e = pts[pts.length - 1]; H = [e[0] + hr * .6, e[1] + hr * .5, 0]; }
   o.e(H[0], H[1], H[2], hr * 1.1, hr, hr);
   const bl = 5 * beakP * (M.PRE.beak || 1); o.k([H[0] + hr * .8, H[1] - hr * .1, 0], [H[0] + hr * .8 + bl, H[1] - hr * .35, 0], 2.3, .5); o.k([H[0] + hr * .8, H[1] - hr * .5, 0], [H[0] + hr * .8 + bl * .7, H[1] - hr * .5, 0], 1.5, .5);
   for (const z of [1, -1]) o.e(H[0] + hr * .6, H[1] + hr * .3, z * hr * .78, 1.3 * eyeP, 1.5 * eyeP, 1.1 * eyeP);
@@ -489,7 +491,20 @@ function bird(o, bp, M) {
   if (str('ears', 'none') === 'tufts') for (const z of [1, -1]) o.n(H[0] - 1, H[1] + hr + 1.8, z * hr * .6, 1.8, 5);
   const nW = cnt('wings', 2), flying = bp.flags.wings || nW > 2 || /flying|soaring|flight/.test(bp.raw || '');
   if (flying) wings(o, [RX * .1, by + RY * .45, RZ * .7], Math.max(2, nW), pr('wing') * .8, 1, 1.2, .7); else for (const z of [1, -1]) o.e(-RX * .1, by + (stand ? -1 : RY * .1), z * (RZ * (stand ? .93 : .78)), RX * (stand ? .5 : .72), RY * (stand ? .62 : .6), stand ? 1.5 : RZ * .36);
-  const tl = str('tail', 'fan'); if (tl === 'fan') for (let i = -2; i <= 2; i++) o.k([-RX * .85, by - RY * (stand ? .5 : 0), i * 1], [-RX - 12, by + (stand ? -RY * .6 : 2) + (2 - Math.abs(i)) * .6, i * 3.6], 2.1, .6); else o.n(-RX - 1.5, by - RY * .3, 0, 2.6, 5);
+  const tl = owl ? 'short' : str('tail', 'fan');
+  if (peacock) {
+    /* The peacock fan is arranged in the visible side plane, not hidden along depth. */
+    for (let i = -4; i <= 4; i++) {
+      const a=i/4*1.12, x=-RX-8-Math.cos(a)*14, y=by+4+Math.sin(a)*17;
+      o.k([-RX*.82,by-2,0],[x,y,0],1.7,.55);
+      o.k([x,y,0],[x-2,y+2,0],.85,.3);
+      o.e(x-1.2,y+1,0,2.0,2.8,1.15);
+      o.e(x-1.65,y+1.2,0,1.2,1.8,.9);
+      o.ring(x-1.9,y+1.2,0,1.7,.42,12,'xy',.42);
+    }
+  } else if (tl === 'fan') {
+    for (let i = -2; i <= 2; i++) o.k([-RX * .85, by - RY * (stand ? .5 : 0), i * 1], [-RX - 12, by + (stand ? -RY * .6 : 2) + (2 - Math.abs(i)) * .6, i * 3.6], 2.1, .6);
+  } else o.n(-RX - 1.5, by - RY * .3, 0, 2.6, 5);
   const nl2 = M.PRE.leg || 1; for (const z of [1, -1]) { o.limb([RX * .05, by - RY * .6, z * RZ * .4], [RX * .12, 1.6, z * RZ * .4], 1.6, 1.2); o.e(RX * .3, 1.2, z * RZ * .4, 4.2, 1.2, 2.3); }
   const birdKind=(bp.subject&&bp.subject.species)||((bp.subject&&bp.subject.word)||'');
   if(birdKind==='penguin') {
@@ -517,24 +532,26 @@ function bird(o, bp, M) {
   for(const z of [-1,1]) {
     for(let i=0;i<4;i++) {
       const x=RX*.34-i*RX*.28, y=by-RY*.15+(i%2)*2;
-      o.w([x,y,z*RZ*.78],[x-RX*.24,y-5,z*(RZ+8+i*1.2)],[x-RX*.05,y+5,z*RZ*.82],1.25);
+      if (owl) o.k([x,y,z*RZ*.72],[x-RX*.2,y-7-i*1.1,z*(RZ+3.5)],1.35,.42);
+      else o.w([x,y,z*RZ*.78],[x-RX*.24,y-5,z*(RZ+8+i*1.2)],[x-RX*.05,y+5,z*RZ*.82],1.25);
     }
     for(let i=0;i<3;i++) o.k([H[0]-hr*.2-i*1.5,H[1]-hr*.8,z*hr*.4],[H[0]-hr*.8-i*2,H[1]-hr*.2,z*hr*.75],.95,.55);
     o.e(H[0]+hr*.92,H[1]+hr*.28,z*hr*.82,1.7,1.9,1.3);
   }
-  if(/owl/.test((bp.subject&&bp.subject.word)||'')) {
+  if(owl) {
     for(const z of [-1,1]) {
-      const eyeZ=z*hr*.48, eyeX=H[0]+hr*.75;
-      /* Layered facial disks and brow ridges frame the eyes like an owl's mask. */
-      o.e(H[0]+hr*.38,H[1],z*hr*.48,hr*.15,hr*.78,hr*.62);
-      o.ring(eyeX,H[1],eyeZ,hr*.42,1.05,16,'yz',1.05);
-      o.ring(eyeX+.15,H[1],eyeZ,hr*.25,.72,12,'yz',.72);
-      o.k([H[0]+hr*.45,H[1]+hr*.42,eyeZ-z*hr*.12],[H[0]+hr*.95,H[1]+hr*.62,eyeZ],1.15,.7);
+      const eyeZ=z*hr*.46, eyeX=H[0]+hr*.98;
+      /* Forward-facing raised facial disks, eye rims, pupils and brow ridges. */
+      o.e(H[0]+hr*.7,H[1],z*hr*.46,2.8,hr*.78,hr*.62);
+      o.ring(eyeX,H[1],eyeZ,hr*.43,1.15,18,'yz',1.15);
+      o.ring(eyeX+.55,H[1],eyeZ,hr*.25,.8,14,'yz',.8);
+      o.e(eyeX+1.2,H[1],eyeZ,1.5,1.7,1.35);
+      o.k([H[0]+hr*.65,H[1]+hr*.43,eyeZ-z*hr*.1],[H[0]+hr*1.18,H[1]+hr*.62,eyeZ],1.3,.72);
       o.n(H[0]-1,H[1]+hr+2,z*hr*.55,2.4,6);
-      /* Cheek feather tufts and three raised chest-feather rows. */
-      for(let feather=0;feather<3;feather++) {
-        o.k([H[0]+hr*.2,H[1]-hr*.25-feather*1.5,z*hr*.7],
-            [H[0]-hr*.25-feather*1.1,H[1]-hr*.55-feather*2,z*hr*1.02],.75,.35);
+      /* Short cheek feather tufts and overlapping breast plumage. */
+      for(let feather=0;feather<4;feather++) {
+        o.k([H[0]+hr*.35,H[1]-hr*.18-feather*1.4,z*hr*.65],
+            [H[0]+hr*.05-feather*.8,H[1]-hr*.48-feather*1.9,z*hr*1.0],.8,.32);
       }
     }
     for(let row=0;row<3;row++) for(let col=0;col<4;col++) {
@@ -546,16 +563,7 @@ function bird(o, bp, M) {
       o.k([RX*.22,1,z*(RZ*.4+2)],[RX*.32,1.4,z*(RZ*.4+4)],.7,.3);
     }
   }
-  if(/peacock/.test((bp.subject&&bp.subject.word)||'')) {
-    for(let i=-4;i<=4;i++) {
-      const x=-RX-7-Math.abs(i)*1.2,y=by+8+(4-Math.abs(i))*2,z=i*4.2;
-      o.k([-RX*.85,by-2,0],[x,y,z],1.5,.8);
-      o.e(x,y,z,2.5,3.5,1.2);
-      /* Raised concentric eye-spots give each tail feather its characteristic tip. */
-      o.e(x-1.2,y+1.4,z,1.1,2.2,.95);
-      o.e(x-1.9,y+1.5,z,1.0,1.55,.8);
-      o.ring(x-2.2,y+1.5,z,1.55,.42,10,'yz',.42);
-    }
+  if(peacock) {
     for(let row=0;row<3;row++) for(let col=0;col<5;col++) {
       const x=-RX*.25-col*RX*.12, z=(col-2)*RZ*.2, y=by+RY*.35-row*2.1;
       o.e(x,y,z,1.25,1.55,1.0);
@@ -566,23 +574,29 @@ function bird(o, bp, M) {
 
 /* ---------- fish and sea creatures ---------- */
 function fish(o, bp, M) {
-  const { cnt, str, pr } = M; const RX = 21 * pr('len'), RY = 9.5 * pr('bulk') * pr('hgt'), RZ = 6.2 * pr('bulk'), by = 13 + RY;
+  const { cnt, str, pr } = M; const fishKind=(bp.subject&&bp.subject.species)||((bp.subject&&bp.subject.word)||'');
+  const RX = (fishKind==='opah' ? 17 : 21) * pr('len'), RY = (fishKind==='opah' ? 14.5 : 9.5) * pr('bulk') * pr('hgt'), RZ = (fishKind==='opah' ? 7.6 : 6.2) * pr('bulk'), by = 13 + RY;
   o.e(0, by, 0, RX, RY, RZ); o.e(RX * .5, by - .5, 0, RX * .6, RY * .88, RZ * .9); o.e(-RX * .55, by, 0, RX * .55, RY * .7, RZ * .7);
   const sn = pr('snout'); if (sn > 1) o.e(RX * 1.05, by - 1, 0, RX * .28 * sn, RY * .38, RZ * .45);
   for (const z of [1, -1]) { o.e(RX * .68, by + RY * .25, z * RZ * .78, 1.8, 2, 1.4); o.w([RX * .2, by - RY * .5, z * RZ * .6], [-RX * .1, by - RY * 1.2, z * (RZ + 9)], [-RX * .1, by - RY * .35, z * RZ * .7], 1.5); }
   const tf = str('tail', 'fin'); const tx = -RX * 1.0;
-  if (tf === 'fluke') { for (const z of [1, -1]) o.w([tx + 3, by, 0], [tx - 14, by + 3, z * 17], [tx - 6, by - 1, z * 2], 1.7); o.k([tx + RX * .4, by, 0], [tx - 6, by + 2, 0], RY * .45, 2.5); }
+  if (fishKind==='opah') {
+    o.k([tx+5,by,0],[tx-4,by,0],2.0,1.35);
+    for(const z of [-1,1]) {
+      o.w([tx-3,by,0],[tx-13,by+6,z*7],[tx-11,by,z*1.5],1.8);
+      o.w([tx-3,by,0],[tx-13,by-6,z*7],[tx-11,by,z*1.5],1.8);
+    }
+  } else if (tf === 'fluke') { for (const z of [1, -1]) o.w([tx + 3, by, 0], [tx - 14, by + 3, z * 17], [tx - 6, by - 1, z * 2], 1.7); o.k([tx + RX * .4, by, 0], [tx - 6, by + 2, 0], RY * .45, 2.5); }
   else { o.w([tx + 4, by, 0], [tx - 16, by + 16, 0], [tx - 10, by, 0], 1.7); o.w([tx + 4, by, 0], [tx - 16, by - 16, 0], [tx - 10, by, 0], 1.7); o.k([tx + 8, by, 0], [tx - 6, by, 0], 2.5, 2); }
   const dr = pr('dorsal') || 1; o.w([RX * .35, by + RY * .8, 0], [-RX * .25, by + RY * .9, 0], [-RX * .05, by + RY + 13 * dr, 0], 1.7);
   o.k([0, 2, 0], [0, by - RY * .5, 0], 3.2, 2.4); /* support rod to the base so it can stand */
-  const fishKind=(bp.subject&&bp.subject.species)||((bp.subject&&bp.subject.word)||'');
   if(fishKind==='opah') {
     /* Opah (moonfish): deep, laterally compressed disc with tall dorsal/anal fins,
        broad pectorals, a narrow caudal peduncle and a forked crescent tail. */
-    o.e(-RX*.08,by,0,RX*.86,RY*1.16,RZ*1.42);
-    o.e(RX*.18,by+RY*.12,0,RX*.7,RY*.96,RZ*1.18);
-    o.k([RX*.78,by+RY*.1,0],[RX*1.13,by+RY*.02,0],2.4,1.4);
-    o.e(RX*1.08,by+RY*.02,0,3.2,2.5,2.8);
+    o.e(-RX*.04,by,0,RX*.98,RY*1.03,RZ*1.32);
+    o.e(RX*.12,by+RY*.08,0,RX*.82,RY*.92,RZ*1.18);
+    o.k([RX*.72,by+RY*.02,0],[RX*1.02,by,0],1.8,1.1);
+    o.e(RX*.98,by,0,2.6,2.1,2.4);
     o.w([RX*.18,by+RY*.82,0],[-RX*.28,by+RY*1.15,0],[-RX*.02,by+RY*2.0,0],2.0);
     o.w([-RX*.2,by+RY*.78,0],[-RX*.65,by+RY*1.18,0],[-RX*.48,by+RY*1.85,0],1.8);
     o.w([RX*.18,by-RY*.72,0],[-RX*.3,by-RY*.9,0],[-RX*.08,by-RY*1.75,0],1.8);
@@ -689,46 +703,69 @@ function snail(o, bp, M) {
 /* ---------- insects, spiders, crabs ---------- */
 function insect(o, bp, M) {
   const { cnt, str, pr } = M; const nL = clamp(cnt('legs', 6), 2, 12), bulk = pr('bulk'), dome = cnt('dome', 0), claws = cnt('claws', 0), ab = pr('abdomen') || 1;
+  const insectName=(bp.subject&&bp.subject.word)||'', crab=insectName==='crab'||insectName==='lobster';
   const r = 6.5 * bulk, by = 11 + r * .7; const spider = nL >= 8 && !claws;
-  o.e(0, by, 0, r * (dome ? 1.4 : 1.1), r * (dome ? 1 : .85), r * (dome ? 1.25 : .95));
+  if(crab) {
+    o.e(0,by,0,r*1.55,r*.55,r*2.0);
+    o.e(-r*.35,by-r*.35,0,r*1.25,r*.42,r*1.55);
+  } else o.e(0, by, 0, r * (dome ? 1.4 : 1.1), r * (dome ? 1 : .85), r * (dome ? 1.25 : .95));
   const hx = r * 1.4 + 3; o.e(hx, by + 1, 0, r * .75, r * .7, r * .75);
-  o.e(-r * (dome ? .2 : 2.2), by + (dome ? 2 : 1), 0, dome ? r * 1.3 : r * 1.55 * ab, dome ? r * 1.1 : r * 1.1 * ab, dome ? r * 1.35 : r * 1.2 * ab);
+  if(!crab) o.e(-r * (dome ? .2 : 2.2), by + (dome ? 2 : 1), 0, dome ? r * 1.3 : r * 1.55 * ab, dome ? r * 1.1 : r * 1.1 * ab, dome ? r * 1.35 : r * 1.2 * ab);
   for (const z of [1, -1]) o.e(hx + r * .45, by + 2.2, z * r * .45, 1.6, 1.7, 1.4);
   if (dome) for (let i = 0; i < 6; i++) { const a = i * 1.05; o.e(-r * .2 + Math.cos(a) * r * .8, by + r * .9 + 1.2, Math.sin(a) * r * .9, 1.5, 1.2, 1.5); }
   const pairs = Math.ceil(nL / 2);
-  for (let i = 0; i < pairs; i++) for (const z of [1, -1]) { const x = (spider ? 4 - (i * 8) / Math.max(1, pairs - 1) : 3 - (i * 6) / Math.max(1, pairs - 1)) * 1; const out = spider ? 1.2 : 1; const fan = spider ? (i - (pairs - 1) / 2) * 3 : (i - (pairs - 1) / 2) * 2.4;
-    const S = [x, by - 1, z * r * .6], K = [x + fan, by + (spider ? 8 : 4), z * (r + 8 * out)], F = [x + fan * 1.8, 1, z * (r + 15 * out)]; o.k(S, K, 1.9, 1.5); o.k(K, F, 1.5, 1.1); o.e(F[0], 1, F[2], 1.4, 1, 1.4); }
-  if (claws) for (const z of [1, -1]) { const S = [hx, by, z * r * .7], E = [hx + 9, by + 1, z * (r + 11)], F = [hx + 18, by + 2, z * (r + 8)]; o.k(S, E, 2, 1.8); o.k(E, F, 2.4, 2); o.k(E, [F[0] - 1, F[1], F[2] + z * 6], 2, 1); }
+  for (let i = 0; i < pairs; i++) for (const z of [1, -1]) {
+    if(crab) {
+      const spread=(i-(pairs-1)/2)*r*.72, x=(i-1.5)*r*.58;
+      const S=[x,by-r*.12,z*r*.78], K=[x+spread*.35,by-r*.42,z*(r+11)], F=[x+spread,1,z*(r+25)];
+      o.k(S,K,1.65,1.25); o.k(K,F,1.25,.72); o.e(F[0],1,F[2],1.25,.8,1.15);
+      o.e(K[0],K[1],K[2],1.6,1.3,1.5);
+    } else {
+      const x = (spider ? 4 - (i * 8) / Math.max(1, pairs - 1) : 3 - (i * 6) / Math.max(1, pairs - 1)) * 1; const out = spider ? 1.2 : 1; const fan = spider ? (i - (pairs - 1) / 2) * 3 : (i - (pairs - 1) / 2) * 2.4;
+      const S = [x, by - 1, z * r * .6], K = [x + fan, by + (spider ? 8 : 4), z * (r + 8 * out)], F = [x + fan * 1.8, 1, z * (r + 15 * out)]; o.k(S, K, 1.9, 1.5); o.k(K, F, 1.5, 1.1); o.e(F[0], 1, F[2], 1.4, 1, 1.4);
+    }
+  }
+  if (claws && !crab) for (const z of [1, -1]) { const S = [hx, by, z * r * .7], E = [hx + 9, by + 1, z * (r + 11)], F = [hx + 18, by + 2, z * (r + 8)]; o.k(S, E, 2, 1.8); o.k(E, F, 2.4, 2); o.k(E, [F[0] - 1, F[1], F[2] + z * 6], 2, 1); }
   const wN = cnt('wings', 0); if (wN) { const big = pr('wing'); for (let i = 0; i < Math.max(1, wN / 2); i++) for (const z of [1, -1]) { const sx = 1 - i * 4; o.w([sx, by + r * .6, z * 1], [sx - 2 - i, by + r * .6 + 14 * big, z * (11 * big)], [sx - 15 * big, by + r * .6 + 7 * big, z * (8 * big)], 1.2); o.w([sx, by + r * .6, z * 1], [sx - 15 * big, by + r * .6 + 7 * big, z * (8 * big)], [sx - 12 * big, by + r * .5, z * 2], 1.2); } }
   if (cnt('antenna', 0)) for (const z of [1, -1]) { o.k([hx + r * .5, by + 3, z * 1.5], [hx + r * .5 + 7, by + 11, z * 5.5], .8, .6); o.e(hx + r * .5 + 7.4, by + 11.5, z * 5.7, 1.2, 1.2, 1.2); }
   if (str('tail', 'none') === 'curl') o.chain([[-r * 3, by + 1, 0, 2.6], [-r * 3.8, by + 6, 0, 2.3], [-r * 3.2, by + 12, 0, 2], [-r * 1.8, by + 15, 0, 1.6]]);
-  const insectName=(bp.subject&&bp.subject.word)||'';
-  if(insectName==='crab'||insectName==='lobster') {
+  if(crab) {
     /* Broad low carapace, raised shell rim, segmented underside and true paired
        chelae make a crab read as a crustacean rather than a generic bug. */
-    const shellW=r*2.15, shellD=r*1.72, shellY=by+r*.72;
-    o.e(-r*.15,shellY,0,shellW,r*.48,shellD);
-    o.e(-r*.15,shellY+r*.18,0,shellW*.91,r*.36,shellD*.91);
-    o.ring(-r*.15,shellY,0,shellW*.91,.9,20,'xz',.9);
+    const shellW=r*1.95, shellD=r*2.15, shellY=by+r*.42;
+    o.e(-r*.12,shellY,0,shellW,r*.42,shellD);
+    o.e(-r*.12,shellY+r*.22,0,shellW*.92,r*.3,shellD*.92);
+    /* A raised segmented rim follows the broad oval carapace. */
+    for(let i=0;i<24;i++) {
+      const a=i*Math.PI*2/24, b=(i+1)*Math.PI*2/24;
+      o.k([-r*.12+Math.cos(a)*shellW*.92,shellY+r*.18,Math.sin(a)*shellD*.92],
+          [-r*.12+Math.cos(b)*shellW*.92,shellY+r*.18,Math.sin(b)*shellD*.92],.72,.72);
+    }
     for(let plate=0;plate<5;plate++) {
-      const x=-shellW*.65+plate*shellW*.32;
-      o.k([x,shellY+r*.22,-shellD*.72],[x+1.1,shellY+r*.38,0],.72,.48);
-      o.k([x+1.1,shellY+r*.38,0],[x,shellY+r*.22,shellD*.72],.72,.48);
+      const x=-shellW*.68+plate*shellW*.34;
+      o.k([x,shellY+r*.28,-shellD*.68],[x+1.2,shellY+r*.4,0],.78,.45);
+      o.k([x+1.2,shellY+r*.4,0],[x,shellY+r*.28,shellD*.68],.78,.45);
     }
     for(const z of [-1,1]) {
-      o.k([hx+r*.2,by+r*.45,z*r*.35],[hx+r*.35,by+r*1.12,z*r*.62],1.05,.7);
-      o.e(hx+r*.35,by+r*1.18,z*r*.62,1.65,1.55,1.35);
-      o.e(hx+r*.95,by+r*.35,z*r*.7,1.2,1.0,.8);
-      /* Pincer fingers leave a small open V so the claw is recognizable. */
-      const base=[hx+r*1.25,by+r*.18,z*(r+11)];
-      const tip=[hx+r*2.75,by+r*.25,z*(r+12)];
-      o.k(base,tip,2.7,1.8);
-      o.k(tip,[tip[0]+2,tip[1]+2,z*(r+8)],1.65,.35);
-      o.k(tip,[tip[0]+2,tip[1]-2,z*(r+16)],1.65,.35);
+      /* Tall eye stalks sit above the front edge of the shell. */
+      o.k([hx-r*.35,by+r*.35,z*r*.35],[hx+r*.05,by+r*1.25,z*r*.55],1.0,.65);
+      o.e(hx+r*.08,by+r*1.3,z*r*.55,1.9,1.8,1.65);
+      o.e(hx+r*.72,by+r*.28,z*r*.52,1.1,1.0,.8);
+      /* Each claw has a thick palm and two separated tapered fingers. */
+      const base=[r*.85,by+r*.05,z*r*.95], elbow=[r*1.55,by+r*.38,z*(r+10)], palm=[r*1.95,by+r*.32,z*(r+17)];
+      o.k(base,elbow,2.1,1.8); o.k(elbow,palm,2.5,2.1); o.e(palm[0],palm[1],palm[2],3.2,2.5,2.8);
+      o.k(palm,[palm[0]+2,palm[1]+3,z*(r+14)],1.8,.3);
+      o.k(palm,[palm[0]+2,palm[1]-3,z*(r+22)],1.8,.3);
       for(let joint=0;joint<3;joint++) {
-        const x=-r*.6-joint*2.2;
-        o.e(x,by+r*.15,z*(r+8.5),1.5,1.25,1.25);
+        const x=-r*.5-joint*2.3;
+        o.e(x,by-r*.15,z*(r+9),1.35,1.1,1.15);
       }
+    }
+    /* Small abdominal apron plates are visible beneath the carapace. */
+    for(let segment=0;segment<4;segment++) {
+      const x=-r*.55-segment*1.9;
+      o.k([x,by-r*.45,-r*.4],[x-1.0,by-r*.72,0],.78,.5);
+      o.k([x-1.0,by-r*.72,0],[x,by-r*.45,r*.4],.78,.5);
     }
     for(let segment=0;segment<4;segment++) {
       const x=-r*.7-segment*2.2;
@@ -792,7 +829,7 @@ function insect(o, bp, M) {
     const x=(spider?4-(j*8)/Math.max(1,pairs-1):3-(j*6)/Math.max(1,pairs-1));
     o.e(x+1,2,z*(r+15*(spider?1.2:1)),1.55,1.1,1.3);
   }
-  o.A = { head: [hx, by, 0], hr: r * .8, headTop: [hx, by + r * .7, 0], back: [0, by + r, 0], side: r + 2, hand: [hx + 8, by, r + 8], top: by + r * 1.2, front: hx + r, rx: r * 2, rz: r, backX: -r * 3, backY: by, radius: Math.max(r * 4, 18), needsBase: true, mouth: [hx + r, by - 1, 0] };
+  o.A = { head: [hx, by, 0], hr: r * .8, headTop: [hx, by + r * .7, 0], back: [0, by + r, 0], side: crab ? r * 2.2 : r + 2, hand: [hx + 8, by, r + 8], top: by + r * 1.2, front: hx + r, rx: crab ? r * 2.2 : r * 2, rz: crab ? r * 2.2 : r, backX: -r * 3, backY: by, radius: Math.max(r * 4, 18), needsBase: !crab, mouth: [hx + r, by - 1, 0] };
 }
 
 /* ---------- ghost and snowman ---------- */
