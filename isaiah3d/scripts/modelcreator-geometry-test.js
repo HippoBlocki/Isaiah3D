@@ -193,7 +193,7 @@ assert.ok(!twentyAccessories.notes.some(n => /Could not build accessory/.test(n)
 const multiHeld = scratch.generate('Create a person holding a dragon and a cat', []);
 assert.deepEqual(multiHeld.blueprint.subjects, ['person', 'dragon', 'cat'], 'One generation must retain every requested held subject');
 assert.equal(multiHeld.blueprint.relation, 'holding', 'Multiple held subjects must retain their shared action');
-assert.equal(multiHeld.blueprint.interactionScales.length, 2, 'Every held subject must receive its own placement');
+assert.equal(multiHeld.blueprint.interactionScales.length, 3, 'The interaction scale array must retain an entry for the primary subject and both held subjects');
 assert.ok(multiHeld.parts.length > 45, 'Multiple held subjects must all contribute geometry');
 
 const threeWayFight = scratch.generate('Create a person fighting a dragon and a cat', []);
@@ -201,6 +201,25 @@ assert.deepEqual(threeWayFight.blueprint.subjects, ['person', 'dragon', 'cat'], 
 assert.equal(threeWayFight.blueprint.relation, 'fighting', 'Three-way scenes must retain the requested action');
 assert.equal(threeWayFight.blueprint.interactionScales.length, 3, 'Every fighter must receive an independent scene placement');
 assert.ok(threeWayFight.parts.length > 55, 'Every fighter must contribute geometry to a three-way scene');
+
+const fourWayFight = scratch.generate('Create a knight fighting a dragon and a giant spider and a robot', []);
+assert.deepEqual(fourWayFight.blueprint.subjects, ['knight', 'dragon', 'spider', 'robot'], 'Four-way scenes must preserve all four requested participants');
+assert.equal(fourWayFight.blueprint.relation, 'fighting', 'Four-way scenes must preserve the fight relationship');
+assert.equal(fourWayFight.blueprint.interactionScales.length, 4, 'Every participant must have a scene placement slot');
+assert.ok(fourWayFight.parts.length > 75, 'Four-way scenes must contain geometry from all participants');
+assert.ok(fourWayFight.unknown.length === 0, 'Four-way scene vocabulary must be recognized');
+
+const complexScene = scratch.generate('Create a flying dragon wearing a crown and cape while holding a sword and shield', []);
+assert.equal(complexScene.unknown.length, 0, 'A subject with movement and several different accessory types must be understood');
+assert.ok(complexScene.blueprint.acc.includes('crown') && complexScene.blueprint.acc.includes('cape') && complexScene.blueprint.acc.includes('sword') && complexScene.blueprint.acc.includes('shield'), 'The complex dragon must retain every requested accessory');
+assert.ok(complexScene.parts.length > 45, 'The complex dragon must include body, wings and all accessories');
+
+const multiFood = scratch.generate('Create a snake eating an apple and a banana', []);
+assert.deepEqual(multiFood.blueprint.subjects, ['snake', 'apple', 'banana'], 'Multiple food objects must remain in an eating scene');
+assert.equal(multiFood.blueprint.relation, 'eating', 'Multiple food objects must retain the eating action');
+assert.equal(multiFood.blueprint.interactionScales.length, 3, 'Each food object must be positioned independently');
+assert.ok(multiFood.parts.length > 35, 'The snake and both food objects must contribute geometry');
+
 
 
 const flyingDragon = scratch.generate('Create a flying dragon', []);
