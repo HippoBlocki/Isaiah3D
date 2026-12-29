@@ -18,7 +18,7 @@ async function main() {
   assert.equal(language.expandSlang('Prithee, dost thou knowest the answer?'), 'please, do you know the answer?');
   assert.equal(language.expandSlang("G'day mate, let's have brekkie this arvo."), "hello friend, let's have breakfast this afternoon.");
   assert.equal(language.expandSlang("I'm fixin' to head down yonder with all y'all."), 'I\'m about to head down there with all of you.');
-  assert.equal(language.expandSlang('I am absolutely knackered but quite chuffed.'), 'I am absolutely very tired but pleased.');
+  assert.equal(language.expandSlang('I am absolutely knackered but quite chuffed.'), 'I am absolutely very tired but quite pleased.');
   assert.equal(language.expandSlang('My favourite colour is grey; I organise the centre programme.'), 'My favorite color is gray; I organize the center program.');
 
   const bolt = await language.lookupDefinition('bolt');
