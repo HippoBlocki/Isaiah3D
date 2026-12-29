@@ -54,7 +54,11 @@ function toEnglish(input) {
   // Replace longer phrases first, preserving the remainder of the customer's product description.
   for (const lang of Object.values(LANGUAGES)) {
     for (const [from, to] of lang.phrases.slice().sort((a, b) => b[0].length - a[0].length)) {
-    const re = new RegExp('(^|[^\\p{L}\\p{N}])' + from + '(?=$|[^\\p{L}\\p{N}])', 'giu');
+      const re = new RegExp(from.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\    const re = new RegExp('(^|[^\\p{L}\\p{N}])' + from + '(?=$|[^\\p{L}\\p{N}])', 'giu');
+    }
+  }
+  // Token-level'), 'giu');
+      text = text.replace(re, to);
     }
   }
   // Token-level replacements use Unicode boundaries so accents and non-Latin scripts work.
