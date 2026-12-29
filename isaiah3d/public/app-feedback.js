@@ -194,7 +194,8 @@ async function home(page) {
   page.innerHTML = `<div class="hero"><div class="hero-copy"><span class="pill2">${ic('layers', 14)} Real printed models, made to order</span><h1>3D-printed models, <span>printed for you</span> — layer by layer.</h1>
   <p class="lead">${esc(S.settings.tagline)} Shop real printed dragons, organizers, lamps and more — or design your own with AI and we'll print it. No account needed, and you pay in person at pickup.</p>
   <form class="search2 big" id="hero-search" role="search">${ic('search', 18)}<label class="sr" for="hs">Search products</label><input id="hs" type="search" placeholder="Search models — try “articulated dragon”"><button class="btn primary">Search</button></form>
-  <div class="row" style="margin-top:18px"><a class="btn tint" href="#/studio">${ic('pen', 16)} Design your own with AI</a><button type="button" class="btn ghost" data-open-ai>${ic('bot', 16)} Ask the AI assistant</button></div></div>
+  <div class="row" style="margin-top:18px"><a class="btn tint" href="#/studio">${ic('pen', 16)} Design your own with AI</a><button type="button" class="btn ghost" data-open-ai>${ic('bot', 16)} Ask the AI assistant</button></div>
+  <section class="panel language-panel" aria-label="Language settings" style="margin-top:18px;max-width:520px"><div class="row" style="align-items:center;gap:12px"><span class="tile">${ic('globe',20)}</span><div style="flex:1"><b>Choose your language</b><p class="small muted" style="margin:3px 0 0">Use this language for assistant messages, voice input and spoken replies.</p></div></div><label for="site-language" class="small">Assistant language</label><select id="site-language" style="width:100%;margin-top:6px"><option value="en-US">English</option><option value="es-ES">Español — Spanish</option><option value="fr-FR">Français — French</option><option value="de-DE">Deutsch — German</option><option value="it-IT">Italiano — Italian</option><option value="pt-BR">Português — Portuguese</option><option value="ja-JP">日本語 — Japanese</option><option value="zh-CN">中文 — Chinese</option><option value="nl-NL">Nederlands — Dutch</option><option value="hi-IN">हिन्दी — Hindi</option><option value="ar-SA">العربية — Arabic</option><option value="ko-KR">한국어 — Korean</option><option value="ru-RU">Русский — Russian</option><option value="pl-PL">Polski — Polish</option><option value="uk-UA">Українська — Ukrainian</option><option value="tr-TR">Türkçe — Turkish</option><option value="el-GR">Ελληνικά — Greek</option><option value="sv-SE">Svenska — Swedish</option><option value="da-DK">Dansk — Danish</option><option value="nb-NO">Norsk — Norwegian</option><option value="fi-FI">Suomi — Finnish</option><option value="cs-CZ">Čeština — Czech</option><option value="ro-RO">Română — Romanian</option><option value="hu-HU">Magyar — Hungarian</option><option value="th-TH">ไทย — Thai</option><option value="vi-VN">Tiếng Việt — Vietnamese</option><option value="id-ID">Bahasa Indonesia — Indonesian</option><option value="ms-MY">Bahasa Melayu — Malay</option><option value="fil-PH">Filipino</option><option value="bn-BD">বাংলা — Bengali</option><option value="ur-PK">اردو — Urdu</option><option value="fa-IR">فارسی — Persian</option><option value="he-IL">עברית — Hebrew</option><option value="sw-KE">Kiswahili — Swahili</option><option value="ta-IN">தமிழ் — Tamil</option><option value="te-IN">తెలుగు — Telugu</option><option value="mr-IN">मराठी — Marathi</option></select><p class="small muted" id="language-status" aria-live="polite">Language choice is saved on this device.</p></section></div>
   <div class="hero-frame"><div class="hero-img">${feat ? (feat.images?.[0] ? `<img src="${esc(feat.images[0])}" alt="${esc(feat.name)}">` : art(feat, true)) : ''}</div><div class="hero-cap"><b>Made to order</b><span>Printed with real filament, checked by hand</span></div></div></div>
   <section class="trust" aria-label="Why shop here">${[['printer', 'Printed just for you', 'Made to order in the color you pick'], ['bot', 'Free AI help', 'Design and ask questions at no extra cost'], ['layers', 'Pay at pickup', 'No account and no online payment'], ['pen', 'Checked by hand', 'Every print is inspected before pickup']].map(([i, t, d]) => `<div class="trust-i"><span class="trust-ic">${ic(i, 20)}</span><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</section>
   <section class="block"><div class="head"><h2>Shop by category</h2><a href="#/categories">All categories →</a></div><div class="cats">${S.categories.filter((c) => c.n).map((c) => `<a class="cat" href="#/shop?category=${esc(c.slug)}">${esc(c.name)}<small>${c.n} ${c.n === 1 ? 'model' : 'models'}</small></a>`).join('')}</div></section>
@@ -206,6 +207,7 @@ async function home(page) {
   <section class="block"><div class="grid two bigcards"><div class="panel fcard"><span class="tile">${ic('sparkles', 20)}</span><h2>Design Studio</h2><p class="muted">Say “make me a small articulated dragon under 50 grams of blue filament.” The AI designs it, previews it in 3D, checks that it can actually be printed, estimates the filament and price — then we print it for you. No AI fee.</p><a class="btn primary" href="#/studio">Open Design Studio</a></div>
   <div class="panel fcard"><span class="tile">${ic('bot', 20)}</span><h2>AI Shopping Assistant</h2><p class="muted">Ask anything: “find a small blue dragon under $15”, “what colors do you have?”, “how long does the octopus take to print?” The assistant knows the live catalog and today's filament colors.</p><a class="btn outline" href="#/assistant">Chat with the assistant</a></div></div></section>
   ${section('You might also like', d.recommended)}`;
+  const languageSelect = $('#site-language'); if (languageSelect) { let saved='en-US'; try { saved=localStorage.getItem('i3d_language') || 'en-US'; } catch {} languageSelect.value=saved; languageSelect.addEventListener('change', () => { try { localStorage.setItem('i3d_language', languageSelect.value); } catch {} const status=$('#language-status'); if(status) status.textContent='Saved. Voice input and spoken replies will use '+languageSelect.options[languageSelect.selectedIndex].text+'.'; }); }
   $('#hero-search').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#hs').value.trim(); location.hash = '#/shop?q=' + encodeURIComponent(v); });
 }
 
@@ -489,7 +491,7 @@ async function confirmation(page) {
   if (!last) { page.innerHTML = `<div class="panel center"><h1>No recent order</h1><a class="btn primary" href="#/status">Check an order</a></div>`; return; }
   const o = last.o;
   page.innerHTML = `<div class="panel" style="max-width:720px;margin:auto"><p class="okmsg">✓ Order received</p><h1>Thank you, ${esc(o.name.split(' ')[0])}!</h1><p>Your order number is</p><p class="price" style="font-size:2.2rem;color:var(--neon)" id="onum">${esc(o.number)}</p><p class="muted">Save this number. You can check your order any time with this number and your email — no account needed. We sent a confirmation to your email.</p>
-  ${orderSummary(o)}${o.needs_approval ? '<div class="callout" style="margin-top:12px">Your order includes a custom design. The owner will review it before printing.</div>' : ''}
+  ${orderSummary(o)}${o.contact_code ? `<div class="callout" style="margin-top:12px"><b>Your private buyer contact code:</b><div style="font-size:1.8rem;letter-spacing:.16em;font-weight:800;margin:8px 0">${esc(o.contact_code)}</div><p class="small">Keep this code private. It opens the items in this seller group and the private message thread. If your order included more than one seller, each seller has a separate code below.</p></div>` : ''}${(o.also || []).map((x) => `<div class="callout" style="margin-top:10px"><b>Another seller group — ${esc(x.number)}</b><br>Buyer contact code: <strong style="font-size:1.3rem;letter-spacing:.12em">${esc(x.contact_code || '')}</strong><br>${x.items.map((i) => esc(i.name)).join(', ')}</div>`).join('')}${o.needs_approval ? '<div class="callout" style="margin-top:12px">Your order includes a custom design. The owner will review it before printing.</div>' : ''}
   <div class="callout" style="margin-top:12px"><b>Next:</b> we will email you to agree on a safe, public pickup place. ${esc(S.settings.payment_info)}</div>
   ${S.state.paused ? `<div class="callout warn" style="margin-top:12px">${esc(S.state.pauseMessage)}</div>` : ''}
   <div class="row" style="margin-top:16px"><a class="btn primary" href="#/status?number=${encodeURIComponent(o.number)}&prefill=1">View order status</a><a class="btn" href="#/shop">Keep shopping</a><button class="btn" onclick="print()">Print</button></div></div>`;
@@ -497,7 +499,7 @@ async function confirmation(page) {
 async function status(page, _s, q) {
   let last = {}; try { last = JSON.parse(sessionStorage.getItem('i3d_last')) || {}; } catch { /* ignore */ }
   const pre = q.prefill ? last : {};
-  page.innerHTML = `<div class="narrow2"><h1>Check your order status</h1><p class="muted">No account needed — just your order number and email.</p><form class="panel statusform" id="lk"><div><label for="ln">Order number</label><input id="ln" placeholder="ISA-2026-00427" value="${esc(q.number || pre.o?.number || '')}" required></div><div><label for="le">Email on the order</label><input id="le" type="email" value="${esc(pre.email || '')}" required autocomplete="email"></div><button class="btn primary">${ic('search', 16)} Find order</button></form><p class="err" id="lerr" role="alert"></p><div id="lres" aria-live="polite"></div></div>`;
+  page.innerHTML = `<div class="narrow2"><h1>Check your order status</h1><p class="muted">No account needed — just your order number and email.</p><form class="panel statusform" id="lk"><div><label for="ln">Order number</label><input id="ln" placeholder="ISA-2026-00427" value="${esc(q.number || pre.o?.number || '')}" required></div><div><label for="le">Email on the order</label><input id="le" type="email" value="${esc(pre.email || '')}" required autocomplete="email"></div><button class="btn primary">${ic('search', 16)} Find order</button></form><p class="err" id="lerr" role="alert"></p><div id="lres" aria-live="polite"></div><section class="panel" style="margin-top:18px"><h2>Contact a seller</h2><p class="muted">Enter the private 10-digit buyer code from your order confirmation. Each seller group has its own code.</p><form id="buyer-code-form" class="row"><input id="buyer-code" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit buyer code" required style="flex:1"><button class="btn primary">Open messages</button></form><p class="err" id="buyer-err" role="alert"></p><div id="buyer-thread"></div></section></div>`;
   let cur = null;
   const show = (o) => {
     const order = ['received', 'approved', 'printing', 'ready', 'completed']; const idx = order.indexOf(o.status); const col = o.status === 'completed' ? 'done' : o.business_days <= 2 ? 'green' : o.business_days <= 5 ? 'yellow' : 'red';
@@ -508,6 +510,16 @@ async function status(page, _s, q) {
     $('#cx')?.addEventListener('click', async () => { try { await api('/orders/cancel', { body: { number: cur.n, email: cur.e, reason: $('#cr').value } }); toast('Cancellation request sent'); $('#lk').requestSubmit(); } catch (er) { toast(er.message, 'bad'); } });
   };
   $('#lk').addEventListener('submit', async (e) => { e.preventDefault(); $('#lerr').textContent = ''; cur = { n: $('#ln').value, e: $('#le').value }; try { show(await api('/orders/lookup', { body: { number: cur.n, email: cur.e } })); } catch (er) { $('#lerr').textContent = er.message; $('#lres').innerHTML = ''; } });
+  $('#buyer-code-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); const code = $('#buyer-code').value.trim(); $('#buyer-err').textContent = '';
+    try {
+      const drawBuyer = (d) => {
+        $('#buyer-thread').innerHTML = `<p><b>${esc(d.seller)}</b> · Order ${esc(d.order.number)}</p><p class="small muted">${d.order.items.map((x) => esc(x.name) + ' × ' + x.qty).join(' · ')}</p><div class="panel" style="max-height:260px;overflow:auto">${d.messages.map((m) => `<p class="small" style="text-align:${m.sender === 'buyer' ? 'right' : 'left'}"><b>${m.sender === 'buyer' ? 'You' : 'Seller'}</b><br>${esc(m.body)}<br><span class="muted">${fmtDate(m.at)}</span></p>`).join('') || '<p class="muted">No messages yet. Send the seller a message below.</p>'}</div><form id="buyer-send" class="row"><input id="buyer-body" maxlength="1500" placeholder="Message the seller…" required style="flex:1"><button class="btn primary">Send</button></form>`;
+        $('#buyer-send').onsubmit = async (ev) => { ev.preventDefault(); try { await api('/customer/messages', { body: { code, body: $('#buyer-body').value } }); drawBuyer(await api('/customer/access', { body: { code } })); } catch (err) { $('#buyer-err').textContent = err.message; } };
+      };
+      drawBuyer(await api('/customer/access', { body: { code } }));
+    } catch (err) { $('#buyer-err').textContent = err.message; $('#buyer-thread').innerHTML = ''; }
+  });
   if (pre.email && (q.number || pre.o)) $('#lk').requestSubmit();
 }
 async function wishlist(page) {
@@ -637,20 +649,37 @@ function initChat(box, form, input, o = {}) {
   const hist = o.hist || chatHist; const ctx = o.ctx || (() => chatCtx);
   const draw = () => { for (const item of [...inlineModelViewers]) if (item.box === box) { item.viewer.destroy(); inlineModelViewers.delete(item); } box.innerHTML = ''; if (!hist.length) renderMsg(box, 'bot', { reply: o.greet || window.__SITE?.ai?.greeting || 'Hi! I can find models, check colors in stock, compare products, estimate prices, and help design something new. Try: “find me a small blue dragon under $15”.' }); hist.forEach((m) => renderMsg(box, m.who, m.data)); };
   draw();
-  const voice = addVoice(form, input);
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); const text = input.value.trim(); if (!text) return; input.value = ''; hist.push({ who: 'me', data: text }); renderMsg(box, 'me', text);
-    try { const history = hist.slice(0, -1).slice(-10).map((h) => h.who === 'me' ? { role: 'user', content: String(h.data) } : { role: 'assistant', content: String(h.data?.reply || '') }); const locale = navigator.language || 'en-US';
-      // The shared Isaiah 3D brain now normalizes the message on the server.
-      // No model download, external AI endpoint, or per-request AI credit is required.
-      const r = await api('/assistant', { body: { message: text, context: { ...ctx(), memory: chatMem, response_language: locale }, history } });
-      if (r.memory) chatMem = r.memory; r.__q = text; hist.push({ who: 'bot', data: r }); renderMsg(box, 'bot', r); voice.say(r.reply); form.__speak?.(r.reply); } catch (er) { renderMsg(box, 'bot', { reply: er.message }); }
+    try { const history = hist.slice(0, -1).slice(-10).map((h) => h.who === 'me' ? { role: 'user', content: String(h.data) } : { role: 'assistant', content: String(h.data?.reply || '') }); const r = await api('/assistant', { body: { message: text, context: { ...ctx(), memory: chatMem, response_language: selectedLanguage() }, history } }); if (r.memory) chatMem = r.memory; r.__q = text; hist.push({ who: 'bot', data: r }); renderMsg(box, 'bot', r); form.__speak?.(r.reply); } catch (er) { renderMsg(box, 'bot', { reply: er.message }); }
   });
   /* Voice chat: talk to the assistant and hear it answer. Uses the browser's own speech tools, so it is free and nothing is recorded by the store. */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const canSpeak = 'speechSynthesis' in window;
   let talkBack = false; try { talkBack = localStorage.getItem('i3d_talk') === '1'; } catch { /* ignore */ }
   const send = form.querySelector('.sendbtn, button[aria-label="Send"]');
-  const speak = (text) => { if (!canSpeak || !talkBack || !text) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).replace(/https?:\/\/\S+/g, '').replace(/[#*_`]/g, '').slice(0, 700)); u.lang = 'en-US'; u.rate = 1.02; speechSynthesis.speak(u); };
+  const selectedLanguage = () => { try { return localStorage.getItem('i3d_language') || 'en-US'; } catch { return 'en-US'; } };
+  // Prefer a natural British English voice for English replies. Other selected languages keep their own locale.
+  const speechLocale = () => /^en(?:-|$)/i.test(selectedLanguage()) ? 'en-GB' : selectedLanguage();
+  const chooseSpeechVoice = (voices, locale) => {
+    const matching = voices.filter(v => v.lang?.toLowerCase().replace('_','-') === locale.toLowerCase());
+    if (/^en-GB$/i.test(locale)) {
+      const preferred = matching.find(v => /\b(daniel|arthur|oliver|ryan|george|james)\b|google uk english male|microsoft.*(uk|united kingdom)/i.test(v.name));
+      return preferred || matching.find(v => /male|man/i.test(v.name)) || matching[0]
+        || voices.find(v => /^en-GB/i.test(v.lang || ''));
+    }
+    return matching[0] || voices.find(v => v.lang?.toLowerCase().startsWith(locale.slice(0,2).toLowerCase()));
+  };
+  const speak = (text) => {
+    if (!canSpeak || !talkBack || !text) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/https?:\\/\\/\\S+/g, '').replace(/[#*_\x60]/g, '').slice(0, 700));
+    u.lang = speechLocale();
+    const voice = chooseSpeechVoice(speechSynthesis.getVoices(), u.lang);
+    if (voice) { u.voice = voice; u.lang = voice.lang; }
+    u.rate = /^en-GB/i.test(u.lang) ? 0.94 : 1;
+    u.pitch = /^en-GB/i.test(u.lang) ? 0.92 : 1;
+    speechSynthesis.speak(u);
+  };
   const mkBtn = (cls, label, html) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'voicebtn ' + cls; b.setAttribute('aria-label', label); b.title = label; b.innerHTML = html; return b; };
   if (canSpeak && send) {
     const sp = mkBtn('vspeak', 'Read answers aloud', '\u{1F50A}'); sp.setAttribute('aria-pressed', String(talkBack)); sp.classList.toggle('on', talkBack);
@@ -664,7 +693,7 @@ function initChat(box, form, input, o = {}) {
     mic.addEventListener('click', () => {
       if (live) return stop(); if (canSpeak) speechSynthesis.cancel();
       try { rec = new SR(); } catch { toast('Voice is not available in this browser.', 'bad'); return; }
-      rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1; live = true; mic.classList.add('rec'); mic.setAttribute('aria-pressed', 'true'); input.placeholder = 'Listening…';
+      rec.lang = selectedLanguage(); rec.interimResults = false; rec.maxAlternatives = 1; live = true; mic.classList.add('rec'); mic.setAttribute('aria-pressed', 'true'); input.placeholder = 'Listening…';
       rec.onresult = (ev) => { const t = ev.results[0]?.[0]?.transcript || ''; if (t.trim()) { input.value = t.trim(); if (canSpeak && !talkBack) { talkBack = true; form.querySelector('.vspeak')?.classList.add('on'); form.querySelector('.vspeak')?.setAttribute('aria-pressed', 'true'); } form.requestSubmit(); } };
       rec.onerror = (ev) => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Please allow the microphone to talk to the assistant.', 'bad'); else if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('I could not hear that. Try again.', 'bad'); };
       rec.onend = () => { input.placeholder = o.placeholder || input.dataset.ph || input.placeholder.replace('Listening…', 'Type or tap the mic'); stop(); };
