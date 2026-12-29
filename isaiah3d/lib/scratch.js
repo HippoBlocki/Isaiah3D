@@ -502,7 +502,7 @@ function generate(text, lessons = []) {
     }
     for (const p of r.o.P) parts.push(transform ? transform(p) : (shiftX || shiftZ ? moved(p, shiftX, shiftZ) : p));
     for (const c of r.o.C) cuts.push(transform ? transform(c) : (shiftX || shiftZ ? moved(c, shiftX, shiftZ) : c));
-    radius = Math.max(radius, r.o.A.radius || 0); needsBase = needsBase || !!r.o.A.needsBase;
+    radius = Math.max(radius, r.o.A.radius || 0); needsBase = needsBase || (!!r.o.A.needsBase && !bp.flags.flying);
   });
   if (built.length > 1 && !underLayout && !holdingLayout && !eatingLayout && !ridingLayout && !fightingLayout) {
     let lo = 1e9, hi = -1e9;
