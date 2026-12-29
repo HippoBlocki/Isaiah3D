@@ -283,13 +283,22 @@ function understand(text, lessons = []) {
   const tok = []; const comp = raw.replace(/\b([a-z]+)[- ](headed|legged|winged|eyed|armed|tailed|horned|wheeled|storied|storey|story|floored)\b/g, (m, n, k) => { const c = NUMW[n] || (isNaN(+n) ? 0 : +n); if (!c) return m; return ` ${c} ${({ headed: 'head', legged: 'leg', winged: 'wing', eyed: 'eye', armed: 'arm', tailed: 'tail', horned: 'horn', wheeled: 'wheel', storied: 'floor', storey: 'floor', story: 'floor', floored: 'floor' })[k]} `; });
   for (const w of comp.replace(/-/g, ' ').split(/\s+/).filter(Boolean)) tok.push(w);
 
-  const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null };
+  const requestedFeatures = {
+    scar: /\\bscar\\b/.test(raw),
+    tongue: /\\btongue\\b/.test(raw),
+    forkedTongue: /\\bforked\\s+tongue\\b/.test(raw),
+    spiral: /\\b(?:spiral|spirals|twisting|twisted)\\b/.test(raw),
+    grip: /\\b(?:grip|place to grip|handle)\\b/.test(raw),
+  };
+  const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place']);
+  const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null, features: requestedFeatures };
   const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
   let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
   const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
   const addSubject = (e, adj, cnt) => { const s = { ...e, adj: adj.slice(), cnt: cnt || 1 }; bp.subjects.push(s); if (!bp.subject) { bp.subject = s; bp.arch = e.arch; bp.preset = { ...e.preset }; } };
   for (let i = 0; i < tok.length; i++) {
     const w = tok[i];
+    if (featureWords.has(w)) continue;
     if (/^\d+$/.test(w)) { pendNum = clamp(+w, 0, 99); globalPend.push(...pendAdj); pendAdj = []; continue; }
     if (NUMW[w] && !(w === 'one' && ACC.has(tok[i + 1]))) { pendNum = NUMW[w]; globalPend.push(...pendAdj); pendAdj = []; continue; }
     if (CONNECT.has(w)) {
@@ -488,8 +497,46 @@ function generate(text, lessons = []) {
     const b2 = i === 0 ? bp : { ...bp, t: {}, p: {}, flags: {}, acc: [], raw: '' };
     const r = buildOne(b2, { ...sj, preset: i === 0 ? { ...sj.preset, ...bp.preset } : sj.preset }); built.push(r);
   });
-  /* accessories belong to the first subject */
+  /* accessories and explicitly requested defining details belong to the first subject */
   const first = built[0]; const accNotes = [];
+  const featureNotes = [];
+  const A0 = first.o.A || {};
+  const featureHead = A0.head || A0.headTop || [0, A0.top || 30, 0];
+  const featureHr = A0.hr || 7;
+  // Add requested defining geometry to the mesh; do not merely echo it in text.
+  if (bp.features.scar && A0.head) {
+    const x = featureHead[0] + featureHr * 1.0, y = featureHead[1] + featureHr * .28;
+    first.o.k([x, y - 1.7, -featureHr * .22], [x + .35, y + featureHr * .22, featureHr * .2], .85, .45);
+    featureNotes.push('forehead scar');
+  }
+  if (bp.features.tongue && A0.mouth) {
+    const m = A0.mouth, start = [m[0] - 1.2, m[1] - 1, m[2] || 0];
+    const mid = [m[0] + 3.5, m[1] - 2.2, m[2] || 0];
+    const tip = [m[0] + 8.2, m[1] - 1.4, m[2] || 0];
+    first.o.chain([[...start, 1.15], [...mid, .95], [...tip, .72]]);
+    if (bp.features.forkedTongue) {
+      first.o.k(tip, [tip[0] + 3.1, tip[1] + 1.4, tip[2] + 2.1], .65, .25);
+      first.o.k(tip, [tip[0] + 3.1, tip[1] + 1.4, tip[2] - 2.1], .65, .25);
+    }
+    featureNotes.push(bp.features.forkedTongue ? 'forked tongue' : 'visible tongue');
+  }
+  if (bp.features.spiral && bp.acc.some(a => a.kind === 'wand')) {
+    const hand = A0.hand || [0, 10, 10], x = hand[0], y0 = hand[1] + 3, z = hand[2] || 0;
+    const turns = 3.5, steps = 42, radius = 2.15;
+    let previous = null;
+    for (let j = 0; j <= steps; j++) {
+      const f = j / steps, angle = f * turns * Math.PI * 2;
+      const point = [x + Math.cos(angle) * radius, y0 + f * 22, z + Math.sin(angle) * radius];
+      if (previous) first.o.k(previous, point, .72, .42);
+      previous = point;
+    }
+    featureNotes.push('raised spiral wand detail');
+  }
+  if (bp.features.grip && bp.acc.some(a => a.kind === 'wand')) {
+    const hand = A0.hand || [0, 10, 10], x = hand[0], z = hand[2] || 0;
+    for (const dy of [2.5, 5.2, 7.9]) first.o.ring(x, hand[1] + dy, z, 1.9, .72, 8, 'xz', .72);
+    featureNotes.push('textured wand grip');
+  }
   let headAccessoryIndex = 0, handAccessoryIndex = 0;
   for (let i = 0; i < first.acc.length; i++) {
     const a = first.acc[i];
@@ -612,7 +659,7 @@ function generate(text, lessons = []) {
   if (fightingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' and ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' facing each other');
   if (wantBase) bits.push('Added a flat base so it stands and prints well');
   if (bp.flags.articulated) bits.push('Articulated flexi style: a flat, 2D-like silhouette with 15 mm vertical print height (not a tall upright sculpture)');
-  return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
+  return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind), features: bp.features, builtFeatures: featureNotes } };
 }
 
 module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem, catalogCount: MODEL_CATALOG.count };
