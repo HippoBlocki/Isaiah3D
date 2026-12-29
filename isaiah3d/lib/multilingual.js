@@ -20,7 +20,7 @@ const LANGUAGES = {
   },
   fr: {
     phrases: [['est-ce que vous avez', 'do you have'],['je cherche', 'i am looking for'],['je voudrais', 'i would like'],['combien ça coûte', 'how much does it cost'],['combien ca coute', 'how much does it cost'],['quelles couleurs', 'what colors'],['montrez-moi', 'show me'],['s il vous plaît', 'please'],['sur mesure', 'custom'],['à imprimer', 'for printing']],
-    words: {bonjour:'hello',salut:'hello',merci:'thanks',cherche:'looking',voudrais:'would',veux:'want',besoin:'need',montre:'show',montrez:'show',modèle:'model',modele:'model',modèles:'models',modeles:'models',dragon:'dragon',chat:'cat',chien:'dog',cheval:'horse',serpent:'snake',pomme:'apple',château:'castle',chateau:'castle',humain:'human',personne:'person',sorcier:'wizard',baguette:'wand',œuf:'egg',oeuf:'egg',yoshi:'yoshi',couleur:'color',couleurs:'colors',rouge:'red',bleu:'blue',verte:'green',vert:'green',noir:'black',blanc:'white',jaune:'yellow',violet:'purple',petit:'small',petite:'small',grand:'large',grande:'large',pascher:'cheap',prix:'price',disponible:'available',magasin:'store',acheter:'buy',impression:'printing',imprimer:'print',concevoir:'design',créer:'create',creer:'create',faire:'make',personnalisé:'custom',personnalise:'custom',manger:'eating',voler:'fly',combattre:'fighting',tenant:'holding',avec:'with',et:'and',ou:'or',quoi:'what',que:'what',quel:'which',où:'where',ou:'where',comment:'how',avez:'have',avez-vous:'have',est:'is',sont:'are',un:'a',une:'a',le:'the',la:'the',les:'the',de:'of',dans:'in',pour:'for',mon:'my',ma:'my',votre:'your'}
+    words: {bonjour:'hello',salut:'hello',merci:'thanks',cherche:'looking',voudrais:'would',veux:'want',besoin:'need',montre:'show',montrez:'show',modèle:'model',modele:'model',modèles:'models',modeles:'models',dragon:'dragon',chat:'cat',chien:'dog',cheval:'horse',serpent:'snake',pomme:'apple',château:'castle',chateau:'castle',humain:'human',personne:'person',sorcier:'wizard',baguette:'wand',œuf:'egg',oeuf:'egg',yoshi:'yoshi',couleur:'color',couleurs:'colors',rouge:'red',bleu:'blue',verte:'green',vert:'green',noir:'black',blanc:'white',jaune:'yellow',violet:'purple',petit:'small',petite:'small',grand:'large',grande:'large',pascher:'cheap',prix:'price',disponible:'available',magasin:'store',acheter:'buy',impression:'printing',imprimer:'print',concevoir:'design',créer:'create',creer:'create',faire:'make',personnalisé:'custom',personnalise:'custom',manger:'eating',voler:'fly',combattre:'fighting',tenant:'holding',avec:'with',et:'and',ou:'or',quoi:'what',que:'what',quel:'which',où:'where',ou:'where',comment:'how',avez:'have',est:'is',sont:'are',un:'a',une:'a',le:'the',la:'the',les:'the',de:'of',dans:'in',pour:'for',mon:'my',ma:'my',votre:'your'}
   },
   de: {
     phrases: [['haben sie modelle von', 'do you have models of'],['ich suche', 'i am looking for'],['ich möchte', 'i would like'],['wie viel kostet', 'how much does it cost'],['welche farben', 'what colors'],['zeigen sie mir', 'show me'],['zum drucken', 'for printing']],
@@ -46,7 +46,7 @@ const LANGUAGES = {
 
 function toEnglish(input) {
   let text = String(input || '');
-  const folded = text.normalize('NFKC').toLowerCase();
+  text = text.normalize('NFKC');
   // Replace longer phrases first, preserving the remainder of the customer's product description.
   for (const lang of Object.values(LANGUAGES)) {
     for (const [from, to] of lang.phrases.slice().sort((a, b) => b[0].length - a[0].length)) {
@@ -55,9 +55,9 @@ function toEnglish(input) {
     }
   }
   // Token-level replacements use Unicode boundaries so accents and non-Latin scripts work.
-  const tokens = text.match(/[\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+/gu) || [text];
+  const tokens = text.match(/[\p{L}\p{N}]+|[^\p{L}\p{N}]+/gu) || [text];
   text = tokens.map((token) => {
-    if (!/^[\\p{L}\\p{N}]+$/u.test(token)) return token;
+    if (!/^[\p{L}\p{N}]+$/u.test(token)) return token;
     const key = token.toLocaleLowerCase();
     for (const lang of Object.values(LANGUAGES)) if (lang.words[key]) return lang.words[key];
     return token;
