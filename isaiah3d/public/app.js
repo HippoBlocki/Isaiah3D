@@ -644,13 +644,32 @@ function addVoice(form, input) {
   } };
 }
 let chatMem = {};
+let isaiahLocalAI = null;
+let isaiahLocalAILoading = null;
+async function getIsaiahLocalAI() {
+  if (isaiahLocalAI) return isaiahLocalAI;
+  if (!isaiahLocalAILoading) isaiahLocalAILoading = import('./local-ai.js').then((m) => m.getLocalAI()).then((ai) => (isaiahLocalAI = ai)).catch((error) => {
+    console.warn('Built-in Isaiah 3D AI could not load:', error);
+    isaiahLocalAILoading = null;
+    return null;
+  });
+  return isaiahLocalAILoading;
+}
 function initChat(box, form, input, o = {}) {
   const hist = o.hist || chatHist; const ctx = o.ctx || (() => chatCtx);
   const draw = () => { for (const item of [...inlineModelViewers]) if (item.box === box) { item.viewer.destroy(); inlineModelViewers.delete(item); } box.innerHTML = ''; if (!hist.length) renderMsg(box, 'bot', { reply: o.greet || window.__SITE?.ai?.greeting || 'Hi! I can find models, check colors in stock, compare products, estimate prices, and help design something new. Try: “find me a small blue dragon under $15”.' }); hist.forEach((m) => renderMsg(box, m.who, m.data)); };
   draw();
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); const text = input.value.trim(); if (!text) return; input.value = ''; hist.push({ who: 'me', data: text }); renderMsg(box, 'me', text);
-    try { const history = hist.slice(0, -1).slice(-10).map((h) => h.who === 'me' ? { role: 'user', content: String(h.data) } : { role: 'assistant', content: String(h.data?.reply || '') }); const r = await api('/assistant', { body: { message: text, context: { ...ctx(), memory: chatMem, response_language: selectedLanguage() }, history } }); if (r.memory) chatMem = r.memory; r.__q = text; hist.push({ who: 'bot', data: r }); renderMsg(box, 'bot', r); form.__speak?.(r.reply); } catch (er) { renderMsg(box, 'bot', { reply: er.message }); }
+    try { const history = hist.slice(0, -1).slice(-10).map((h) => h.who === 'me' ? { role: 'user', content: String(h.data) } : { role: 'assistant', content: String(h.data?.reply || '') }); const chosenLanguage = (() => { try { return localStorage.getItem('i3d_language') || 'en-US'; } catch { return 'en-US'; } })();
+      const localAI = await getIsaiahLocalAI();
+      const normalizedText = localAI ? await localAI.normalize(text) : text;
+      const r = await api('/assistant', { body: { message: normalizedText, context: { ...ctx(), memory: chatMem, response_language: 'en-US' }, history } });
+      if (localAI && !/^en(?:-|$)/i.test(chosenLanguage)) {
+        r.reply = await localAI.translate(r.reply, chosenLanguage);
+        if (Array.isArray(r.links)) for (const link of r.links) if (link.label) link.label = await localAI.translate(link.label, chosenLanguage);
+      }
+      if (r.memory) chatMem = r.memory; r.__q = text; hist.push({ who: 'bot', data: r }); renderMsg(box, 'bot', r); form.__speak?.(r.reply); } catch (er) { renderMsg(box, 'bot', { reply: er.message }); }
   });
   /* Voice chat: talk to the assistant and hear it answer. Uses the browser's own speech tools, so it is free and nothing is recorded by the store. */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const canSpeak = 'speechSynthesis' in window;
