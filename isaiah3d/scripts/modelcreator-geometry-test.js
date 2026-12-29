@@ -183,6 +183,13 @@ for (const item of ['hat', 'glasses', 'pack', 'cape', 'crown']) {
 }
 assert.ok(layeredWearables.parts.length > 35, 'Multiple accessories must all contribute geometry in one generation');
 
+const twentyAccessoryPrompt = 'Create a wizard wearing a hat and glasses and a crown and a helmet and a bow and a cape and a scarf and a backpack and a sword and a shield and a staff and a wand and a spellbook and an axe and a hammer and an umbrella and a flag and a flower and a balloon and a bone';
+const twentyAccessories = scratch.generate(twentyAccessoryPrompt, []);
+assert.equal(twentyAccessories.blueprint.acc.length, 20, 'The generator must retain all twenty requested accessories in one generation');
+assert.equal(twentyAccessories.unknown.length, 0, 'All twenty accessory names must be recognized');
+assert.ok(twentyAccessories.parts.length > 80, 'All twenty accessories must contribute geometry to the generated model');
+assert.ok(!twentyAccessories.notes.some(n => /Could not build accessory/.test(n)), 'No accessory should fail during twenty-item generation');
+
 const multiHeld = scratch.generate('Create a person holding a dragon and a cat', []);
 assert.deepEqual(multiHeld.blueprint.subjects, ['human', 'dragon', 'cat'], 'One generation must retain every requested held subject');
 assert.equal(multiHeld.blueprint.relation, 'holding', 'Multiple held subjects must retain their shared action');
