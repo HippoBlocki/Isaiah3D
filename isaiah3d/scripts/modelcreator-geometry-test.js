@@ -176,6 +176,23 @@ for (const [prompt, requiredAccessory] of magicCases) {
   assert.ok(g.parts.length >= 25, prompt + ': magical model should include a detailed body and accessories');
   if (requiredAccessory !== 'wizard') assert.ok(g.blueprint.acc.includes(requiredAccessory), prompt + ': expected magical accessory was not attached');
 }
+const layeredWearables = scratch.generate('Create a wizard wearing a hat and glasses and a backpack and a cape and a crown', []);
+assert.equal(layeredWearables.unknown.length, 0, 'Every wearable item in a multi-accessory prompt must be recognized');
+for (const item of ['hat', 'glasses', 'pack', 'cape', 'crown']) {
+  assert.ok(layeredWearables.blueprint.acc.includes(item), 'Multi-accessory generation dropped ' + item);
+}
+assert.ok(layeredWearables.parts.length > 35, 'Multiple accessories must all contribute geometry in one generation');
+
+const multiHeld = scratch.generate('Create a person holding a dragon and a cat', []);
+assert.deepEqual(multiHeld.blueprint.subjects, ['human', 'dragon', 'cat'], 'One generation must retain every requested held subject');
+assert.equal(multiHeld.blueprint.relation, 'holding', 'Multiple held subjects must retain their shared action');
+assert.equal(multiHeld.blueprint.interactionScales.length, 2, 'Every held subject must receive its own placement');
+assert.ok(multiHeld.parts.length > 45, 'Multiple held subjects must all contribute geometry');
+
+const flyingDragon = scratch.generate('Create a flying dragon', []);
+assert.equal(flyingDragon.unknown.length, 0, 'Flying creature prompt must remain recognized');
+assert.ok(flyingDragon.parts.filter(p => p[0] === 'w').length >= 4, 'Flying must activate visible wing geometry');
+
 const wizardWithWand = scratch.generate('Create a wizard holding a wand', []);
 const wizardMaxZ = Math.max(...wizardWithWand.parts.map(p => {
   if (p[0] === 'k') return Math.max(Math.abs(p[3]), Math.abs(p[6]));
