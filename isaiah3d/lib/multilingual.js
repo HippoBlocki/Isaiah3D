@@ -92,4 +92,70 @@ function toLanguage(input, locale) {
   return out;
 }
 
-module.exports = { toEnglish, toLanguage, supportedLanguages: Object.keys(LANGUAGES) };
+
+const LANGUAGE_NAMES = {
+  es:'Spanish', fr:'French', de:'German', it:'Italian', pt:'Portuguese',
+  ja:'Japanese', zh:'Chinese', nl:'Dutch', hi:'Hindi', ar:'Arabic', ko:'Korean',
+  ru:'Russian', pl:'Polish', uk:'Ukrainian', tr:'Turkish', el:'Greek', sv:'Swedish',
+  da:'Danish', nb:'Norwegian', no:'Norwegian', fi:'Finnish', cs:'Czech', ro:'Romanian',
+  hu:'Hungarian', th:'Thai', vi:'Vietnamese', id:'Indonesian', ms:'Malay', fil:'Filipino',
+  bn:'Bengali', ur:'Urdu', fa:'Persian', he:'Hebrew', sw:'Swahili', ta:'Tamil', te:'Telugu', mr:'Marathi'
+};
+const AI_MODEL = '@cf/zai-org/glm-4.7-flash';
+
+function modelText(result) {
+  const value = result?.response ?? result?.choices?.[0]?.message?.content ?? result?.result?.response;
+  if (typeof value !== 'string' || !value.trim()) return '';
+  return value.trim().replace(/^\x60\x60\x60(?:json|text)?\s*/i, '').replace(/\s*\x60\x60\x60$/, '').trim();
+}
+
+async function runLanguageModel(ai, system, user, maxTokens = 700) {
+  if (!ai || typeof ai.run !== 'function') return '';
+  const result = await ai.run(AI_MODEL, {
+    messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    max_completion_tokens: maxTokens,
+    reasoning_effort: 'none',
+    chat_template_kwargs: { enable_thinking: false },
+    temperature: 0.1
+  });
+  return modelText(result);
+}
+
+// Convert any supported language, dialect, informal phrasing, spelling variation, or voice-transcription
+// into faithful, plain English so the store's existing catalog and order logic can process it.
+async function understandInput(input, ai) {
+  const original = String(input || '').normalize('NFKC').slice(0, 900).trim();
+  if (!original) return '';
+  try {
+    const normalized = await runLanguageModel(ai,
+      'You are a faithful multilingual interpreter for a 3D-printing store assistant. Translate the user message into clear, natural English and normalize informal wording, regional dialect, slang, spelling mistakes, transliteration, and speech-recognition errors when the intended meaning is clear. Preserve the exact intent, negation, quantities, prices, dimensions, units, colours, product/model names, character names, materials, and relationships/actions such as holding, eating, riding, wearing, fighting, or flying. Do not answer the user. Do not add details, guesses, constraints, or explanations. If a phrase is genuinely ambiguous, keep the ambiguous wording rather than inventing a meaning. Return only the normalized English message.',
+      original, 500);
+    return normalized ? normalized.slice(0, 1000) : toEnglish(original);
+  } catch {
+    return toEnglish(original);
+  }
+}
+
+// Translate the assistant's human-readable text naturally. Structured product data and URLs are
+// intentionally kept outside this function so names, prices, inventory, and links remain exact.
+async function translateAssistantFields(fields, locale, ai) {
+  const code = String(locale || 'en-US').split('-')[0].toLowerCase();
+  if (!fields?.length || code === 'en') return fields || [];
+  const target = LANGUAGE_NAMES[code] || String(locale);
+  try {
+    const source = JSON.stringify(fields.map((v) => String(v ?? '')));
+    const translated = await runLanguageModel(ai,
+      'You are a professional translator. Translate every string in the supplied JSON array into ' + target + '. Preserve meaning, tone, punctuation, line breaks, numbers, prices, measurements, product names, brand names, character names, and technical terms. Do not summarize, omit, add commentary, or change the array order. Return only a valid JSON array of strings.',
+      source, 1200);
+    const parsed = JSON.parse(translated);
+    if (Array.isArray(parsed) && parsed.length === fields.length && parsed.every((v) => typeof v === 'string')) return parsed;
+  } catch {
+    // The offline phrase dictionary remains a fallback if AI is unavailable or returns invalid output.
+  }
+  return fields.map((v) => toLanguage(v, locale));
+}
+
+module.exports = {
+  toEnglish, toLanguage, understandInput, translateAssistantFields,
+  supportedLanguages: Object.keys(LANGUAGE_NAMES)
+};

@@ -10,6 +10,7 @@
     "define": { "__dirname": "\"/app\"", "__filename": "\"/app/server.js\"" }
   },
   "alias": { "iconv-lite": "./cf/iconv-stub.js" },
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
