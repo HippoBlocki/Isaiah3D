@@ -72,7 +72,7 @@ function smart(text, t, res, nums, ctx) {
   const wantsCheap = /\b(cheapest|least expensive|lowest price|most affordable|budget)\b/.test(t);
   const wantsPricey = /\b(most expensive|priciest|premium|top of the line|best quality)\b/.test(t);
   const wantsNew = /\b(newest|latest|just added|new arrivals?|what'?s new)\b/.test(t);
-  const wantsPopular = /\b(popular|best.?sell|top (seller|pick)s?|most (bought|ordered)|trending|favou?rite|what do (you|people) (recommend|suggest|buy)|recommend|suggest|ideas?)\b/.test(t);
+  const wantsPopular = /\b(popular|best.?sell|best\s+(?:selling\s+)?(?:models?|items?|products?)|top (seller|pick)s?|most (bought|ordered)|trending|favou?rite|what do (you|people) (recommend|suggest|buy)|recommend|suggest|ideas?)\b/.test(t);
   if (/\bcompare\b|\bvs\.?\b|\bversus\b|\bdifference between\b/.test(t)) return false;
   const theme = /\b(something|anything|ideas?|recommend|suggest|good|best|gift|present|for (my|a|an|the)|looking for|what should|need)\b/.test(t) ? THEMES.find((x) => x.re.test(t)) : null;
   if (!(wantsCheap || wantsPricey || wantsNew || wantsPopular || theme)) return false;
