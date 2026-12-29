@@ -488,7 +488,7 @@ async function confirmation(page) {
   if (!last) { page.innerHTML = `<div class="panel center"><h1>No recent order</h1><a class="btn primary" href="#/status">Check an order</a></div>`; return; }
   const o = last.o;
   page.innerHTML = `<div class="panel" style="max-width:720px;margin:auto"><p class="okmsg">✓ Order received</p><h1>Thank you, ${esc(o.name.split(' ')[0])}!</h1><p>Your order number is</p><p class="price" style="font-size:2.2rem;color:var(--neon)" id="onum">${esc(o.number)}</p><p class="muted">Save this number. You can check your order any time with this number and your email — no account needed. We sent a confirmation to your email.</p>
-  ${orderSummary(o)}${o.needs_approval ? '<div class="callout" style="margin-top:12px">Your order includes a custom design. The owner will review it before printing.</div>' : ''}
+  ${orderSummary(o)}${o.contact_code ? `<div class="callout" style="margin-top:12px"><b>Your private buyer contact code:</b><div style="font-size:1.8rem;letter-spacing:.16em;font-weight:800;margin:8px 0">${esc(o.contact_code)}</div><p class="small">Keep this code private. It opens the items in this seller group and the private message thread. If your order included more than one seller, each seller has a separate code below.</p></div>` : ''}${(o.also || []).map((x) => `<div class="callout" style="margin-top:10px"><b>Another seller group — ${esc(x.number)}</b><br>Buyer contact code: <strong style="font-size:1.3rem;letter-spacing:.12em">${esc(x.contact_code || '')}</strong><br>${x.items.map((i) => esc(i.name)).join(', ')}</div>`).join('')}${o.needs_approval ? '<div class="callout" style="margin-top:12px">Your order includes a custom design. The owner will review it before printing.</div>' : ''}
   <div class="callout" style="margin-top:12px"><b>Next:</b> we will email you to agree on a safe, public pickup place. ${esc(S.settings.payment_info)}</div>
   ${S.state.paused ? `<div class="callout warn" style="margin-top:12px">${esc(S.state.pauseMessage)}</div>` : ''}
   <div class="row" style="margin-top:16px"><a class="btn primary" href="#/status?number=${encodeURIComponent(o.number)}&prefill=1">View order status</a><a class="btn" href="#/shop">Keep shopping</a><button class="btn" onclick="print()">Print</button></div></div>`;
@@ -496,7 +496,7 @@ async function confirmation(page) {
 async function status(page, _s, q) {
   let last = {}; try { last = JSON.parse(sessionStorage.getItem('i3d_last')) || {}; } catch { /* ignore */ }
   const pre = q.prefill ? last : {};
-  page.innerHTML = `<div class="narrow2"><h1>Check your order status</h1><p class="muted">No account needed — just your order number and email.</p><form class="panel statusform" id="lk"><div><label for="ln">Order number</label><input id="ln" placeholder="ISA-2026-00427" value="${esc(q.number || pre.o?.number || '')}" required></div><div><label for="le">Email on the order</label><input id="le" type="email" value="${esc(pre.email || '')}" required autocomplete="email"></div><button class="btn primary">${ic('search', 16)} Find order</button></form><p class="err" id="lerr" role="alert"></p><div id="lres" aria-live="polite"></div></div>`;
+  page.innerHTML = `<div class="narrow2"><h1>Check your order status</h1><p class="muted">No account needed — just your order number and email.</p><form class="panel statusform" id="lk"><div><label for="ln">Order number</label><input id="ln" placeholder="ISA-2026-00427" value="${esc(q.number || pre.o?.number || '')}" required></div><div><label for="le">Email on the order</label><input id="le" type="email" value="${esc(pre.email || '')}" required autocomplete="email"></div><button class="btn primary">${ic('search', 16)} Find order</button></form><p class="err" id="lerr" role="alert"></p><div id="lres" aria-live="polite"></div><section class="panel" style="margin-top:18px"><h2>Contact a seller</h2><p class="muted">Enter the private 10-digit buyer code from your order confirmation. Each seller group has its own code.</p><form id="buyer-code-form" class="row"><input id="buyer-code" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit buyer code" required style="flex:1"><button class="btn primary">Open messages</button></form><p class="err" id="buyer-err" role="alert"></p><div id="buyer-thread"></div></section></div>`;
   let cur = null;
   const show = (o) => {
     const order = ['received', 'approved', 'printing', 'ready', 'completed']; const idx = order.indexOf(o.status); const col = o.status === 'completed' ? 'done' : o.business_days <= 2 ? 'green' : o.business_days <= 5 ? 'yellow' : 'red';
@@ -507,6 +507,16 @@ async function status(page, _s, q) {
     $('#cx')?.addEventListener('click', async () => { try { await api('/orders/cancel', { body: { number: cur.n, email: cur.e, reason: $('#cr').value } }); toast('Cancellation request sent'); $('#lk').requestSubmit(); } catch (er) { toast(er.message, 'bad'); } });
   };
   $('#lk').addEventListener('submit', async (e) => { e.preventDefault(); $('#lerr').textContent = ''; cur = { n: $('#ln').value, e: $('#le').value }; try { show(await api('/orders/lookup', { body: { number: cur.n, email: cur.e } })); } catch (er) { $('#lerr').textContent = er.message; $('#lres').innerHTML = ''; } });
+  $('#buyer-code-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); const code = $('#buyer-code').value.trim(); $('#buyer-err').textContent = '';
+    try {
+      const drawBuyer = (d) => {
+        $('#buyer-thread').innerHTML = `<p><b>${esc(d.seller)}</b> · Order ${esc(d.order.number)}</p><p class="small muted">${d.order.items.map((x) => esc(x.name) + ' × ' + x.qty).join(' · ')}</p><div class="panel" style="max-height:260px;overflow:auto">${d.messages.map((m) => `<p class="small" style="text-align:${m.sender === 'buyer' ? 'right' : 'left'}"><b>${m.sender === 'buyer' ? 'You' : 'Seller'}</b><br>${esc(m.body)}<br><span class="muted">${fmtDate(m.at)}</span></p>`).join('') || '<p class="muted">No messages yet. Send the seller a message below.</p>'}</div><form id="buyer-send" class="row"><input id="buyer-body" maxlength="1500" placeholder="Message the seller…" required style="flex:1"><button class="btn primary">Send</button></form>`;
+        $('#buyer-send').onsubmit = async (ev) => { ev.preventDefault(); try { await api('/customer/messages', { body: { code, body: $('#buyer-body').value } }); drawBuyer(await api('/customer/access', { body: { code } })); } catch (err) { $('#buyer-err').textContent = err.message; } };
+      };
+      drawBuyer(await api('/customer/access', { body: { code } }));
+    } catch (err) { $('#buyer-err').textContent = err.message; $('#buyer-thread').innerHTML = ''; }
+  });
   if (pre.email && (q.number || pre.o)) $('#lk').requestSubmit();
 }
 async function wishlist(page) {
