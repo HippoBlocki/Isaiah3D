@@ -109,7 +109,9 @@ async function runLanguageModel(ai, system, user, maxTokens = 700) {
   if (!ai || typeof ai.run !== 'function') return '';
   const result = await ai.run(AI_MODEL, {
     messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
-    max_tokens: maxTokens,
+    max_completion_tokens: maxTokens,
+    reasoning_effort: 'none',
+    chat_template_kwargs: { enable_thinking: false },
     temperature: 0.1
   });
   return modelText(result);
