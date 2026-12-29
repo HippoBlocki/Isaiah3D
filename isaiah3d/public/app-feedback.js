@@ -361,7 +361,7 @@ function mountModelReport(host, { res, st, onRetry }) {
 const SIZES = { tiny: 25, small: 60, medium: 110, large: 200 }; /* longest side in mm: a model is never under 10 or over 200 mm on any side */
 async function studio(page, _s, q) {
   const COLORS = ['black', 'white', 'blue', 'red', 'green', 'purple', 'orange', 'yellow', 'pink', 'grey', 'silver', 'gold', 'teal'];
-  let st = { prompt: q.prompt || '', shape: '', size_mm: 80, dims_mm: null, detail: 'medium', material: 'PLA', color: '', max_filament_g: 0, articulated: false, quality: 'standard', ref: '' };
+  let st = { prompt: q.prompt || '', shape: '', size_mm: 80, dims_mm: null, detail: 'high', material: 'PLA', color: '', max_filament_g: 0, articulated: false, quality: 'standard', ref: '' };
   let res = null, stage = 0, busy = false, timer = 0, vw = null;
   function parse(text) {
     const t = text.toLowerCase(), o = {};
