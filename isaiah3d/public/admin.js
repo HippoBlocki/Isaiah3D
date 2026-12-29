@@ -529,7 +529,18 @@ async function thread(pid, box, owner) {
   const sc = box.firstElementChild; sc.scrollTop = sc.scrollHeight;
   box.querySelector('form').onsubmit = async (e) => { e.preventDefault(); const i = box.querySelector('input'); if (!i.value.trim()) return; if (await run(() => api(url, { body: { body: i.value } }))) thread(pid, box, owner); };
 }
-async function messages(el) { el.innerHTML = `${head('Messages with the owner')}<p class="muted">A private line to the owner. Use it for questions, custom order hand-offs, or anything about your items.</p><div class="panel" id="th"></div>`; await thread(0, $('#th'), false); }
+async function messages(el) {
+  el.innerHTML = `${head('Messages')}<p class="muted">Your private messages with the owner and customers who purchased your items.</p><h3>Owner messages</h3><div class="panel" id="th"></div><h3 style="margin-top:22px">Customer conversations</h3><div id="buyer-threads"><p class="muted">Loading…</p></div>`;
+  await thread(0, $('#th'), false);
+  const list = await api('/admin/customer-threads');
+  $('#buyer-threads').innerHTML = list.map((t) => `<div class="panel" style="margin:8px 0"><b>Order ${esc(t.number)}</b> · ${esc(t.name)} ${t.unread ? pill('warn', t.unread + ' new') : ''}<div><button class="btn sm" data-buyer-thread="${t.id}">Open conversation</button><div data-buyer-box="${t.id}"></div></div></div>`).join('') || '<p class="muted">No customer messages yet.</p>';
+  $('#buyer-threads').onclick = async (e) => {
+    const b = e.target.closest('[data-buyer-thread]'); if (!b) return;
+    const id = b.dataset.buyerThread, box = $(`[data-buyer-box="${id}"]`, $('#buyer-threads')), list = await api('/admin/customer-threads/' + id);
+    box.innerHTML = `<div style="max-height:240px;overflow:auto;margin:8px 0">${list.map((m) => `<p class="small"><b>${m.sender === 'buyer' ? 'Customer' : 'You'}:</b> ${esc(m.body)}<br><span class="muted">${fmtAt(m.at)}</span></p>`).join('') || '<p class="muted">No messages yet.</p>'}</div><form class="row"><input style="flex:1" maxlength="1500" placeholder="Reply to customer…"><button class="btn sm primary">Send</button></form>`;
+    box.querySelector('form').onsubmit = async (ev) => { ev.preventDefault(); const input = box.querySelector('input'); if (!input.value.trim()) return; if (await run(() => api('/admin/customer-threads/' + id, { body: { body: input.value } }))) b.click(); };
+  };
+}
 async function partneritems(el) {
   const d = await api('/admin/partner-items');
   el.innerHTML = `${head('Partner items')}<p class="muted">Everything your partners are selling, grouped by their secret name. Items waiting for approval are marked.</p>${d.partners.map((a) => `<div class="panel" style="margin-bottom:14px"><h2>${esc(a.codename)} <span class="small muted">${esc(a.name)}${a.business ? ' · ' + esc(a.business) : ''}${a.active ? '' : ' · account off'}</span></h2>${table(['Item', 'Status', 'Price', 'Stock', ''], a.items.map((p) => `<tr><td><b>${esc(p.name)}</b></td><td>${pill(p.status === 'published' ? 'ok' : 'warn', p.status === 'pending' ? 'needs approval' : p.status.replace('_', ' '))}</td><td>${money(p.price_cents)}</td><td>${p.made_to_order ? 'made to order' : p.stock}</td><td><a class="btn sm" href="#/admin/products/${p.id}">Open</a>${p.status === 'pending' ? ` <button class="btn sm primary" data-ok="${p.id}">Approve</button>` : ''}</td></tr>`))}</div>`).join('') || '<p class="muted">No partners yet.</p>'}`;
