@@ -88,8 +88,7 @@ function toLanguage(input, locale) {
   let out = String(input);
   // Translate longer phrases first, then common individual words. Preserve URLs and numeric values.
   for (const [from,to] of Object.entries(dict).sort((a,b)=>b[0].length-a[0].length)) {
-    const escaped = from.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\    const re = new RegExp('(^|[^\\p{L}\\p{N}])' + from.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\module.exports = { toEnglish, supportedLanguages: Object.keys(LANGUAGES) };') + '(?=$|[^\\p{L}\\p{N}])','giu');');
-    const re = new RegExp('(^|[^\\p{L}\\p{N}])' + escaped + '(?=$|[^\\p{L}\\p{N}])', 'giu');
+    const re = new RegExp('(^|[^\\p{L}\\p{N}])' + from + '(?=$|[^\\p{L}\\p{N}])', 'giu');
     out = out.replace(re, (_,prefix)=>prefix+to);
   }
   return out;
