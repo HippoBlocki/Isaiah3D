@@ -208,7 +208,7 @@ const GLOBAL_ADJ = [
   [/^(cute|chibi|kawaii|baby|adorable|kiddie|toy)$/, { head: 1.45, leg: .75, eye: 1.4 }], [/^(muscular|strong|buff|burly|mighty|beefy)$/, { bulk: 1.3, arm: 1.2 }], [/^(wide|broad)$/, { bulk: 1.25 }],
 ];
 const SIZE_UP = /^(big|large|huge|giant|enormous|massive|oversized|gigantic|great|long|extra-long|thick|wide|broad|tall)$/, SIZE_DOWN = /^(small|tiny|little|mini|miniature|short|stubby|petite|thin|narrow|slim|stunted)$/;
-const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft|cubic|voxel|lowpoly|low-poly|angular|geometric)$/, 'boxy'], [/^(spiky|spikey|spiked|thorny|prickly)$/, 'spiky'], [/^(winged|flying)$/, 'wings'], [/^(horned)$/, 'horns'], [/^(armored|armoured|armor|armour)$/, 'armor'], [/^(scary|evil|angry|fierce|mean|monstrous|menacing)$/, 'fierce'], [/^(hollow|open|empty)$/, 'hollow'], [/^(smooth|simple|minimal)$/, 'simple']];
+const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft|cubic|voxel|lowpoly|low-poly|angular|geometric)$/, 'boxy'], [/^(spiky|spikey|spiked|thorny|prickly)$/, 'spiky'], [/^(winged)$/, 'wings'], [/^(flying)$/, 'flying'], [/^(horned)$/, 'horns'], [/^(armored|armoured|armor|armour)$/, 'armor'], [/^(scary|evil|angry|fierce|mean|monstrous|menacing)$/, 'fierce'], [/^(hollow|open|empty)$/, 'hollow'], [/^(smooth|simple|minimal)$/, 'simple']];
 const NOBASE = /\b(no|without)\s+(a\s+)?(base|stand|plinth|pedestal)\b/, WANTBASE = /\b(with|on)\s+(a\s+)?(base|stand|plinth|pedestal|platform)\b/;
 const STOP = new Set('a an the of for to in on at by is are be it its this that these those my your our their me i you we please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant'.split(' '));
 const COLORS = new Set('black white blue red green purple orange yellow pink grey gray silver gold golden teal brown cyan magenta navy maroon beige tan turquoise violet'.split(' '));
@@ -404,7 +404,7 @@ function buildOne(bp, subj) {
   const str = (k, d) => { const t = T[k]; if (t === 'none') return 'none'; if (typeof t === 'string') return t; if (typeof PRE[k] === 'string') return PRE[k]; if (t) return DEFS[k] || d; return typeof d === 'string' && k === 'tail' ? 'none' : (k === 'ears' || k === 'horns' || k === 'tail') ? 'none' : d; };
   const pr = (k) => (typeof PRE[k] === 'number' ? PRE[k] : 1) * (bp.p[k] || 1);
   const M = { T, PRE, cnt, str, pr };
-  if (bp.flags.wings && !T.wings) T.wings = 2; if (bp.flags.horns && !T.horns) T.horns = 'small'; if (bp.flags.spiky && !T.spikes) T.spikes = 8;
+  if ((bp.flags.wings || bp.flags.flying) && !T.wings) T.wings = 2; if (bp.flags.horns && !T.horns) T.horns = 'small'; if (bp.flags.spiky && !T.spikes) T.spikes = 8;
   (bp.subject && bp.subject.word ? null : null);
   const fn = A[arch] || A.generic; const sbp = { ...bp, subject: subj, acc: bp.acc.slice(), ridingRole: bp.relation === 'riding' && subj.word === bp.subjects[1]?.word, fightingRole: bp.relation === 'fighting' };
   fn(o, sbp, M);
