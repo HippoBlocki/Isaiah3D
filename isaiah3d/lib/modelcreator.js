@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const scratch = require('./scratch');
 const language = require('./shared-vocabulary');
 const designSafety = require('./design-safety');
+const aiBrain = require('./ai-brain');
 
 let Q = null, cache = null, ver = 0; const memo = new Map();
 const J = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
@@ -83,7 +84,9 @@ function hasPhysicalNoun(entry) {
 async function resolvePrompt(prompt) {
   const text = String(prompt || '');
   if (designSafety.isRestrictedPrompt(text)) return { blocked: true };
-  const parsed = scratch.understand(text, lessons()).bp;
+  const understood = aiBrain.designPrompt(text);
+  if (designSafety.isRestrictedPrompt(understood)) return { blocked: true };
+  const parsed = scratch.understand(understood, lessons()).bp;
   const hasSubject = Array.isArray(parsed.subjects) && parsed.subjects.length > 0;
   if (hasSubject && !/\b(?:holding|carrying)\b/i.test(text)) return { blocked: false };
   const rawWord = (parsed.unknown || []).find((word) => /^[a-z]{3,30}$/.test(word));
@@ -225,7 +228,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
 
 /** Builds the parts for a description (from scratch). `draft` lets the owner preview an unsaved lesson. */
 function build(prompt, draft) {
-  prompt = String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim();
+  prompt = aiBrain.designPrompt(String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim());
   const key = ver + '|' + prompt + '|' + (draft ? JSON.stringify(draft) : '');
   if (memo.has(key)) { const cached = memo.get(key); if (!draft) trackUnknownWords(cached.unknown); return cached; }
   const L = draft ? [{ ...draft, id: 0 }].concat(lessons()) : lessons();
