@@ -292,7 +292,12 @@ function understand(text, lessons = []) {
     const w = tok[i];
     if (/^\d+$/.test(w)) { pendNum = clamp(+w, 0, 99); globalPend.push(...pendAdj); pendAdj = []; continue; }
     if (NUMW[w] && !(w === 'one' && ACC.has(tok[i + 1]))) { pendNum = NUMW[w]; globalPend.push(...pendAdj); pendAdj = []; continue; }
-    if (CONNECT.has(w)) { connector = w; if (RELATION_WORDS[w]) bp.relation = RELATION_WORDS[w]; pendAdj = []; globalPend = []; pendNum = 0; continue; }
+    if (CONNECT.has(w)) {
+      connector = w;
+      if (RELATION_WORDS[w]) bp.relation = RELATION_WORDS[w];
+      else if (w === 'with' || w === 'beside' || w === 'alongside') bp.relation = bp.relation || 'with';
+      pendAdj = []; globalPend = []; pendNum = 0; continue;
+    }
     if (COLORS.has(w) || STOP.has(w)) { if (SIZE_UP.test(w) || SIZE_DOWN.test(w)) pendAdj.push(w); continue; }
     let f = FLAGS.find(([re]) => re.test(w)); if (f) { bp.flags[f[1]] = true; continue; }
     if (STYLE_WORDS[w]) { const [k, v] = STYLE_WORDS[w]; bp.t[k] = v; continue; }
