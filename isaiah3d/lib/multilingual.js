@@ -82,12 +82,38 @@ const DESIGN_TERMS = {
  zh:[['旁边','next to'],['前面','in front of'],['后面','behind'],['下面','under'],['拿着','holding'],['携带','carrying'],['骑着','riding'],['吃着','eating'],['追逐','chasing'],['打斗','fighting'],['飞行','flying'],['坐着','sitting'],['翅膀','wings'],['角','horns'],['尾巴','tail'],['腿','legs'],['手臂','arms'],['手','hands'],['眼睛','eyes'],['嘴','mouth'],['轮子','wheels'],['扁平','flat'],['关节式','articulated'],['柔韧','flexible'],['精细','detailed'],['逼真','realistic'],['小型','small'],['大型','large'],['宽','wide'],['没有','without'],['和','and']]
 };
 function toEnglishDesignPrompt(input) {
-  let text = String(input || '').normalize('NFKC').slice(0, 900);
-  for (const [code, pairs] of Object.entries(DESIGN_TERMS)) {
-    const cjk = ['ja','zh','ko'].includes(code);
-    for (const [from,to] of pairs.slice().sort((a,b)=>b[0].length-a[0].length)) {
+  const original = String(input || '').normalize('NFKC').slice(0, 900);
+  let text = original;
+  const scriptLanguage = /[\\u3040-\\u30ff]/u.test(original) ? 'ja'
+    : /[\\uac00-\\ud7af]/u.test(original) ? 'ko'
+    : /[\\u4e00-\\u9fff]/u.test(original) ? 'zh'
+    : /[\\u0900-\\u097f]/u.test(original) ? 'hi'
+    : /[\\u0600-\\u06ff]/u.test(original) ? 'ar' : '';
+  let selected = scriptLanguage;
+  if (!selected) {
+    const common = new Set(['a','e','y','o','no','et','de','con','avec','und','mit','en','in','on','an','la','le','un','una','une','der','die','das','il','lo','el','the']);
+    let best = { code: '', score: 0 };
+    for (const [code,pairs] of Object.entries(DESIGN_TERMS)) {
+      if (['ja','zh','ko','hi','ar'].includes(code)) continue;
+      let score = 0;
+      for (const [from] of pairs) {
+        if (common.has(from.toLowerCase())) continue;
+        const re = new RegExp('(^|[^\\\\p{L}\\\\p{N}])' + from + '(?=$|[^\\\\p{L}\\\\p{N}])', 'iu');
+        if (re.test(original)) score++;
+      }
+      if (score > best.score) best = { code, score };
+    }
+    if (best.score >= 2) selected = best.code;
+  }
+  if (selected && DESIGN_TERMS[selected]) {
+    const cjk = ['ja','zh','ko'].includes(selected);
+    const pairs = DESIGN_TERMS[selected].slice().sort((x,y)=>y[0].length-x[0].length);
+    for (const [from,to] of pairs) {
       if (cjk) text = text.split(from).join(to);
-      else text = text.replace(new RegExp('(^|[^\\p{L}\\p{N}])' + from + '(?=$|[^\\p{L}\\p{N}])', 'giu'), (_,prefix)=>prefix+to);
+      else {
+        const re = new RegExp('(^|[^\\\\p{L}\\\\p{N}])' + from + '(?=$|[^\\\\p{L}\\\\p{N}])', 'giu');
+        text = text.replace(re, (_,prefix)=>prefix+to);
+      }
     }
   }
   return text.replace(/[ \\t\\r\\n]+/g,' ').trim().slice(0,900);
