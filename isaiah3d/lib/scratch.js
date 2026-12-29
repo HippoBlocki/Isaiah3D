@@ -458,7 +458,8 @@ function generate(text, lessons = []) {
       const sizeWords = (bp.subjects[i]?.adj || []).join(' ').toLowerCase();
       const sizeFactor = /\b(tiny|small|little|miniature)\b/.test(sizeWords) ? .9 : /\b(huge|giant|large|big)\b/.test(sizeWords) ? 1.1 : 1;
       const scale = Math.max(.32, Math.min(.52, (animal ? .48 : .5) * sizeFactor));
-      const target = [anchor[0] + 3, anchor[1] + 4.5, anchor[2] + (anchor[2] >= 0 ? 3 : -3)];
+      const extra = i > 2 ? i - 2 : 0;
+      const target = [anchor[0] + 3 + extra * 10, anchor[1] + 4.5 + (extra % 2) * 3, anchor[2] + (anchor[2] >= 0 ? 3 : -3) + extra * 5];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
     } else if (eatingLayout && i > 0) {
