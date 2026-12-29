@@ -209,11 +209,11 @@ assert.equal(threeWayFight.blueprint.interactionScales.length, 3, 'Every subject
 assert.ok(threeWayGroup.parts.length > 55, 'Every subject must contribute geometry to a three-subject scene');
 
 const fourWayGroup = scratch.generate('Create a person beside a dragon and a giant spider and a robot', []);
-assert.deepEqual(fourWayGroup.blueprint.subjects, ['knight', 'dragon', 'spider', 'robot'], 'Four-subject groups must preserve all four requested participants');
+assert.deepEqual(fourWayGroup.blueprint.subjects, ['person', 'dragon', 'spider', 'robot'], 'Four-subject groups must preserve all four requested participants');
 assert.equal(fourWayGroup.blueprint.relation, 'with', 'Four-subject groups must preserve the combined-scene relation');
 assert.equal(fourWayFight.blueprint.interactionScales.length, 4, 'Every participant must have a scene placement slot');
-assert.ok(fourWayGroup.parts.length > 75, 'Four-way scenes must contain geometry from all participants');
-assert.ok(fourWayGroup.unknown.length === 0, 'Four-way scene vocabulary must be recognized');
+assert.ok(fourWayGroup.parts.length > 75, 'Four-subject groups must contain geometry from all participants');
+assert.ok(fourWayGroup.unknown.length === 0, 'Four-subject group vocabulary must be recognized');
 
 // Natural-language transition phrases should preserve the intended subjects,
  // actions, and accessories instead of becoming unknown vocabulary.
@@ -225,9 +225,9 @@ assert.deepEqual(besideScene.blueprint.subjects, ['cat', 'dog'], 'Next-to wordin
 assert.equal(besideScene.blueprint.relation, 'with', 'Next-to wording must create a combined scene');
 assert.equal(besideScene.unknown.length, 0, 'Pose and next-to transition words must not be treated as unknown nouns');
 const multiBridgeGroup = scratch.generate('Create a person who is standing beside a dragon alongside a giant spider', []);
-assert.deepEqual(multiBridgeGroup.blueprint.subjects, ['knight', 'dragon', 'spider'], 'Beside and alongside phrases must retain all participants');
+assert.deepEqual(multiBridgeGroup.blueprint.subjects, ['person', 'dragon', 'spider'], 'Beside and alongside phrases must retain all participants');
 assert.equal(multiBridgeGroup.blueprint.relation, 'with', 'Beside wording must retain the combined-scene relation');
-assert.equal(multiBridgeGroup.unknown.length, 0, 'Multi-clause fight phrasing must not produce unknown words');
+assert.equal(multiBridgeGroup.unknown.length, 0, 'Multi-clause placement phrasing must not produce unknown words');
 const chewScene = scratch.generate('Create a snake chomping on an apple and a banana', []);
 assert.deepEqual(chewScene.blueprint.subjects, ['snake', 'apple', 'banana'], 'Chomping-on wording must retain all food objects');
 assert.equal(chewScene.blueprint.relation, 'eating', 'Chomping-on wording must map to the eating action');
