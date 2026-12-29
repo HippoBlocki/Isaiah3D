@@ -702,7 +702,9 @@ function snail(o, bp, M) {
 /* ---------- insects, spiders, crabs ---------- */
 function insect(o, bp, M) {
   const { cnt, str, pr } = M; const nL = clamp(cnt('legs', 6), 2, 12), bulk = pr('bulk'), dome = cnt('dome', 0), claws = cnt('claws', 0), ab = pr('abdomen') || 1;
-  const insectName=(bp.subject&&bp.subject.word)||'', crab=insectName==='crab'||insectName==='lobster';
+  const insectName=(bp.subject&&bp.subject.word)||'', promptText=String(bp.raw||'').toLowerCase();
+  const lobster=insectName==='lobster'||/\blobster\b/.test(promptText);
+  const crab=insectName==='crab'||lobster||/\bcrab\b/.test(promptText);
   const r = 6.5 * bulk, by = 11 + r * .7; const spider = nL >= 8 && !claws;
   if(crab) {
     o.e(0,by,0,r*1.55,r*.55,r*2.0);
@@ -771,7 +773,7 @@ function insect(o, bp, M) {
       o.k([x,by-r*.55,-r*.45],[x-1.2,by-r*.8,0],.85,.6);
       o.k([x-1.2,by-r*.8,0],[x,by-r*.55,r*.45],.85,.6);
     }
-    if(insectName==='lobster') {
+    if(lobster) {
       for(let fan=0;fan<5;fan++) {
         const z=(fan-2)*r*.36;
         o.w([-r*2.4,by-r*.1,0],[-r*3.5,by-r*.9,z],[-r*3.2,by-r*.15,z],1.2);
