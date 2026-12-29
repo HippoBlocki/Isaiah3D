@@ -422,7 +422,14 @@ function generate(text, lessons = []) {
   });
   /* accessories belong to the first subject */
   const first = built[0]; const accNotes = [];
-  for (let i = 0; i < first.acc.length; i++) { const a = first.acc[i]; try { require('./scratch-build2').accessory(first.o, bp, a, i); accNotes.push(a.kind); } catch (error) { notes.push(`Could not build accessory "${a.name || a.kind}": ${error.message}`); } }
+  let headAccessoryIndex = 0, handAccessoryIndex = 0;
+  for (let i = 0; i < first.acc.length; i++) {
+    const a = first.acc[i];
+    const headSlot = ['hat', 'crown', 'helmet', 'hood', 'glasses', 'bow'].includes(a.kind) ? headAccessoryIndex++ : -1;
+    const handSlot = ['sword', 'staff', 'wand', 'book', 'axe', 'hammer', 'umbrella', 'flag', 'balloon', 'flower', 'heart', 'star', 'guitar', 'mug', 'shield', 'bone', 'held'].includes(a.kind) ? handAccessoryIndex++ : -1;
+    try { require('./scratch-build2').accessory(first.o, bp, { ...a, headSlot, handSlot }, i); accNotes.push(a.kind); }
+    catch (error) { notes.push(`Could not build accessory "${a.name || a.kind}": ${error.message}`); }
+  }
   /* Multiple subjects normally stand side by side. For "A under B", B is
      built first and A is placed in front of its lower section as one scene. */
   const underLayout = bp.relation === 'under' && built.length === 2;
