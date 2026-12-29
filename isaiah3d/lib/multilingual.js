@@ -41,20 +41,21 @@ const LANGUAGES = {
   zh: {
     phrases: [['有没有模型', 'do you have models'],['我在找', 'i am looking for'],['多少钱', 'how much does it cost'],['给我看看', 'show me'],['有什么颜色', 'what colors']],
     words: {龙:'dragon',龍:'dragon',猫:'cat',狗:'dog',马:'horse',蛇:'snake',苹果:'apple',城堡:'castle',人:'person',巫师:'wizard',魔杖:'wand',蛋:'egg',颜色:'color',红色:'red',蓝色:'blue',绿色:'green',黑色:'black',白色:'white',黄色:'yellow',紫色:'purple',小:'small',大:'large',便宜:'cheap',价格:'price',商店:'store',购买:'buy',打印:'print',制作:'create',设计:'design',谢谢:'thanks',你好:'hello',寻找:'looking',想要:'want',有:'have',和:'and'}
-  }
+  },
+  nl: { phrases:[['heeft u modellen van','do you have models of'],['ik zoek','i am looking for'],['ik wil graag','i would like'],['hoeveel kost','how much does it cost'],['laat me zien','show me']], words:{hallo:'hello',bedankt:'thanks',zoek:'looking',wil:'want',nodig:'need',model:'model',modellen:'models',draak:'dragon',kat:'cat',hond:'dog',paard:'horse',slang:'snake',appel:'apple',kasteel:'castle',tovenaar:'wizard',stok:'wand',kleuren:'colors',kleur:'color',rood:'red',blauw:'blue',groen:'green',zwart:'black',wit:'white',klein:'small',groot:'large',prijs:'price',winkel:'store',kopen:'buy',printen:'print',ontwerpen:'design',maken:'create',en:'and',met:'with',wat:'what',waar:'where',hoe:'how',heeft:'have',is:'is',de:'the',het:'the',een:'a',van:'of',voor:'for'} },
+  hi: { phrases:[['क्या आपके पास','do you have'],['मुझे चाहिए','i want'],['मैं ढूँढ रहा हूँ','i am looking for'],['कितने का है','how much does it cost'],['दिखाइए','show me']], words:{नमस्ते:'hello',धन्यवाद:'thanks',मॉडल:'model',मॉडल्स:'models',ड्रैगन:'dragon',बिल्ली:'cat',कुत्ता:'dog',घोड़ा:'horse',साँप:'snake',सेब:'apple',किला:'castle',जादूगर:'wizard',छड़ी:'wand',रंग:'color',लाल:'red',नीला:'blue',हरा:'green',काला:'black',सफेद:'white',छोटा:'small',बड़ा:'large',कीमत:'price',दुकान:'store',खरीदना:'buy',छापना:'print',बनाना:'create',और:'and',साथ:'with',क्या:'what',कहाँ:'where',कैसे:'how',है:'is',हैं:'are',का:'of',के:'of',में:'in',मेरा:'my'} },
+  ar: { phrases:[['هل لديكم نماذج','do you have models'],['أبحث عن','i am looking for'],['أريد','i want'],['كم السعر','how much does it cost'],['أرني','show me']], words:{مرحبا:'hello',شكرا:'thanks',نموذج:'model',نماذج:'models',تنين:'dragon',قطة:'cat',كلب:'dog',حصان:'horse',ثعبان:'snake',تفاحة:'apple',قلعة:'castle',ساحر:'wizard',عصا:'wand',ألوان:'colors',لون:'color',أحمر:'red',أزرق:'blue',أخضر:'green',أسود:'black',أبيض:'white',صغير:'small',كبير:'large',سعر:'price',متجر:'store',شراء:'buy',طباعة:'print',تصميم:'design',إنشاء:'create',و:'and',مع:'with',ما:'what',أين:'where',كيف:'how',هل:'do',في:'in',من:'from'} },
+  ko: { phrases:[['모델이 있나요','do you have models'],['찾고 있어요','i am looking for'],['원해요','i want'],['얼마예요','how much does it cost'],['보여 주세요','show me']], words:{안녕하세요:'hello',감사합니다:'thanks',모델:'model',드래곤:'dragon',고양이:'cat',강아지:'dog',말:'horse',뱀:'snake',사과:'apple',성:'castle',마법사:'wizard',지팡이:'wand',색상:'color',빨강:'red',파랑:'blue',초록:'green',검정:'black',하양:'white',작은:'small',큰:'large',가격:'price',상점:'store',구매:'buy',인쇄:'print',디자인:'design',만들기:'create',그리고:'and',함께:'with',무엇:'what',어디:'where',어떻게:'how',있어요:'have'} }
 };
 
 function toEnglish(input) {
-  let text = String(input || '');
-  text = text.normalize('NFKC');
-  // Replace longer phrases first, preserving the remainder of the customer's product description.
+  let text = String(input || '').normalize('NFKC');
   for (const lang of Object.values(LANGUAGES)) {
     for (const [from, to] of lang.phrases.slice().sort((a, b) => b[0].length - a[0].length)) {
-      const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      text = text.replace(new RegExp(escaped, 'giu'), to);
+      text = text.replace(new RegExp(from, 'giu'), to);
     }
   }
-  // Token-level replacements use Unicode boundaries so accents and non-Latin scripts work.
+    // Token-level replacements use Unicode boundaries so accents and non-Latin scripts work.
   const tokens = text.match(/[\p{L}\p{N}]+|[^\p{L}\p{N}]+/gu) || [text];
   text = tokens.map((token) => {
     if (!/^[\p{L}\p{N}]+$/u.test(token)) return token;
@@ -65,4 +66,30 @@ function toEnglish(input) {
   return text;
 }
 
-module.exports = { toEnglish, supportedLanguages: Object.keys(LANGUAGES) };
+
+const OUTPUT = {
+  es: { hello:'Hola', 'i couldn\'t find':'No pude encontrar', 'in the Isaiah 3D store':'en la tienda Isaiah 3D', 'here are':'Aquí están', 'best matches':'mejores coincidencias', 'colors available now':'Colores disponibles ahora', 'please':'por favor', 'thank you':'gracias', 'i can help':'Puedo ayudar', 'i am looking for':'Estoy buscando', 'do you have':'¿Tienen', 'how much':'Cuánto cuesta', 'show me':'Muéstrame', 'model':'modelo', 'models':'modelos', 'dragon':'dragón', 'cat':'gato', 'dog':'perro', 'horse':'caballo', 'snake':'serpiente', 'apple':'manzana', 'castle':'castillo', 'wizard':'mago', 'wand':'varita', 'colors':'colores', 'color':'color', 'available':'disponible', 'price':'precio', 'store':'tienda', 'design':'diseñar', 'create':'crear', 'print':'imprimir', 'small':'pequeño', 'large':'grande', 'blue':'azul', 'red':'rojo', 'green':'verde', 'black':'negro', 'white':'blanco', 'and':'y', 'with':'con', 'from':'de', 'your':'tu', 'the':'el', 'a':'un' },
+  fr: { hello:'Bonjour', 'i couldn\'t find':'Je n’ai pas trouvé', 'in the Isaiah 3D store':'dans la boutique Isaiah 3D', 'here are':'Voici', 'best matches':'meilleures correspondances', 'colors available now':'Couleurs disponibles actuellement', 'please':'s’il vous plaît', 'thank you':'merci', 'i can help':'Je peux aider', 'i am looking for':'Je cherche', 'do you have':'Avez-vous', 'how much':'Combien', 'show me':'Montrez-moi', 'model':'modèle', 'models':'modèles', 'dragon':'dragon', 'cat':'chat', 'dog':'chien', 'horse':'cheval', 'snake':'serpent', 'apple':'pomme', 'castle':'château', 'wizard':'sorcier', 'wand':'baguette', 'colors':'couleurs', 'color':'couleur', 'available':'disponible', 'price':'prix', 'store':'boutique', 'design':'concevoir', 'create':'créer', 'print':'imprimer', 'small':'petit', 'large':'grand', 'blue':'bleu', 'red':'rouge', 'green':'vert', 'black':'noir', 'white':'blanc', 'and':'et', 'with':'avec', 'from':'de', 'your':'votre', 'the':'le', 'a':'un' },
+  de: { hello:'Hallo', 'i couldn\'t find':'Ich konnte nicht finden', 'in the Isaiah 3D store':'im Isaiah-3D-Shop', 'here are':'Hier sind', 'best matches':'passendsten Ergebnisse', 'colors available now':'Jetzt verfügbare Farben', 'please':'bitte', 'thank you':'danke', 'i can help':'Ich kann helfen', 'i am looking for':'Ich suche', 'do you have':'Haben Sie', 'how much':'Wie viel', 'show me':'Zeigen Sie mir', 'model':'Modell', 'models':'Modelle', 'dragon':'Drache', 'cat':'Katze', 'dog':'Hund', 'horse':'Pferd', 'snake':'Schlange', 'apple':'Apfel', 'castle':'Burg', 'wizard':'Zauberer', 'wand':'Zauberstab', 'colors':'Farben', 'color':'Farbe', 'available':'verfügbar', 'price':'Preis', 'store':'Geschäft', 'design':'entwerfen', 'create':'erstellen', 'print':'drucken', 'small':'klein', 'large':'groß', 'blue':'blau', 'red':'rot', 'green':'grün', 'black':'schwarz', 'white':'weiß', 'and':'und', 'with':'mit', 'from':'von', 'your':'dein', 'the':'der', 'a':'ein' },
+  it: { hello:'Ciao', 'i couldn\'t find':'Non ho trovato', 'in the Isaiah 3D store':'nel negozio Isaiah 3D', 'here are':'Ecco', 'best matches':'migliori risultati', 'colors available now':'Colori disponibili ora', 'please':'per favore', 'thank you':'grazie', 'i can help':'Posso aiutarti', 'i am looking for':'Sto cercando', 'do you have':'Avete', 'how much':'Quanto costa', 'show me':'Mostrami', 'model':'modello', 'models':'modelli', 'dragon':'drago', 'cat':'gatto', 'dog':'cane', 'horse':'cavallo', 'snake':'serpente', 'apple':'mela', 'castle':'castello', 'wizard':'mago', 'wand':'bacchetta', 'colors':'colori', 'color':'colore', 'available':'disponibile', 'price':'prezzo', 'store':'negozio', 'design':'progettare', 'create':'creare', 'print':'stampare', 'small':'piccolo', 'large':'grande', 'blue':'blu', 'red':'rosso', 'green':'verde', 'black':'nero', 'white':'bianco', 'and':'e', 'with':'con', 'from':'da', 'your':'tuo', 'the':'il', 'a':'un' },
+  pt: { hello:'Olá', 'i couldn\'t find':'Não consegui encontrar', 'in the Isaiah 3D store':'na loja Isaiah 3D', 'here are':'Aqui estão', 'best matches':'melhores resultados', 'colors available now':'Cores disponíveis agora', 'please':'por favor', 'thank you':'obrigado', 'i can help':'Posso ajudar', 'i am looking for':'Estou procurando', 'do you have':'Vocês têm', 'how much':'Quanto custa', 'show me':'Mostre-me', 'model':'modelo', 'models':'modelos', 'dragon':'dragão', 'cat':'gato', 'dog':'cachorro', 'horse':'cavalo', 'snake':'cobra', 'apple':'maçã', 'castle':'castelo', 'wizard':'mago', 'wand':'varinha', 'colors':'cores', 'color':'cor', 'available':'disponível', 'price':'preço', 'store':'loja', 'design':'desenhar', 'create':'criar', 'print':'imprimir', 'small':'pequeno', 'large':'grande', 'blue':'azul', 'red':'vermelho', 'green':'verde', 'black':'preto', 'white':'branco', 'and':'e', 'with':'com', 'from':'de', 'your':'seu', 'the':'o', 'a':'um' },
+  nl: { hello:'Hallo', 'i couldn\'t find':'Ik kon niet vinden', 'here are':'Hier zijn', 'please':'alsjeblieft', 'thank you':'bedankt', 'model':'model', 'models':'modellen', 'dragon':'draak', 'cat':'kat', 'dog':'hond', 'horse':'paard', 'snake':'slang', 'apple':'appel', 'castle':'kasteel', 'colors':'kleuren', 'color':'kleur', 'price':'prijs', 'store':'winkel', 'and':'en', 'with':'met' },
+  hi: { hello:'नमस्ते', 'i couldn\'t find':'मुझे नहीं मिला', 'here are':'ये रहे', 'please':'कृपया', 'thank you':'धन्यवाद', 'model':'मॉडल', 'models':'मॉडल', 'dragon':'ड्रैगन', 'cat':'बिल्ली', 'dog':'कुत्ता', 'horse':'घोड़ा', 'snake':'साँप', 'apple':'सेब', 'castle':'किला', 'colors':'रंग', 'color':'रंग', 'price':'कीमत', 'store':'दुकान', 'and':'और', 'with':'के साथ' },
+  ar: { hello:'مرحباً', 'i couldn\'t find':'لم أتمكن من العثور على', 'here are':'إليك', 'please':'من فضلك', 'thank you':'شكراً', 'model':'نموذج', 'models':'نماذج', 'dragon':'تنين', 'cat':'قطة', 'dog':'كلب', 'horse':'حصان', 'snake':'ثعبان', 'apple':'تفاحة', 'castle':'قلعة', 'colors':'ألوان', 'color':'لون', 'price':'السعر', 'store':'المتجر', 'and':'و', 'with':'مع' },
+  ko: { hello:'안녕하세요', 'i couldn\'t find':'찾을 수 없습니다', 'here are':'여기 있습니다', 'please':'부탁합니다', 'thank you':'감사합니다', 'model':'모델', 'models':'모델', 'dragon':'용', 'cat':'고양이', 'dog':'개', 'horse':'말', 'snake':'뱀', 'apple':'사과', 'castle':'성', 'colors':'색상', 'color':'색상', 'price':'가격', 'store':'상점', 'and':'그리고', 'with':'함께' },
+  ja: { hello:'こんにちは', 'i couldn\'t find':'見つかりませんでした', 'here are':'こちらです', 'please':'お願いします', 'thank you':'ありがとうございます', 'model':'モデル', 'models':'モデル', 'dragon':'ドラゴン', 'cat':'猫', 'dog':'犬', 'horse':'馬', 'snake':'蛇', 'apple':'りんご', 'castle':'城', 'colors':'色', 'color':'色', 'price':'価格', 'store':'店', 'and':'と', 'with':'と' },
+  zh: { hello:'你好', 'i couldn\'t find':'我没有找到', 'here are':'这些是', 'please':'请', 'thank you':'谢谢', 'model':'模型', 'models':'模型', 'dragon':'龙', 'cat':'猫', 'dog':'狗', 'horse':'马', 'snake':'蛇', 'apple':'苹果', 'castle':'城堡', 'colors':'颜色', 'color':'颜色', 'price':'价格', 'store':'商店', 'and':'和', 'with':'与' }
+};
+function toLanguage(input, locale) {
+  const code = String(locale || 'en-US').slice(0,2).toLowerCase();
+  const dict = OUTPUT[code]; if (!dict || !input) return String(input || '');
+  let out = String(input);
+  // Translate longer phrases first, then common individual words. Preserve URLs and numeric values.
+  for (const [from,to] of Object.entries(dict).sort((a,b)=>b[0].length-a[0].length)) {
+    const re = new RegExp('(^|[^\\p{L}\\p{N}])' + from + '(?=$|[^\\p{L}\\p{N}])', 'giu');
+    out = out.replace(re, (_,prefix)=>prefix+to);
+  }
+  return out;
+}
+
+module.exports = { toEnglish, toLanguage, supportedLanguages: Object.keys(LANGUAGES) };
