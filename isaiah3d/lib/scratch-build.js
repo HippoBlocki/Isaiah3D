@@ -543,7 +543,38 @@ function fish(o, bp, M) {
   const dr = pr('dorsal') || 1; o.w([RX * .35, by + RY * .8, 0], [-RX * .25, by + RY * .9, 0], [-RX * .05, by + RY + 13 * dr, 0], 1.7);
   o.k([0, 2, 0], [0, by - RY * .5, 0], 3.2, 2.4); /* support rod to the base so it can stand */
   const fishKind=(bp.subject&&bp.subject.species)||((bp.subject&&bp.subject.word)||'');
-  if(fishKind==='stingray') {
+  if(fishKind==='opah') {
+    /* Opah (moonfish): deep, laterally compressed disc with tall dorsal/anal fins,
+       broad pectorals, a narrow caudal peduncle and a forked crescent tail. */
+    o.e(-RX*.08,by,0,RX*.86,RY*1.16,RZ*1.42);
+    o.e(RX*.18,by+RY*.12,0,RX*.7,RY*.96,RZ*1.18);
+    o.k([RX*.78,by+RY*.1,0],[RX*1.13,by+RY*.02,0],2.4,1.4);
+    o.e(RX*1.08,by+RY*.02,0,3.2,2.5,2.8);
+    o.w([RX*.18,by+RY*.82,0],[-RX*.28,by+RY*1.15,0],[-RX*.02,by+RY*2.0,0],2.0);
+    o.w([-RX*.2,by+RY*.78,0],[-RX*.65,by+RY*1.18,0],[-RX*.48,by+RY*1.85,0],1.8);
+    o.w([RX*.18,by-RY*.72,0],[-RX*.3,by-RY*.9,0],[-RX*.08,by-RY*1.75,0],1.8);
+    o.w([-RX*.5,by-RY*.2,0],[-RX*.95,by-RY*.48,0],[-RX*.82,by+RY*.42,0],1.6);
+    for(const z of [-1,1]) {
+      o.w([RX*.05,by+RY*.05,z*RZ*.82],[RX*.5,by-RY*.08,z*RZ*2.25],[-RX*.4,by-RY*.45,z*RZ*2.0],2.2);
+      for(let ray=1;ray<=5;ray++) {
+        const t=ray/6;
+        o.k([RX*.05+t*RX*.32,by+RY*.03-t*RY*.12,z*RZ*(.9+t*.08)],
+            [RX*.5-t*RX*.18,by-RY*.08-t*RY*.28,z*RZ*(2.15-t*.12)],.7,.35);
+      }
+      o.e(RX*.69,by+RY*.28,z*RZ*.93,2.5,2.7,1.2);
+      o.ring(RX*.69,by+RY*.28,z*RZ*.93,2.5,.65,10,'yz',.65);
+      for(let g=0;g<4;g++) o.k([RX*.42-g*1.8,by-RY*.28,z*RZ*.9],[RX*.38-g*1.8,by-RY*.55,z*RZ*1.0],.65,.4);
+    }
+    for(let ray=0;ray<7;ray++) {
+      const t=ray/6;
+      o.k([-RX*.1-t*RX*.18,by+RY*(.86+t*.22),0],
+          [-RX*.32-t*RX*.22,by+RY*(1.12+t*.72),0],.8,.35);
+    }
+    for(let i=0;i<5;i++) {
+      const x=-RX*.35+i*RX*.13;
+      o.e(x,by+RY*.82,0,1.15,1.5,RZ*.9);
+    }
+  } else if(fishKind==='stingray') {
     o.e(-RX*.08,by-RY*.2,0,RX*.92,RY*.45,RZ*1.15);
     for(const z of [-1,1]) {
       o.w([RX*.22,by+1,z*RZ*.6],[RX*.65,by-2,z*RZ*2.2],[-RX*.28,by-3,z*RZ*1.9],2.0);
@@ -639,6 +670,46 @@ function insect(o, bp, M) {
   if (cnt('antenna', 0)) for (const z of [1, -1]) { o.k([hx + r * .5, by + 3, z * 1.5], [hx + r * .5 + 7, by + 11, z * 5.5], .8, .6); o.e(hx + r * .5 + 7.4, by + 11.5, z * 5.7, 1.2, 1.2, 1.2); }
   if (str('tail', 'none') === 'curl') o.chain([[-r * 3, by + 1, 0, 2.6], [-r * 3.8, by + 6, 0, 2.3], [-r * 3.2, by + 12, 0, 2], [-r * 1.8, by + 15, 0, 1.6]]);
   const insectName=(bp.subject&&bp.subject.word)||'';
+  if(insectName==='crab'||insectName==='lobster') {
+    /* Broad low carapace, raised shell rim, segmented underside and true paired
+       chelae make a crab read as a crustacean rather than a generic bug. */
+    const shellW=r*2.15, shellD=r*1.72, shellY=by+r*.72;
+    o.e(-r*.15,shellY,0,shellW,r*.48,shellD);
+    o.e(-r*.15,shellY+r*.18,0,shellW*.91,r*.36,shellD*.91);
+    o.ring(-r*.15,shellY,0,shellW*.91,.9,20,'xz',.9);
+    for(let plate=0;plate<5;plate++) {
+      const x=-shellW*.65+plate*shellW*.32;
+      o.k([x,shellY+r*.22,-shellD*.72],[x+1.1,shellY+r*.38,0],.72,.48);
+      o.k([x+1.1,shellY+r*.38,0],[x,shellY+r*.22,shellD*.72],.72,.48);
+    }
+    for(const z of [-1,1]) {
+      o.k([hx+r*.2,by+r*.45,z*r*.35],[hx+r*.35,by+r*1.12,z*r*.62],1.05,.7);
+      o.e(hx+r*.35,by+r*1.18,z*r*.62,1.65,1.55,1.35);
+      o.e(hx+r*.95,by+r*.35,z*r*.7,1.2,1.0,.8);
+      /* Pincer fingers leave a small open V so the claw is recognizable. */
+      const base=[hx+r*1.25,by+r*.18,z*(r+11)];
+      const tip=[hx+r*2.75,by+r*.25,z*(r+12)];
+      o.k(base,tip,2.7,1.8);
+      o.k(tip,[tip[0]+2,tip[1]+2,z*(r+8)],1.65,.35);
+      o.k(tip,[tip[0]+2,tip[1]-2,z*(r+16)],1.65,.35);
+      for(let joint=0;joint<3;joint++) {
+        const x=-r*.6-joint*2.2;
+        o.e(x,by+r*.15,z*(r+8.5),1.5,1.25,1.25);
+      }
+    }
+    for(let segment=0;segment<4;segment++) {
+      const x=-r*.7-segment*2.2;
+      o.k([x,by-r*.55,-r*.45],[x-1.2,by-r*.8,0],.85,.6);
+      o.k([x-1.2,by-r*.8,0],[x,by-r*.55,r*.45],.85,.6);
+    }
+    if(insectName==='lobster') {
+      for(let fan=0;fan<5;fan++) {
+        const z=(fan-2)*r*.36;
+        o.w([-r*2.4,by-r*.1,0],[-r*3.5,by-r*.9,z],[-r*3.2,by-r*.15,z],1.2);
+      }
+      for(let i=0;i<5;i++) o.k([-r*2.1,by-r*.1,i*r*.3],[-r*3.1,by-r*.5,i*r*.3],.8,.4);
+    }
+  }
   /* Raised head facets, segmented abdomen, wing veins and foot details. */
   for(const z of [-1,1]) {
     o.e(hx+r*.72,by+2.1,z*r*.62,2.3,2.4,1.65);
