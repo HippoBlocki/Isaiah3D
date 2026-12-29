@@ -134,7 +134,38 @@ function binaryHas(list, word) {
 function hasWord(value) {
   if (!words) return false;
   const word = normalize(value).replace(/ /g, '');
-  return /^[a-z]+$/.test(word) && binaryHas(words, word);
+  if (!/^[a-z]+$/.test(word)) return false;
+  if (binaryHas(words, word)) return true;
+  // Recognize common inflections of entries in the 500K+ base lexicon.
+  // This adds broad coverage without storing hundreds of thousands of guessed aliases.
+  const bases = new Set();
+  if (word.length > 3 && word.endsWith('s')) {
+    bases.add(word.slice(0, -1));
+    if (word.endsWith('ies')) bases.add(word.slice(0, -3) + 'y');
+    if (/(ches|shes|xes|zes)$/.test(word)) bases.add(word.slice(0, -2));
+  }
+  if (word.length > 4 && word.endsWith('es')) bases.add(word.slice(0, -2));
+  if (word.length > 5 && word.endsWith('ing')) {
+    const stem = word.slice(0, -3);
+    bases.add(stem); bases.add(stem + 'e'); bases.add(stem + stem.slice(-1));
+  }
+  if (word.length > 4 && word.endsWith('ed')) {
+    const stem = word.slice(0, -2);
+    bases.add(stem); bases.add(stem + 'e'); bases.add(stem + stem.slice(-1));
+  }
+  if (word.length > 4 && word.endsWith('er')) {
+    const stem = word.slice(0, -2);
+    bases.add(stem); bases.add(stem + 'e'); bases.add(stem + stem.slice(-1));
+  }
+  if (word.length > 5 && word.endsWith('est')) {
+    const stem = word.slice(0, -3);
+    bases.add(stem); bases.add(stem + 'e'); bases.add(stem + stem.slice(-1));
+  }
+  if (word.length > 5 && word.endsWith('ly')) bases.add(word.slice(0, -2));
+  if (word.length > 6 && word.endsWith('ness')) bases.add(word.slice(0, -4));
+  if (word.length > 6 && word.endsWith('ment')) bases.add(word.slice(0, -4));
+  for (const base of bases) if (base.length > 2 && binaryHas(words, base)) return true;
+  return false;
 }
 
 async function loadWords() {
