@@ -139,7 +139,7 @@ async function understandInput(input, ai) {
 // Translate the assistant's human-readable text naturally. Structured product data and URLs are
 // intentionally kept outside this function so names, prices, inventory, and links remain exact.
 async function translateAssistantFields(fields, locale, ai) {
-  const code = String(locale || 'en-US').slice(0, 2).toLowerCase();
+  const code = String(locale || 'en-US').split('-')[0].toLowerCase();
   if (!fields?.length || code === 'en') return fields || [];
   const target = LANGUAGE_NAMES[code] || String(locale);
   try {
