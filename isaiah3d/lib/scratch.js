@@ -208,7 +208,7 @@ const GLOBAL_ADJ = [
   [/^(cute|chibi|kawaii|baby|adorable|kiddie|toy)$/, { head: 1.45, leg: .75, eye: 1.4 }], [/^(muscular|strong|buff|burly|mighty|beefy)$/, { bulk: 1.3, arm: 1.2 }], [/^(wide|broad)$/, { bulk: 1.25 }],
 ];
 const SIZE_UP = /^(big|large|huge|giant|enormous|massive|oversized|gigantic|great|long|extra-long|thick|wide|broad|tall)$/, SIZE_DOWN = /^(small|tiny|little|mini|miniature|short|stubby|petite|thin|narrow|slim|stunted)$/;
-const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft|cubic|voxel|lowpoly|low-poly|angular|geometric)$/, 'boxy'], [/^(spiky|spikey|spiked|thorny|prickly)$/, 'spiky'], [/^(winged)$/, 'wings'], [/^(flying)$/, 'flying'], [/^(horned)$/, 'horns'], [/^(armored|armoured|armor|armour)$/, 'armor'], [/^(scary|evil|angry|fierce|mean|monstrous|menacing)$/, 'fierce'], [/^(hollow|open|empty)$/, 'hollow'], [/^(smooth|simple|minimal)$/, 'simple']];
+const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft|cubic|voxel|lowpoly|low-poly|angular|geometric)$/, 'boxy'], [/^(spiky|spikey|spiked|thorny|prickly)$/, 'spiky'], [/^(winged)$/, 'wings'], [/^(flying)$/, 'flying'], [/^(horned)$/, 'horns'], [/^(armored|armoured|armor|armour)$/, 'armor'], [/^(scary|evil|angry|fierce|mean|monstrous|menacing)$/, 'fierce'], [/^(hollow|open|empty)$/, 'hollow'], [/^(smooth|simple|minimal)$/, 'simple'], [/^(articulated|articulating|flexi|flexible|flexible-print-in-place|print-in-place|print-in-place)$/, 'articulated']];
 const NOBASE = /\b(no|without)\s+(a\s+)?(base|stand|plinth|pedestal)\b/, WANTBASE = /\b(with|on)\s+(a\s+)?(base|stand|plinth|pedestal|platform)\b/;
 const STOP = new Set('a an the of for to in on at by is are be it its this that these those my your our their me i you we please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant'.split(' '));
 const COLORS = new Set('black white blue red green purple orange yellow pink grey gray silver gold golden teal brown cyan magenta navy maroon beige tan turquoise violet'.split(' '));
@@ -389,6 +389,28 @@ function placeScaled(part, scale, dx, dy, dz, mirrorX = false, mirrorCenterX = 0
   }
   return q;
 }
+function flattenArticulated(parts, targetHeight = 15) {
+  const source = boundsOfParts(parts);
+  const height = Math.max(0.001, source[4] - source[1]);
+  const scaleY = targetHeight / height;
+  const flat = parts.map((part) => {
+    const q = part.slice();
+    const y = (v) => (v - source[1]) * scaleY + 1;
+    if (q[0] === 'k') {
+      q[2] = y(q[2]); q[5] = y(q[5]);
+      q[8] *= scaleY;
+    } else if (q[0] === 'w') {
+      for (const i of [2, 5, 8]) q[i] = y(q[i]);
+      q[10] = Math.max(0.8, q[10] * Math.min(1, scaleY));
+    } else {
+      q[2] = y(q[2]);
+      q[5] *= scaleY;
+    }
+    return q;
+  });
+  return flat;
+}
+
 function boundsOfParts(parts) {
   const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (const p of parts) { const q = boxOf(p); for (let i = 0; i < 3; i++) { b[i] = Math.min(b[i], q[i]); b[i + 3] = Math.max(b[i + 3], q[i + 3]); } }
@@ -520,8 +542,13 @@ function generate(text, lessons = []) {
     const dz = -(lo + hi) / 2;
     parts = parts.map((p) => moved(p, 0, dz)); cuts = cuts.map((p) => moved(p, 0, dz));
   }
-  const wantBase = bp.base === true || (bp.base !== false && needsBase && !(built[0].o.A.flat));
+  const wantBase = !bp.flags.articulated && (bp.base === true || (bp.base !== false && needsBase && !(built[0].o.A.flat)));
   if (wantBase) { let mx = 0, mz = 0; for (const p of parts) { const b = boxOf(p); mx = Math.max(mx, Math.abs(b[0]), Math.abs(b[3])); mz = Math.max(mz, Math.abs(b[2]), Math.abs(b[5])); } const R = Math.max(10, Math.min(radius || 14, Math.max(mx, mz) * 1.02) + 2); parts.push(built.length > 1 ? ['b', 0, 2.5, 0, mx * 2 + 4, 5, mz * 2 + 4] : ['c', 0, 1.2, 0, Math.max(R, Math.min(mx, mz)), 2.4]); }
+  if (bp.flags.articulated) {
+    parts = flattenArticulated(parts, 15);
+    cuts = flattenArticulated(cuts, 15);
+    notes.push('Articulated / flexi style: kept the recognizable outline flat and set the vertical print height to 15 mm.');
+  }
   /* keep it printable and light: round, drop nothing but cap the count, and put a plain solid first (the scale reference) */
   parts = parts.map((p) => p.map((v, i) => (i === 0 ? v : +(+v).toFixed(2)))); cuts = cuts.map((p) => p.map((v, i) => (i === 0 ? v : +(+v).toFixed(2))));
   if (!parts.some((p) => ['s', 'b', 'c', 'n'].includes(p[0]))) { const k = parts[0]; parts.unshift(k && k[0] === 'k' ? ['s', k[1], k[2], k[3], k[7], k[7], k[7]] : ['s', 0, 4, 0, 4, 4, 4]); }
@@ -538,6 +565,7 @@ function generate(text, lessons = []) {
   if (ridingLayout) bits.push('Scene layout: ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' positioned riding on ' + (bp.subjects[0]?.word || bp.subjects[0]?.name));
   if (fightingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' and ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' facing each other');
   if (wantBase) bits.push('Added a flat base so it stands and prints well');
+  if (bp.flags.articulated) bits.push('Articulated flexi style: a flat, 2D-like silhouette with 15 mm vertical print height (not a tall upright sculpture)');
   return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
 }
 
