@@ -606,7 +606,7 @@ function generate(text, lessons = []) {
   const traits = []; for (const [k, v] of Object.entries(T)) if (v && v !== 'none' && !['base'].includes(k)) traits.push(typeof v === 'number' && v > 1 ? `${k} ×${v}` : k); if (traits.length) bits.push('Parts from your words: ' + traits.join(', '));
   const pp = Object.entries(bp.p).filter(([, v]) => Math.abs(v - 1) > .05).map(([k, v]) => `${k} ${v > 1 ? '↑' : '↓'}`); if (pp.length) bits.push('Proportions: ' + pp.join(', '));
   if (accNotes.length) bits.push('Accessories: ' + accNotes.join(', '));
-  if (holdingLayout) bits.push('Scene layout: ' + bp.subjects.slice(1).map((s) => s.word || s.name).join(' and ') + ' placed in the figure’s hand');
+  if (bp.relation === 'holding' && bp.subjects.length > 1) bits.push('Scene layout: ' + bp.subjects.slice(1).map((s) => s.word || s.name).join(' and ') + ' placed in the figure’s hand');
   if (eatingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' with ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' positioned at the mouth');
   if (ridingLayout) bits.push('Scene layout: ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' positioned riding on ' + (bp.subjects[0]?.word || bp.subjects[0]?.name));
   if (fightingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' and ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' facing each other');
