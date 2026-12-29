@@ -9,7 +9,7 @@ test('Spanish prompts preserve placement, negation and dimensions', () => {
 });
 test('French prompts translate placement and dimensions', () => {
   assert.equal(toEnglishDesignPrompt("Crée un chat assis à côté d'un château, 40 mm de haut"),
-    'create a cat sitting next to a castle, 40 mm de tall');
+    'create a cat sitting next to a castle, 40 mm tall');
 });
 test('German prompts translate object interaction and dimensions', () => {
   assert.equal(toEnglishDesignPrompt('Erstelle einen Hund, der eine Kugel hält und 30 mm hoch ist'),
