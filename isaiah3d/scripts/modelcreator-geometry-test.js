@@ -192,6 +192,7 @@ assert.ok(multiHeld.parts.length > 45, 'Multiple held subjects must all contribu
 const flyingDragon = scratch.generate('Create a flying dragon', []);
 assert.equal(flyingDragon.unknown.length, 0, 'Flying creature prompt must remain recognized');
 assert.ok(flyingDragon.parts.filter(p => p[0] === 'w').length >= 4, 'Flying must activate visible wing geometry');
+assert.ok(!flyingDragon.how.some(n => /Added a flat base/.test(n)), 'Flying creatures should not receive a ground platform');
 
 const wizardWithWand = scratch.generate('Create a wizard holding a wand', []);
 const wizardMaxZ = Math.max(...wizardWithWand.parts.map(p => {
