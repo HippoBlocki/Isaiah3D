@@ -909,7 +909,7 @@ app.post('/api/design/stl', wrap(async (req, res) => {
 /* ---------- real-model preview (welded compact mesh, two levels of detail) ---------- */
 const prevCache = new Map();
 async function previewBin(spec, lod, file) {
-  const tier = lod === 'low' ? 'low' : 'medium';
+  const tier = lod === 'low' ? 'low' : 'high';
   const job = shapeJob({ shape: spec.shape, prompt: spec.prompt, draft: spec.draft, dims_mm: spec.dims_mm, size_mm: spec.size_mm, detail: 'high', material: spec.material }); const key = file ? 'f:' + file : JSON.stringify([job.shape, job.key, spec.size_mm, spec.dims_mm, tier]);
   if (prevCache.has(key)) return prevCache.get(key);
   let buf;
