@@ -109,7 +109,7 @@ function toEnglishDesignPrompt(input) {
     const cjk = ['ja','zh','ko'].includes(selected);
     const pairs = DESIGN_TERMS[selected].slice().sort((x,y)=>y[0].length-x[0].length);
     for (const [from,to] of pairs) {
-      if (cjk) text = text.split(from).join(to);
+      if (cjk) text = text.split(from).join(' ' + to + ' ');
       else {
         const re = new RegExp('(^|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])' + from + '(?=$|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])', 'giu');
         text = text.replace(re, (_,prefix)=>prefix+to);
