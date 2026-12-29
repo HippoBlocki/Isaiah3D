@@ -302,7 +302,7 @@ function understand(text, lessons = []) {
       if (!bp.subject) { addSubject(ent, adj, cnt); last = bp.subject; }
       else if (ACC.has(w) && connector !== 'and') { bp.acc.push({ ...ACC.get(w), name: w, cnt, adj }); }
       else if (/^(platform|base|stand|plinth|pedestal)$/.test(w)) { bp.base = true; }
-      else if (bp.subjects.length < 3 && (
+      else if ((
         connector === 'and' ||
         (exactEnt && ['with', 'on', 'under', ...Object.keys(RELATION_WORDS)].includes(connector)) ||
         // Treat two adjacent recognized nouns as a requested scene composition.
@@ -413,7 +413,7 @@ function buildOne(bp, subj) {
 
 function generate(text, lessons = []) {
   const { bp, applied, notes } = understand(text, lessons); bp.raw = String(text || '').toLowerCase();
-  const subs = bp.subjects.length ? bp.subjects.slice(0, 3) : [bp.subject];
+  const subs = bp.subjects.length ? bp.subjects : [bp.subject];
   if (bp.subject && bp.subject.arch !== bp.arch) subs[0] = { ...subs[0], arch: bp.arch };
   const built = []; let accDone = false;
   subs.forEach((sj, i) => {
@@ -422,7 +422,7 @@ function generate(text, lessons = []) {
   });
   /* accessories belong to the first subject */
   const first = built[0]; const accNotes = [];
-  for (const a of first.acc.slice(0, 6)) { try { ARCH() && require('./scratch-build2').accessory(first.o, bp, a); accNotes.push(a.kind); } catch { /* skip */ } }
+  for (let i = 0; i < first.acc.length; i++) { const a = first.acc[i]; try { require('./scratch-build2').accessory(first.o, bp, a, i); accNotes.push(a.kind); } catch (error) { notes.push(`Could not build accessory "${a.name || a.kind}": ${error.message}`); } }
   /* Multiple subjects normally stand side by side. For "A under B", B is
      built first and A is placed in front of its lower section as one scene. */
   const underLayout = bp.relation === 'under' && built.length === 2;
@@ -512,7 +512,7 @@ function generate(text, lessons = []) {
   const wantBase = bp.base === true || (bp.base !== false && needsBase && !(built[0].o.A.flat));
   if (wantBase) { let mx = 0, mz = 0; for (const p of parts) { const b = boxOf(p); mx = Math.max(mx, Math.abs(b[0]), Math.abs(b[3])); mz = Math.max(mz, Math.abs(b[2]), Math.abs(b[5])); } const R = Math.max(10, Math.min(radius || 14, Math.max(mx, mz) * 1.02) + 2); parts.push(built.length > 1 ? ['b', 0, 2.5, 0, mx * 2 + 4, 5, mz * 2 + 4] : ['c', 0, 1.2, 0, Math.max(R, Math.min(mx, mz)), 2.4]); }
   /* keep it printable and light: round, drop nothing but cap the count, and put a plain solid first (the scale reference) */
-  parts = parts.slice(0, 280).map((p) => p.map((v, i) => (i === 0 ? v : +(+v).toFixed(2)))); cuts = cuts.slice(0, 40).map((p) => p.map((v, i) => (i === 0 ? v : +(+v).toFixed(2))));
+  parts = parts.map((p) => p.map((v, i) => (i === 0 ? v : +(+v).toFixed(2)))); cuts = cuts.map((p) => p.map((v, i) => (i === 0 ? v : +(+v).toFixed(2))));
   if (!parts.some((p) => ['s', 'b', 'c', 'n'].includes(p[0]))) { const k = parts[0]; parts.unshift(k && k[0] === 'k' ? ['s', k[1], k[2], k[3], k[7], k[7], k[7]] : ['s', 0, 4, 0, 4, 4, 4]); }
   const mainIdx = parts.findIndex((p) => ['s', 'b', 'c', 'n'].includes(p[0]) && p[4] > 0); if (mainIdx > 0) { const [m] = parts.splice(mainIdx, 1); parts.unshift(m); }
   /* a plain-words account of what was built (shown to the visitor and the owner) */
@@ -527,7 +527,7 @@ function generate(text, lessons = []) {
   if (ridingLayout) bits.push('Scene layout: ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' positioned riding on ' + (bp.subjects[0]?.word || bp.subjects[0]?.name));
   if (fightingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' and ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' facing each other');
   if (wantBase) bits.push('Added a flat base so it stands and prints well');
-  return { parts, cuts, arch: bp.arch, subject: nm, known: !bp.unknown.length || bp.subjects.length > 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
+  return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind) } };
 }
 
 module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem, catalogCount: MODEL_CATALOG.count };
