@@ -228,7 +228,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
 
 /** Builds the parts for a description (from scratch). `draft` lets the owner preview an unsaved lesson. */
 function build(prompt, draft) {
-  prompt = String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim();
+  prompt = aiBrain.designPrompt(String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim());
   const key = ver + '|' + prompt + '|' + (draft ? JSON.stringify(draft) : '');
   if (memo.has(key)) { const cached = memo.get(key); if (!draft) trackUnknownWords(cached.unknown); return cached; }
   const L = draft ? [{ ...draft, id: 0 }].concat(lessons()) : lessons();
