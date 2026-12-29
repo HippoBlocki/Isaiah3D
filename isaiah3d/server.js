@@ -880,7 +880,7 @@ app.get('/api/art/:slug.png', wrap(async (req, res) => {
 }));
 const stlCache = new Map(); let masterBusy = false;
 async function detailedStl(spec, name) {
-  const tier = ['low', 'medium', 'high', 'ultra', 'master'].includes(spec.detail) ? spec.detail : 'medium';
+  const tier = ['low', 'medium', 'high', 'ultra', 'master'].includes(spec.detail) ? spec.detail : 'high';
   const job = shapeJob({ shape: spec.shape, prompt: spec.prompt, draft: spec.draft, dims_mm: spec.dims_mm, size_mm: spec.size_mm, detail: tier === 'ultra' || tier === 'master' ? 'high' : tier, material: spec.material }); const key = JSON.stringify([job.shape, job.key, spec.size_mm, spec.dims_mm, tier]);
   if (stlCache.has(key)) return stlCache.get(key);
   if (tier === 'master') { if (masterBusy) throw bad('Another Master-detail model is being built right now. Please try again in about a minute.', 429); masterBusy = true; }
