@@ -231,7 +231,7 @@ const DIALECT_EXPANSIONS = [
   [/\b'gainst\b/gi, 'against'], [/\bneath\b/gi, 'beneath'],
   [/\bcome hither\b/gi, 'come here'], [/\bget thee hence\b/gi, 'go away'],
   // Texas and Southern US English
-  [/\by'all\b|\byall\b/gi, 'you all'], [/\ball y'all\b/gi, 'all of you'],
+  [/\ball y'all\b/gi, 'all of you'], [/\by'all\b|\byall\b/gi, 'you all'],
   [/\bhowdy\b/gi, 'hello'], [/\bfixin'\s+to\b|\bfixing\s+to\b/gi, 'about to'],
   [/\bmight could\b/gi, 'might be able to'], [/\bought to\b/gi, 'ought to'],
   [/\bover yonder\b|\bout yonder\b/gi, 'over there'], [/\bdown yonder\b/gi, 'down there'],
