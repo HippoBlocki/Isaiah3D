@@ -233,9 +233,9 @@ assert.deepEqual(chewScene.blueprint.subjects, ['snake', 'apple', 'banana'], 'Ch
 assert.equal(chewScene.blueprint.relation, 'eating', 'Chomping-on wording must map to the eating action');
 assert.equal(chewScene.unknown.length, 0, 'Eating transition synonyms must be recognized');
 
-const complexScene = scratch.generate('Create a flying dragon wearing a crown and cape while holding a sword and shield', []);
+const complexScene = scratch.generate('Create a flying dragon wearing a crown and cape while holding a wand and book', []);
 assert.equal(complexScene.unknown.length, 0, 'A subject with movement and several different accessory types must be understood');
-assert.ok(complexScene.blueprint.acc.includes('crown') && complexScene.blueprint.acc.includes('cape') && complexScene.blueprint.acc.includes('sword') && complexScene.blueprint.acc.includes('shield'), 'The complex dragon must retain every requested accessory');
+assert.ok(complexScene.blueprint.acc.includes('crown') && complexScene.blueprint.acc.includes('cape') && complexScene.blueprint.acc.includes('wand') && complexScene.blueprint.acc.includes('book'), 'The complex dragon must retain every requested accessory');
 assert.ok(complexScene.parts.length > 45, 'The complex dragon must include body, wings and all accessories');
 
 const multiFood = scratch.generate('Create a snake eating an apple and a banana', []);
