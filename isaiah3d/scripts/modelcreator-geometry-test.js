@@ -369,7 +369,7 @@ for (const item of cases) {
     const minSceneParts = item.relation === 'eating' ? 20 : item.relation === 'fighting' ? 30 : 40;
     assert.ok(g.parts.length >= minSceneParts, item.prompt + ': the scene must contain geometry for both subjects');
     if (item.relation === 'holding') {
-      assert.ok(g.how.some(n => /dragon.*placed in the figure’s hand/.test(n)), 'The explanation must confirm the dragon was placed in the hand');
+      assert.ok(g.how.some(n => /placed in the figure’s hand/.test(n)), 'The explanation must confirm the held subject was placed in the figure’s hand');
       assert.ok(g.blueprint.interactionScales[1] >= .45, 'Held objects must be large enough to read as a separate model');
     }
     if (item.relation === 'eating') assert.ok(g.how.some(n => /positioned at the mouth/.test(n)), 'Food must be positioned at the character’s mouth');
