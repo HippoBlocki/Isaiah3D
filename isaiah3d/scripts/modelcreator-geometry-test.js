@@ -265,6 +265,30 @@ assert.ok(flexiBounds[4] - flexiBounds[1] >= 14 && flexiBounds[4] - flexiBounds[
 assert.ok(flexiBounds[5] - flexiBounds[2] > 10, 'Flattening must preserve the recognizable 2D silhouette length');
 assert.ok(flexiSnake.how.some(n => /15 mm vertical print height/.test(n)), 'The generated-model explanation must disclose the flat 15 mm profile');
 
+const hardArticulatedCases = [
+  'Create an articulated dragon with wings and a long curved tail',
+  'Create a flexi dinosaur with a large head, tiny arms, and spikes',
+  'Create an articulated crocodile with a long body and tail',
+  'Create a print-in-place flexible snake wearing a crown',
+  'Create an articulated turtle with a shell and four legs',
+];
+for (const prompt of hardArticulatedCases) {
+  const g = scratch.generate(prompt, []);
+  assert.equal(g.unknown.length, 0, prompt + ': every requested concept must be recognized');
+  assert.equal(g.blueprint.flags.articulated, true, prompt + ': articulated wording must activate flat-print mode');
+  assert.equal(g.blueprint.subjects.length, 1, prompt + ': a single articulated subject must not split into an unintended scene');
+  assert.ok(!g.parts.some(p => p[0] === 'b'), prompt + ': articulated model must not receive a rectangular display platform');
+  const bounds = g.parts.reduce((acc, p) => {
+    const b = partBounds(p);
+    return [Math.min(acc[0], b[0]), Math.min(acc[1], b[1]), Math.min(acc[2], b[2]), Math.max(acc[3], b[3]), Math.max(acc[4], b[4]), Math.max(acc[5], b[5])];
+  }, [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
+  const verticalHeight = bounds[4] - bounds[1];
+  assert.ok(verticalHeight >= 14 && verticalHeight <= 16, prompt + ': vertical profile must stay near 15 mm (got ' + verticalHeight.toFixed(2) + ' mm)');
+  assert.ok(bounds[3] - bounds[0] > 10 && bounds[5] - bounds[2] > 10, prompt + ': flattening must preserve a substantial 2D outline');
+  assert.ok(g.how.some(n => /15 mm vertical print height/.test(n)), prompt + ': visitor-facing explanation must disclose the flat profile');
+}
+
+
 const detailedAnimalChecks = [
   ['Create a panda', 'bear'],
   ['Create a zebra', 'horse'],
