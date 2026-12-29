@@ -13,7 +13,7 @@ async function main() {
   assert.equal(language.expandSlang('What dost thou want?'), 'What do you want?');
   assert.equal(language.expandSlang('Ye olde dragon, prithee show me thy colours.'), 'the old dragon, please show me your colors.');
   assert.equal(language.expandSlang("Howdy y'all, I'm fixin' to head over yonder."), "hello you all, I'm about to head over there.");
-  assert.equal(language.expandSlang("G'day! Let's grab brekkie this arvo, mate."), "hello! Let's grab breakfast this afternoon, mate.");
+  assert.equal(language.expandSlang("G'day! Let's grab brekkie this arvo, mate."), "hello! Let's grab breakfast this afternoon, friend.");
   assert.equal(language.expandSlang('Cheers, that is brilliant.'), 'thanks, that is excellent.');
   assert.equal(language.expandSlang('Prithee, dost thou knowest the answer?'), 'please, do you know the answer?');
   assert.equal(language.expandSlang("G'day mate, let's have brekkie this arvo."), "hello friend, let's have breakfast this afternoon.");
