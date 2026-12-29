@@ -210,14 +210,14 @@ const GLOBAL_ADJ = [
 const SIZE_UP = /^(big|large|huge|giant|enormous|massive|oversized|gigantic|great|long|extra-long|thick|wide|broad|tall)$/, SIZE_DOWN = /^(small|tiny|little|mini|miniature|short|stubby|petite|thin|narrow|slim|stunted)$/;
 const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft|cubic|voxel|lowpoly|low-poly|angular|geometric)$/, 'boxy'], [/^(spiky|spikey|spiked|thorny|prickly)$/, 'spiky'], [/^(winged)$/, 'wings'], [/^(flying)$/, 'flying'], [/^(horned)$/, 'horns'], [/^(armored|armoured|armor|armour)$/, 'armor'], [/^(scary|evil|angry|fierce|mean|monstrous|menacing)$/, 'fierce'], [/^(hollow|open|empty)$/, 'hollow'], [/^(smooth|simple|minimal)$/, 'simple'], [/^(articulated|articulating|flexi|flexible|flexible-print-in-place|print-in-place|print-in-place)$/, 'articulated']];
 const NOBASE = /\b(no|without)\s+(a\s+)?(base|stand|plinth|pedestal)\b/, WANTBASE = /\b(with|on)\s+(a\s+)?(base|stand|plinth|pedestal|platform)\b/;
-const STOP = new Set('a an the of for to in on at by is are be it its this that these those my your our their me i you we please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant'.split(' '));
+const STOP = new Set('a an the of for to in at by is are be it its this that these those who whom whose which what whatever whichever my your our their his her me i you we they he she please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant can could would should will then next also still another other same each every both either neither together apart around from into onto off out up down over through across behind near far above front back middle center centre there here where when as than so because if but or not without has have had do does did been being'.split(' '));
 const COLORS = new Set('black white blue red green purple orange yellow pink grey gray silver gold golden teal brown cyan magenta navy maroon beige tan turquoise violet'.split(' '));
 const RELATION_WORDS = {
-  holding: 'holding', carrying: 'holding', eating: 'eating', eats: 'eating', munching: 'eating', biting: 'eating', devouring: 'eating',
-  fighting: 'fighting', fight: 'fighting', battling: 'fighting', battles: 'fighting', wrestling: 'fighting', dueling: 'fighting', attacking: 'fighting', versus: 'fighting', vs: 'fighting', against: 'fighting',
+  holding: 'holding', carry: 'holding', carrying: 'holding', grabbing: 'holding', gripping: 'holding', clutching: 'holding', grasping: 'holding', eating: 'eating', eat: 'eating', eats: 'eating', munching: 'eating', chewing: 'eating', chomping: 'eating', biting: 'eating', devouring: 'eating',
+  fighting: 'fighting', fight: 'fighting', battling: 'fighting', battles: 'fighting', wrestling: 'fighting', dueling: 'fighting', attacking: 'fighting', versus: 'fighting', vs: 'fighting', against: 'fighting', confronting: 'fighting', sparring: 'fighting',
   riding: 'riding', rides: 'riding', mounting: 'riding',
 };
-const CONNECT = new Set('with wearing holding carrying eating eats munching biting devouring fighting fight battling battles wrestling dueling attacking versus vs against riding rides mounting has have having plus featuring using sporting rocking and on under'.split(' '));
+const CONNECT = new Set('with wearing dressed holding carry carrying grabbing gripping clutching grasping eating eat eats munching chewing chomping biting devouring fighting fight battling battles wrestling dueling attacking versus vs against confronting sparring riding rides mounting has have having plus featuring using sporting rocking and on under beside alongside'.split(' '));
 
 const LEX = new Map(), ACC = new Map();
 for (const line of LEX_SRC) { const [names, arch, pre] = line.split('|'); const preset = {}; for (const kv of (pre || '').trim().split(/\s+/).filter(Boolean)) { const [k, v] = kv.split('='); preset[k] = isNaN(+v) ? v : +v; } for (const n of names.trim().split(/\s+/)) if (!LEX.has(n)) LEX.set(n, { arch, preset, name: names.trim().split(/\s+/)[0], word: n, species: CHARACTER_VOCAB.speciesByWord[n] || null }); }
@@ -248,6 +248,23 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------------- understanding a description ---------------- */
 function understand(text, lessons = []) {
   const notes = []; let raw = String(text || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9\s'-]/g, ' ');
+  // Normalize natural-language bridges before token parsing. These phrases
+  // describe relationships between requested parts/subjects rather than nouns.
+  const bridgeAliases = [
+    [/\b(?:as well as|plus also)\b/g, ' and '],
+    [/\b(?:along with|together with|in addition to|alongside|beside|next to|side by side with)\b/g, ' with '],
+    [/\b(?:attached to|connected to|joined to|stuck to|fastened to)\b/g, ' with '],
+    [/\b(?:on top of|sitting on top of|standing on top of|placed on top of)\b/g, ' on '],
+    [/\b(?:underneath|beneath|below)\b/g, ' under '],
+    [/\b(?:holding onto|holds|held by)\b/g, ' holding '],
+    [/\b(?:grabs|grabbed|gripping|clutching|grasps|grasping)\b/g, ' holding '],
+    [/\b(?:chews|chewed|chewing|chomps|chomping|takes a bite of|taking a bite of)\b/g, ' eating '],
+    [/\b(?:battles against|fights against|goes up against|going up against)\b/g, ' fighting '],
+    [/\b(?:dressed in|dressed with|wears)\b/g, ' wearing '],
+    [/\b(?:while|whilst|as it|as they|that is|which is|who is|who's|that's|which's)\b/g, ' '],
+    [/\b(?:in front of|in the back of|at the side of)\b/g, ' with '],
+  ];
+  for (const [pattern, replacement] of bridgeAliases) raw = raw.replace(pattern, replacement);
   raw = raw.replace(/\bprint[- ]in[- ]place\b/g, 'articulated');
   const applied = [];
   for (const L of lessons) { if (!L || L.active === 0) continue; const toks = String(L.phrase || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !STOP.has(x)).map(stem); if (!toks.length) continue; const have = new Set(raw.split(/[^a-z0-9]+/).map(stem)); if (toks.every((t) => have.has(t) || [...have].some((h) => h.length > 4 && t.length > 4 && lev(h, t, 1) <= 1))) applied.push(L); }
