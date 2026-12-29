@@ -523,10 +523,43 @@ function bird(o, bp, M) {
     o.e(H[0]+hr*.92,H[1]+hr*.28,z*hr*.82,1.7,1.9,1.3);
   }
   if(/owl/.test((bp.subject&&bp.subject.word)||'')) {
-    for(const z of [-1,1]) { o.ring(H[0]+hr*.75,H[1],z*hr*.48,hr*.35,1.05,12,'yz',1.05); o.n(H[0]-1,H[1]+hr+2,z*hr*.55,2.4,6); }
+    for(const z of [-1,1]) {
+      const eyeZ=z*hr*.48, eyeX=H[0]+hr*.75;
+      /* Layered facial disks and brow ridges frame the eyes like an owl's mask. */
+      o.e(H[0]+hr*.38,H[1],z*hr*.48,hr*.15,hr*.78,hr*.62);
+      o.ring(eyeX,H[1],eyeZ,hr*.42,1.05,16,'yz',1.05);
+      o.ring(eyeX+.15,H[1],eyeZ,hr*.25,.72,12,'yz',.72);
+      o.k([H[0]+hr*.45,H[1]+hr*.42,eyeZ-z*hr*.12],[H[0]+hr*.95,H[1]+hr*.62,eyeZ],1.15,.7);
+      o.n(H[0]-1,H[1]+hr+2,z*hr*.55,2.4,6);
+      /* Cheek feather tufts and three raised chest-feather rows. */
+      for(let feather=0;feather<3;feather++) {
+        o.k([H[0]+hr*.2,H[1]-hr*.25-feather*1.5,z*hr*.7],
+            [H[0]-hr*.25-feather*1.1,H[1]-hr*.55-feather*2,z*hr*1.02],.75,.35);
+      }
+    }
+    for(let row=0;row<3;row++) for(let col=0;col<4;col++) {
+      const x=RX*.38-col*RX*.16, y=by-RY*.1-row*2.2;
+      o.e(x,y,(col%2?1:-1)*RZ*.74,1.5,1.25,.8);
+    }
+    for(const z of [-1,1]) {
+      o.k([RX*.18,2,z*RZ*.4],[RX*.22,1,z*(RZ*.4+2)],.9,.45);
+      o.k([RX*.22,1,z*(RZ*.4+2)],[RX*.32,1.4,z*(RZ*.4+4)],.7,.3);
+    }
   }
   if(/peacock/.test((bp.subject&&bp.subject.word)||'')) {
-    for(let i=-3;i<=3;i++) { const x=-RX-7-Math.abs(i)*1.2,y=by+8+(3-Math.abs(i))*2,z=i*4; o.k([-RX*.85,by-2,0],[x,y,z],1.5,.8); o.e(x,y,z,2.5,3.5,1.2); }
+    for(let i=-4;i<=4;i++) {
+      const x=-RX-7-Math.abs(i)*1.2,y=by+8+(4-Math.abs(i))*2,z=i*4.2;
+      o.k([-RX*.85,by-2,0],[x,y,z],1.5,.8);
+      o.e(x,y,z,2.5,3.5,1.2);
+      /* Raised concentric eye-spots give each tail feather its characteristic tip. */
+      o.e(x-1.2,y+1.4,z,1.1,2.2,.95);
+      o.e(x-1.9,y+1.5,z,1.0,1.55,.8);
+      o.ring(x-2.2,y+1.5,z,1.55,.42,10,'yz',.42);
+    }
+    for(let row=0;row<3;row++) for(let col=0;col<5;col++) {
+      const x=-RX*.25-col*RX*.12, z=(col-2)*RZ*.2, y=by+RY*.35-row*2.1;
+      o.e(x,y,z,1.25,1.55,1.0);
+    }
   }
   o.A = { head: H, hr, headTop: [H[0] - 1, H[1] + hr * .9, 0], back: [-RX * .2, by + RY * .9, 0], side: RZ + 2, hand: [RX * .5, by - RY * .2, RZ + 8], top: H[1] + hr, front: H[0] + hr + bl, rx: RX, rz: RZ, backX: -RX, backY: by, radius: Math.max(RX * 1.25, 14), mouth: [H[0] + hr * .8 + bl, H[1] - hr * .35, 0], needsBase: true, torsoY: by, torsoR: RZ, neck: [H[0] - hr, H[1] - hr, 0] };
 }
