@@ -249,7 +249,8 @@ async function assistInner(text, t, res, ctx, cfg = aikb.DEFAULT_CFG) {
     res.reply = `${extra.listReply(products.length > 1 ? 'Here are the best matches from our store:' : 'This is the best match from our store:', products)} ${notes.join(' ')}${nums.color && products.some((p) => p.colors.some((c) => c.name.toLowerCase() === nums.color.toLowerCase() && !c.available)) ? ` Suggested alternatives: ${[...new Set(products.flatMap((p) => p.colors.filter((c) => c.available).map((c) => c.name)))].slice(0, 4).join(', ')}.` : ''}`.trim();
   } else {
     const query = cleanQuery(text) || text;
-    const terms = query.toLowerCase().match(/[a-z][a-z'-]{1,}/g) || [];
+    const ignoredQuestionWords = new Set(['what','which','who','where','when','why','how','are','is','am','was','were','do','does','did','can','could','would','should','will','the','a','an','and','or','of','to','for','in','on','at','with','you','your','ye','we','our','me','my','today','now','please','best','top','popular','models','model','items','item','products','product']);
+    const terms = (query.toLowerCase().match(/[a-z][a-z'-]{1,}/g) || []).filter((term) => !ignoredQuestionWords.has(term));
     let known = null;
     for (const term of terms.slice(0, 4)) { try { known = await language.lookupDefinition(term); } catch { known = null; } if (known && known.senses?.length) break; }
     if (known && known.senses?.length) {
