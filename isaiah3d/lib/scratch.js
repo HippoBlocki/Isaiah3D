@@ -248,7 +248,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------------- understanding a description ---------------- */
 function understand(text, lessons = []) {
   const notes = []; let raw = String(text || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9\s'-]/g, ' ');
-  raw = raw.replace(/\\bprint[- ]in[- ]place\\b/g, 'articulated');
+  raw = raw.replace(/\bprint[- ]in[- ]place\b/g, 'articulated');
   const applied = [];
   for (const L of lessons) { if (!L || L.active === 0) continue; const toks = String(L.phrase || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !STOP.has(x)).map(stem); if (!toks.length) continue; const have = new Set(raw.split(/[^a-z0-9]+/).map(stem)); if (toks.every((t) => have.has(t) || [...have].some((h) => h.length > 4 && t.length > 4 && lev(h, t, 1) <= 1))) applied.push(L); }
   applied.sort((a, b) => String(b.phrase).length - String(a.phrase).length);
