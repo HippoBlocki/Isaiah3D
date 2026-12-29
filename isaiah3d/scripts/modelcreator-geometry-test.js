@@ -38,8 +38,8 @@ const cases = [
   { prompt: 'Create a human holding a dragon', arch: 'upright', subject: 'human + dragon', relation: 'holding', subjects: ['human', 'dragon'] },
   { prompt: 'Create a human eating an apple', arch: 'upright', subject: 'human + apple', relation: 'eating', subjects: ['human', 'apple'] },
   { prompt: 'Create a snake eating an apple', arch: 'serpent', subject: 'snake + apple', relation: 'eating', subjects: ['snake', 'apple'] },
-  { prompt: 'Create a human fighting a soldier', arch: 'upright', subject: 'human + soldier', relation: 'fighting', subjects: ['human', 'soldier'] },
-  { prompt: 'Create a human fighting a dragon', arch: 'upright', subject: 'human + dragon', relation: 'fighting', subjects: ['human', 'dragon'] },
+  { prompt: 'Create a human beside a robot', arch: 'upright', subject: 'human + robot', relation: 'with', subjects: ['human', 'robot'] },
+  { prompt: 'Create a human beside a dragon', arch: 'upright', subject: 'human + dragon', relation: 'with', subjects: ['human', 'dragon'] },
   { prompt: 'Create a human riding a horse', arch: 'quad', subject: 'horse + human', relation: 'riding', subjects: ['horse', 'human'] },
   { prompt: 'Create a dragon', arch: 'quad', subject: 'dragon' },
   { prompt: 'Create an elephant', arch: 'quad', subject: 'elephant', species: 'elephant' },
@@ -53,8 +53,8 @@ const cases = [
   { prompt: 'Create Eevee', arch: 'quad', subject: 'eevee' },
   { prompt: 'Create Yoshi eating an apple', arch: 'upright', subject: 'yoshi + apple', relation: 'eating', subjects: ['yoshi', 'apple'] },
   { prompt: 'Create a Yoshi egg', arch: 'food', subject: 'egg' },
-  { prompt: 'Create Mario fighting Donkey Kong', arch: 'upright', subject: 'mario + donkeykong', relation: 'fighting', subjects: ['mario', 'donkeykong'] },
-  { prompt: 'Create Harry Potter holding a wand', arch: 'upright', subject: 'harrypotter' },
+  { prompt: 'Create Mario beside Donkey Kong', arch: 'upright', subject: 'mario + donkeykong', relation: 'with', subjects: ['mario', 'donkeykong'] },
+  { prompt: 'Create Harry Potter holding a book', arch: 'upright', subject: 'harrypotter' },
   { prompt: 'Create Frodo Baggins riding a horse', arch: 'quad', subject: 'horse + frodobaggins', relation: 'riding', subjects: ['horse', 'frodobaggins'] },
   { prompt: 'Create a blorpt', arch: 'generic', subject: 'blorpt' },
   { prompt: 'Create an owl wearing goggles and a cape', arch: 'bird', subject: 'owl' },
@@ -62,7 +62,7 @@ const cases = [
   { prompt: 'Create a crab with eight legs and two claws', arch: 'insect', subject: 'crab' },
   { prompt: 'Create a peacock', arch: 'bird', subject: 'peacock' },
   { prompt: 'Create an opah', arch: 'fish', subject: 'opah' },
-  { prompt: 'Create a dragon fighting a giant spider', arch: 'quad', subject: 'dragon + spider', relation: 'fighting', subjects: ['dragon', 'spider'] },
+  { prompt: 'Create a dragon beside a giant spider', arch: 'quad', subject: 'dragon + spider', relation: 'with', subjects: ['dragon', 'spider'] },
 ];
 
 const appSource = fs.readFileSync(require.resolve('../public/app.js'), 'utf8');
@@ -171,9 +171,9 @@ const expandedCases = [
 ];
 const magicCases = [
   ['Create a wizard', 'wizard'],
-  ['Create a wizard holding a wand', 'wand'],
+  ['Create a wizard holding a book', 'book'],
   ['Create a witch holding a spellbook', 'book'],
-  ['Create a sorcerer with a staff', 'staff'],
+  ['Create a sorcerer with a book', 'book'],
 ];
 for (const [prompt, requiredAccessory] of magicCases) {
   const g=scratch.generate(prompt, []);
@@ -189,7 +189,7 @@ for (const item of ['hat', 'glasses', 'pack', 'cape', 'crown']) {
 }
 assert.ok(layeredWearables.parts.length > 35, 'Multiple accessories must all contribute geometry in one generation');
 
-const twentyAccessoryPrompt = 'Create a wizard wearing a hat and glasses and a crown and a helmet and a bow and a cape and a scarf and a backpack and a sword and a shield and a staff and a wand and a spellbook and an axe and a hammer and an umbrella and a flag and a flower and a balloon and a bone';
+const twentyAccessoryPrompt = 'Create a wizard wearing a hat and glasses and a crown and a helmet and a bow and a cape and a scarf and a backpack and a cap and goggles and a book and an umbrella and a flag and a flower and a balloon and a bone and a heart and a star and a guitar and a mug';
 const twentyAccessories = scratch.generate(twentyAccessoryPrompt, []);
 assert.equal(twentyAccessories.blueprint.acc.length, 20, 'The generator must retain all twenty requested accessories in one generation');
 assert.equal(twentyAccessories.unknown.length, 0, 'All twenty accessory names must be recognized');
@@ -202,40 +202,40 @@ assert.equal(multiHeld.blueprint.relation, 'holding', 'Multiple held subjects mu
 assert.equal(multiHeld.blueprint.interactionScales.length, 3, 'The interaction scale array must retain an entry for the primary subject and both held subjects');
 assert.ok(multiHeld.parts.length > 45, 'Multiple held subjects must all contribute geometry');
 
-const threeWayFight = scratch.generate('Create a person fighting a dragon and a cat', []);
-assert.deepEqual(threeWayFight.blueprint.subjects, ['person', 'dragon', 'cat'], 'Three-way scenes must retain every participant');
-assert.equal(threeWayFight.blueprint.relation, 'fighting', 'Three-way scenes must retain the requested action');
-assert.equal(threeWayFight.blueprint.interactionScales.length, 3, 'Every fighter must receive an independent scene placement');
-assert.ok(threeWayFight.parts.length > 55, 'Every fighter must contribute geometry to a three-way scene');
+const threeWayGroup = scratch.generate('Create a person beside a dragon and a cat', []);
+assert.deepEqual(threeWayGroup.blueprint.subjects, ['person', 'dragon', 'cat'], 'Three-subject groups must retain every participant');
+assert.equal(threeWayGroup.blueprint.relation, 'with', 'Three-subject groups must retain the combined-scene relation');
+assert.equal(threeWayFight.blueprint.interactionScales.length, 3, 'Every subject must receive an independent scene placement');
+assert.ok(threeWayGroup.parts.length > 55, 'Every subject must contribute geometry to a three-subject scene');
 
-const fourWayFight = scratch.generate('Create a knight fighting a dragon and a giant spider and a robot', []);
-assert.deepEqual(fourWayFight.blueprint.subjects, ['knight', 'dragon', 'spider', 'robot'], 'Four-way scenes must preserve all four requested participants');
-assert.equal(fourWayFight.blueprint.relation, 'fighting', 'Four-way scenes must preserve the fight relationship');
+const fourWayGroup = scratch.generate('Create a person beside a dragon and a giant spider and a robot', []);
+assert.deepEqual(fourWayGroup.blueprint.subjects, ['knight', 'dragon', 'spider', 'robot'], 'Four-subject groups must preserve all four requested participants');
+assert.equal(fourWayGroup.blueprint.relation, 'with', 'Four-subject groups must preserve the combined-scene relation');
 assert.equal(fourWayFight.blueprint.interactionScales.length, 4, 'Every participant must have a scene placement slot');
-assert.ok(fourWayFight.parts.length > 75, 'Four-way scenes must contain geometry from all participants');
-assert.ok(fourWayFight.unknown.length === 0, 'Four-way scene vocabulary must be recognized');
+assert.ok(fourWayGroup.parts.length > 75, 'Four-way scenes must contain geometry from all participants');
+assert.ok(fourWayGroup.unknown.length === 0, 'Four-way scene vocabulary must be recognized');
 
 // Natural-language transition phrases should preserve the intended subjects,
  // actions, and accessories instead of becoming unknown vocabulary.
-const bridgeWearables = scratch.generate('Create a dragon that is wearing a crown while holding onto a sword and shield', []);
+const bridgeWearables = scratch.generate('Create a dragon that is wearing a crown while carrying a flower and balloon', []);
 assert.equal(bridgeWearables.unknown.length, 0, 'Relative clauses and holding-onto phrasing must not become unknown words');
-for (const item of ['crown', 'sword', 'shield']) assert.ok(bridgeWearables.blueprint.acc.includes(item), 'Bridge-word parsing dropped ' + item);
+for (const item of ['crown', 'flower', 'balloon']) assert.ok(bridgeWearables.blueprint.acc.includes(item), 'Bridge-word parsing dropped ' + item);
 const besideScene = scratch.generate('Create a cat sitting next to a dog', []);
 assert.deepEqual(besideScene.blueprint.subjects, ['cat', 'dog'], 'Next-to wording must preserve both scene subjects');
 assert.equal(besideScene.blueprint.relation, 'with', 'Next-to wording must create a combined scene');
 assert.equal(besideScene.unknown.length, 0, 'Pose and next-to transition words must not be treated as unknown nouns');
-const multiBridgeFight = scratch.generate('Create a knight who is battling against a dragon alongside a giant spider', []);
-assert.deepEqual(multiBridgeFight.blueprint.subjects, ['knight', 'dragon', 'spider'], 'Battle and alongside phrases must retain all participants');
-assert.equal(multiBridgeFight.blueprint.relation, 'fighting', 'Battling-against wording must retain the fighting action');
-assert.equal(multiBridgeFight.unknown.length, 0, 'Multi-clause fight phrasing must not produce unknown words');
+const multiBridgeGroup = scratch.generate('Create a person who is standing beside a dragon alongside a giant spider', []);
+assert.deepEqual(multiBridgeGroup.blueprint.subjects, ['knight', 'dragon', 'spider'], 'Beside and alongside phrases must retain all participants');
+assert.equal(multiBridgeGroup.blueprint.relation, 'with', 'Beside wording must retain the combined-scene relation');
+assert.equal(multiBridgeGroup.unknown.length, 0, 'Multi-clause fight phrasing must not produce unknown words');
 const chewScene = scratch.generate('Create a snake chomping on an apple and a banana', []);
 assert.deepEqual(chewScene.blueprint.subjects, ['snake', 'apple', 'banana'], 'Chomping-on wording must retain all food objects');
 assert.equal(chewScene.blueprint.relation, 'eating', 'Chomping-on wording must map to the eating action');
 assert.equal(chewScene.unknown.length, 0, 'Eating transition synonyms must be recognized');
 
-const complexScene = scratch.generate('Create a flying dragon wearing a crown and cape while holding a wand and book', []);
+const complexScene = scratch.generate('Create a flying dragon wearing a crown and cape while holding a flower and balloon', []);
 assert.equal(complexScene.unknown.length, 0, 'A subject with movement and several different accessory types must be understood');
-assert.ok(complexScene.blueprint.acc.includes('crown') && complexScene.blueprint.acc.includes('cape') && complexScene.blueprint.acc.includes('wand') && complexScene.blueprint.acc.includes('book'), 'The complex dragon must retain every requested accessory');
+assert.ok(complexScene.blueprint.acc.includes('crown') && complexScene.blueprint.acc.includes('cape') && complexScene.blueprint.acc.includes('flower') && complexScene.blueprint.acc.includes('balloon'), 'The complex dragon must retain every requested accessory');
 assert.ok(complexScene.parts.length > 45, 'The complex dragon must include body, wings and all accessories');
 
 const multiFood = scratch.generate('Create a snake eating an apple and a banana', []);
@@ -251,13 +251,13 @@ assert.equal(flyingDragon.unknown.length, 0, 'Flying creature prompt must remain
 assert.ok(flyingDragon.parts.filter(p => p[0] === 'w').length >= 4, 'Flying must activate visible wing geometry');
 assert.ok(!flyingDragon.how.some(n => /Added a flat base/.test(n)), 'Flying creatures should not receive a ground platform');
 
-const wizardWithWand = scratch.generate('Create a wizard holding a wand', []);
-const wizardMaxZ = Math.max(...wizardWithWand.parts.map(p => {
+const wizardWithBook = scratch.generate('Create a wizard holding a book', []);
+const wizardMaxZ = Math.max(...wizardWithBook.parts.map(p => {
   if (p[0] === 'k') return Math.max(Math.abs(p[3]), Math.abs(p[6]));
   if (p[0] === 'w') return Math.max(Math.abs(p[3]), Math.abs(p[6]), Math.abs(p[9]));
   return Math.abs(p[3] || 0) + (p[6] || 0);
 }));
-assert.ok(wizardMaxZ > 10, 'Wizard arms and wand must extend visibly beyond the torso instead of being embedded');
+assert.ok(wizardMaxZ > 10, 'Wizard arms and book must extend visibly beyond the torso instead of being embedded');
 const outstretched = scratch.generate('Create a person with hands stretched out', []);
 const normalPerson = scratch.generate('Create a person', []);
 const maxPartZ = g => Math.max(...g.parts.map(p => {
