@@ -57,6 +57,12 @@ const cases = [
   { prompt: 'Create Harry Potter holding a wand', arch: 'upright', subject: 'harrypotter' },
   { prompt: 'Create Frodo Baggins riding a horse', arch: 'quad', subject: 'horse + frodobaggins', relation: 'riding', subjects: ['horse', 'frodobaggins'] },
   { prompt: 'Create a blorpt', arch: 'generic', subject: 'blorpt' },
+  { prompt: 'Create an owl wearing goggles and a cape', arch: 'bird', subject: 'owl' },
+  { prompt: 'Create a robot holding a wrench and wearing a helmet', arch: 'upright', subject: 'robot + wrench', relation: 'holding', subjects: ['robot', 'wrench'] },
+  { prompt: 'Create a crab with eight legs and two claws', arch: 'insect', subject: 'crab' },
+  { prompt: 'Create a peacock', arch: 'bird', subject: 'peacock' },
+  { prompt: 'Create an opah', arch: 'fish', subject: 'opah' },
+  { prompt: 'Create a dragon fighting a giant spider', arch: 'quad', subject: 'dragon + spider', relation: 'fighting', subjects: ['dragon', 'spider'] },
 ];
 
 const appSource = fs.readFileSync(require.resolve('../public/app.js'), 'utf8');
