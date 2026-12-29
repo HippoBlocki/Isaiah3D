@@ -490,7 +490,16 @@ function bird(o, bp, M) {
   if (cnt('crest', 0)) for (let i = 0; i < 3; i++) o.e(H[0] - 1 - i * 1.4, H[1] + hr * .9 + i * (i === 1 ? 1 : .3), 0, 1.5, 2.8 - i * .4, 1.2);
   if (str('ears', 'none') === 'tufts') for (const z of [1, -1]) o.n(H[0] - 1, H[1] + hr + 1.8, z * hr * .6, 1.8, 5);
   const nW = cnt('wings', 2), flying = bp.flags.wings || nW > 2 || /flying|soaring|flight/.test(bp.raw || '');
-  if (flying) wings(o, [RX * .1, by + RY * .45, RZ * .7], Math.max(2, nW), pr('wing') * .8, 1, 1.2, .7); else for (const z of [1, -1]) o.e(-RX * .1, by + (stand ? -1 : RY * .1), z * (RZ * (stand ? .93 : .78)), RX * (stand ? .5 : .72), RY * (stand ? .62 : .6), stand ? 1.5 : RZ * .36);
+  if (flying) wings(o, [RX * .1, by + RY * .45, RZ * .7], Math.max(2, nW), pr('wing') * .8, 1, 1.2, .7);
+  else for (const z of [1, -1]) {
+    if(owl) {
+      o.e(-RX*.12,by+RY*.05,z*RZ*.78,RX*.42,RY*.5,RZ*.22);
+      for(let feather=0;feather<5;feather++) {
+        const x=RX*.12-feather*RX*.13, y=by+RY*.22-feather*2;
+        o.k([x,y,z*RZ*.82],[x-RX*.35,y-RY*.42-feather,z*(RZ+2.8)],1.35,.45);
+      }
+    } else o.e(-RX * .1, by + (stand ? -1 : RY * .1), z * (RZ * (stand ? .93 : .78)), RX * (stand ? .5 : .72), RY * (stand ? .62 : .6), stand ? 1.5 : RZ * .36);
+  }
   const tl = owl ? 'short' : str('tail', 'fan');
   if (peacock) {
     /* The peacock fan is arranged in the visible side plane, not hidden along depth. */
@@ -538,15 +547,18 @@ function bird(o, bp, M) {
     o.e(H[0]+hr*.92,H[1]+hr*.28,z*hr*.82,1.7,1.9,1.3);
   }
   if(owl) {
+    o.k([H[0]+hr*.72,H[1]-hr*.18,0],[H[0]+hr*1.02,H[1]-hr*.88,0],1.8,.18);
     for(const z of [-1,1]) {
       const eyeZ=z*hr*.46, eyeX=H[0]+hr*.98;
       /* Forward-facing raised facial disks, eye rims, pupils and brow ridges. */
-      o.e(H[0]+hr*.7,H[1],z*hr*.46,2.8,hr*.78,hr*.62);
-      o.ring(eyeX,H[1],eyeZ,hr*.43,1.15,18,'yz',1.15);
-      o.ring(eyeX+.55,H[1],eyeZ,hr*.25,.8,14,'yz',.8);
-      o.e(eyeX+1.2,H[1],eyeZ,1.5,1.7,1.35);
-      o.k([H[0]+hr*.65,H[1]+hr*.43,eyeZ-z*hr*.1],[H[0]+hr*1.18,H[1]+hr*.62,eyeZ],1.3,.72);
-      o.n(H[0]-1,H[1]+hr+2,z*hr*.55,2.4,6);
+      o.e(H[0]+hr*.62,H[1],z*hr*.46,2.2,hr*.72,hr*.58);
+      /* A shallow socket keeps the eye ring defined instead of blending into a round bump. */
+      o.cut('s',eyeX-.45,H[1],eyeZ,2.0,2.15,1.8);
+      o.ring(eyeX,H[1],eyeZ,hr*.31,.68,14,'yz',.68);
+      o.e(eyeX-.35,H[1],eyeZ,1.05,1.15,.95);
+      o.k([H[0]+hr*.65,H[1]+hr*.43,eyeZ-z*hr*.1],[H[0]+hr*1.12,H[1]+hr*.58,eyeZ],1.1,.6);
+      o.n(H[0]-1,H[1]+hr+1.2,z*hr*.55,1.6,3.6);
+      o.k([H[0]-1,H[1]+hr*.82,z*hr*.55],[H[0]-2,H[1]+hr*1.1,z*hr*.68],1.0,.35);
       /* Short cheek feather tufts and overlapping breast plumage. */
       for(let feather=0;feather<4;feather++) {
         o.k([H[0]+hr*.35,H[1]-hr*.18-feather*1.4,z*hr*.65],
@@ -587,7 +599,7 @@ function fish(o, bp, M) {
     }
   } else if (tf === 'fluke') { for (const z of [1, -1]) o.w([tx + 3, by, 0], [tx - 14, by + 3, z * 17], [tx - 6, by - 1, z * 2], 1.7); o.k([tx + RX * .4, by, 0], [tx - 6, by + 2, 0], RY * .45, 2.5); }
   else { o.w([tx + 4, by, 0], [tx - 16, by + 16, 0], [tx - 10, by, 0], 1.7); o.w([tx + 4, by, 0], [tx - 16, by - 16, 0], [tx - 10, by, 0], 1.7); o.k([tx + 8, by, 0], [tx - 6, by, 0], 2.5, 2); }
-  const dr = pr('dorsal') || 1; o.w([RX * .35, by + RY * .8, 0], [-RX * .25, by + RY * .9, 0], [-RX * .05, by + RY + 13 * dr, 0], 1.7);
+  const dr = pr('dorsal') || 1; o.w([RX * .35, by + RY * .8, 0], [-RX * .25, by + RY * .9, 0], [-RX * .05, by + RY + (fishKind==='opah' ? 5 : 13) * dr, 0], 1.7);
   o.k([0, 2, 0], [0, by - RY * .5, 0], 3.2, 2.4); /* support rod to the base so it can stand */
   if(fishKind==='opah') {
     /* Opah (moonfish): deep, laterally compressed disc with tall dorsal/anal fins,
@@ -596,9 +608,9 @@ function fish(o, bp, M) {
     o.e(RX*.12,by+RY*.08,0,RX*.82,RY*.92,RZ*1.18);
     o.k([RX*.72,by+RY*.02,0],[RX*1.02,by,0],1.8,1.1);
     o.e(RX*.98,by,0,2.6,2.1,2.4);
-    o.w([RX*.18,by+RY*.82,0],[-RX*.28,by+RY*1.15,0],[-RX*.02,by+RY*2.0,0],2.0);
-    o.w([-RX*.2,by+RY*.78,0],[-RX*.65,by+RY*1.18,0],[-RX*.48,by+RY*1.85,0],1.8);
-    o.w([RX*.18,by-RY*.72,0],[-RX*.3,by-RY*.9,0],[-RX*.08,by-RY*1.75,0],1.8);
+    o.w([RX*.18,by+RY*.68,0],[-RX*.28,by+RY*.82,0],[-RX*.02,by+RY*1.16,0],1.8);
+    o.w([-RX*.2,by+RY*.66,0],[-RX*.55,by+RY*.84,0],[-RX*.42,by+RY*1.12,0],1.5);
+    o.w([RX*.18,by-RY*.68,0],[-RX*.3,by-RY*.82,0],[-RX*.08,by-RY*1.16,0],1.6);
     o.w([-RX*.5,by-RY*.2,0],[-RX*.95,by-RY*.48,0],[-RX*.82,by+RY*.42,0],1.6);
     for(const z of [-1,1]) {
       o.w([RX*.05,by+RY*.05,z*RZ*.82],[RX*.5,by-RY*.08,z*RZ*2.25],[-RX*.4,by-RY*.45,z*RZ*2.0],2.2);
@@ -613,8 +625,8 @@ function fish(o, bp, M) {
     }
     for(let ray=0;ray<7;ray++) {
       const t=ray/6;
-      o.k([-RX*.1-t*RX*.18,by+RY*(.86+t*.22),0],
-          [-RX*.32-t*RX*.22,by+RY*(1.12+t*.72),0],.8,.35);
+      o.k([-RX*.1-t*RX*.18,by+RY*(.86+t*.08),0],
+          [-RX*.32-t*RX*.22,by+RY*(1.12+t*.08),0],.9,.55);
     }
     for(let i=0;i<5;i++) {
       const x=-RX*.35+i*RX*.13;
