@@ -212,7 +212,7 @@ const DIALECT_EXPANSIONS = [
   [/\\bwalkin'\\b/gi, 'walking'],
   [/\\bthinkin'\\b/gi, 'thinking'],
   [/\\btryin'\\b/gi, 'trying'],
-  [/\\b arvo\\b/gi, ' afternoon'],
+  [/\\barvo\\b/gi, 'afternoon'],
   [/\\bbrekkie\\b/gi, 'breakfast'],
   [/\\bservo\\b/gi, 'gas station'],
   [/\\bmozzie\\b/gi, 'mosquito'],
