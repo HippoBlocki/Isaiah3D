@@ -171,8 +171,62 @@ function slangWords() {
   return Object.keys(SLANG);
 }
 
+// Normalize common written dialect and historical-English forms into plain English before intent/search matching.
+const DIALECT_EXPANSIONS = [
+  [/\\b(?:yea|ye)\\s+olde?\\b/gi, 'the old'],
+  [/\\b(?:yea|ye)\\s+old\\b/gi, 'the old'],
+  [/\\bforsooth\\b/gi, 'indeed'],
+  [/\\bprithee\\b/gi, 'please'],
+  [/\\bwherefore\\b/gi, 'why'],
+  [/\\bwhence\\b/gi, 'from where'],
+  [/\\bthou\\s+art\\b/gi, 'you are'],
+  [/\\bthou\\b/gi, 'you'],
+  [/\\bthee\\b/gi, 'you'],
+  [/\\bthy\\b/gi, 'your'],
+  [/\\bthine\\b/gi, 'yours'],
+  [/\\bthyselves\\b/gi, 'yourselves'],
+  [/\\bthyself\\b/gi, 'yourself'],
+  [/\\bdost\\b/gi, 'do'],
+  [/\\bdoth\\b/gi, 'does'],
+  [/\\bhast\\b/gi, 'have'],
+  [/\\bhath\\b/gi, 'has'],
+  [/\\bwilt\\b/gi, 'will'],
+  [/\\bshalt\\b/gi, 'shall'],
+  [/\\b(can\s*st|canst)\\b/gi, 'can'],
+  [/\\bwherefore\\b/gi, 'why'],
+  [/\\bwhat\s* sayest\\b/gi, 'what do you say'],
+  [/\\bwhat\s* thinkest\\b/gi, 'what do you think'],
+  [/\\b' tis\\b|\\btis\\b/gi, 'it is'],
+  [/\\b'twas\\b/gi, 'it was'],
+  [/\\baye\\b/gi, 'yes'],
+  [/\\bnay\\b/gi, 'no'],
+  [/\\banon\\b/gi, 'soon'],
+  [/\\by'all\\b|\\byall\\b/gi, 'you all'],
+  [/\\bhowdy\\b/gi, 'hello'],
+  [/\\bfixin'\\s+to\\b|\\bfixing\\s+to\\b/gi, 'about to'],
+  [/\\bmight\\s+could\\b/gi, 'could'],
+  [/\\bover\\s+yonder\\b|\\bout\\s+yonder\\b/gi, 'over there'],
+  [/\\bg'day\\b|\\bgday\\b/gi, 'hello'],
+  [/\\bgoin'\\b/gi, 'going'],
+  [/\\bworkin'\\b/gi, 'working'],
+  [/\\bwalkin'\\b/gi, 'walking'],
+  [/\\bthinkin'\\b/gi, 'thinking'],
+  [/\\btryin'\\b/gi, 'trying'],
+  [/\\barvo\\b/gi, 'afternoon'],
+  [/\\bbrekkie\\b/gi, 'breakfast'],
+  [/\\bservo\\b/gi, 'gas station'],
+  [/\\bmozzie\\b/gi, 'mosquito'],
+  [/\\bloo\\b/gi, 'bathroom'],
+  [/\\bqueue\\b/gi, 'line'],
+  [/\\bcheers\\b/gi, 'thanks'],
+  [/\\bbloke\\b/gi, 'man'],
+  [/\\bbrilliant\\b/gi, 'excellent'],
+  [/\\brubbish\\b/gi, 'trash']
+];
+
 function expandSlang(text) {
   let output = String(text || '');
+  for (const [pattern, expansion] of DIALECT_EXPANSIONS) output = output.replace(pattern, expansion);
   for (const [phrase, expansion] of SLANG_EXPANSIONS) {
     const escaped = phrase.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
     const re = new RegExp('(^|[^a-z0-9])' + escaped + '(?=$|[^a-z0-9])', 'gi');
