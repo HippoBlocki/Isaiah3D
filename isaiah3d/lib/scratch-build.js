@@ -506,7 +506,6 @@ function bird(o, bp, M) {
     for (let i = -2; i <= 2; i++) o.k([-RX * .85, by - RY * (stand ? .5 : 0), i * 1], [-RX - 12, by + (stand ? -RY * .6 : 2) + (2 - Math.abs(i)) * .6, i * 3.6], 2.1, .6);
   } else o.n(-RX - 1.5, by - RY * .3, 0, 2.6, 5);
   const nl2 = M.PRE.leg || 1; for (const z of [1, -1]) { o.limb([RX * .05, by - RY * .6, z * RZ * .4], [RX * .12, 1.6, z * RZ * .4], 1.6, 1.2); o.e(RX * .3, 1.2, z * RZ * .4, 4.2, 1.2, 2.3); }
-  const birdKind=(bp.subject&&bp.subject.species)||((bp.subject&&bp.subject.word)||'');
   if(birdKind==='penguin') {
     o.e(RX*.56,by,0,RX*.42,RY*.75,RZ*.45);
     for(const z of [-1,1]) {
