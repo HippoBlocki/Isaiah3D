@@ -436,7 +436,8 @@ function generate(text, lessons = []) {
   const holdingLayout = bp.relation === 'holding' && built.length > 1;
   const eatingLayout = bp.relation === 'eating' && built.length > 1;
   const ridingLayout = bp.relation === 'riding' && built.length > 1;
-  const fightingLayout = bp.relation === 'fighting' && built.length === 2;
+  const fightingLayout = bp.relation === 'fighting' && built.length >= 2;
+  const fightSpacing = fightingLayout ? Math.max(24, ...built.map((item) => { const b = boundsOfParts(item.o.P); return b[3] - b[0]; })) + 8 : 0;
   const interactionScales = [];
   let parts = [], cuts = [], radius = 0, needsBase = false, zoff = 0; const gap = 7;
   built.forEach((r, i) => {
@@ -444,16 +445,17 @@ function generate(text, lessons = []) {
     if (fightingLayout) {
       const sourceBounds = boundsOfParts(r.o.P);
       const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
-      const width = sourceBounds[3] - sourceBounds[0];
-      const targetCenterX = i === 0 ? -(width / 2 + 2.5) : (width / 2 + 2.5);
+      const targetCenterX = (i - (built.length - 1) / 2) * fightSpacing;
       const scale = 1;
       const dx = targetCenterX - centerX * scale;
       const dy = -sourceBounds[1] * scale;
       const centerZ = (sourceBounds[2] + sourceBounds[5]) / 2;
       const dz = -centerZ * scale;
-      /* A true 180-degree Y rotation (X and Z together) keeps triangle winding
-         intact, unlike a one-axis mirror that can detach wing membranes. */
-      transform = (part) => placeScaled(part, scale, dx, dy, dz, i === 1, centerX, i === 1, centerZ);
+      /* Spread every opponent into its own lane. Alternating turns face
+         participants toward the centre without overlapping a third or fourth
+         participant on the same right-hand position. */
+      const turn = i % 2 === 1;
+      transform = (part) => placeScaled(part, scale, dx, dy, dz, turn, centerX, turn, centerZ);
       interactionScales[i] = scale;
     } else if (holdingLayout && i > 0) {
       const main = built[0].o.A || {};
@@ -481,7 +483,7 @@ function generate(text, lessons = []) {
          This creates a small bite/contact point without burying the food in the head. */
       const foodHalfX = (sourceBounds[3] - sourceBounds[0]) * .5 * scale;
       const mouthDirection = main.mouthDirection || 1;
-      const target = [mouth[0] + mouthDirection * (foodHalfX - 3.5), mouth[1], mouth[2] || 0];
+      const target = [mouth[0] + mouthDirection * (foodHalfX - 3.5), mouth[1], (mouth[2] || 0) + (i - 1) * Math.max(5, hr * .85)];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
     } else if (ridingLayout && i > 0) {
@@ -493,7 +495,8 @@ function generate(text, lessons = []) {
       const seat = r.o.A?.seat || center;
       /* Leave the rider's feet on the mount's back while keeping the torso and
          head well above its silhouette; a tiny rider gets hidden by the mount. */
-      const target = [back[0] - 6, back[1] + 5.5, back[2] || 0];
+      const riderLane = i - 1;
+      const target = [back[0] - 6 + (riderLane % 2) * 3, back[1] + 5.5, (back[2] || 0) + riderLane * 8];
       transform = (part) => placeScaled(part, scale, target[0] - seat[0] * scale, target[1] - seat[1] * scale, target[2] - seat[2] * scale);
       interactionScales[i] = scale;
     } else if ((holdingLayout || eatingLayout || ridingLayout) && i === 0) {
