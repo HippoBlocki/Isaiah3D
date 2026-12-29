@@ -226,6 +226,26 @@ assert.ok(maxPartZ(outstretched) > maxPartZ(normalPerson) + 8, 'Outstretched-arm
 const snakeEating = scratch.generate('Create a snake eating an apple', []);
 assert.ok(!snakeEating.how.some(n => /Added a flat base/.test(n)), 'A snake eating food should not receive an automatic display platform');
 assert.ok(!snakeEating.parts.some(p => p[0] === 'b'), 'A snake eating an apple should not contain a generated rectangular platform');
+const flexiSnake = scratch.generate('Create an articulated flexi snake', []);
+assert.equal(flexiSnake.arch, 'serpent', 'Articulated snake must retain its snake body plan');
+assert.equal(flexiSnake.unknown.length, 0, 'Articulated and flexi modifiers must be recognized');
+assert.equal(flexiSnake.blueprint.flags.articulated, true, 'Articulated modifier must activate flat-print mode');
+assert.ok(!flexiSnake.parts.some(p => p[0] === 'b'), 'Flat articulated models must not receive a display platform');
+function partBounds(p) {
+  if (p[0] === 'k') { const r = Math.max(p[7], p[8]); return [Math.min(p[1], p[4]) - r, Math.min(p[2], p[5]) - r, Math.min(p[3], p[6]) - r, Math.max(p[1], p[4]) + r, Math.max(p[2], p[5]) + r, Math.max(p[3], p[6]) + r]; }
+  if (p[0] === 'w') return [Math.min(p[1], p[4], p[7]), Math.min(p[2], p[5], p[8]), Math.min(p[3], p[6], p[9]), Math.max(p[1], p[4], p[7]), Math.max(p[2], p[5], p[8]), Math.max(p[3], p[6], p[9])];
+  const [, x, y, z, a, b, d] = p;
+  const e = p[0] === 's' ? [a, b, d] : p[0] === 'b' ? [a / 2, b / 2, d / 2] : [a, b / 2, a];
+  return [x - e[0], y - e[1], z - e[2], x + e[0], y + e[1], z + e[2]];
+}
+const flexiBounds = flexiSnake.parts.reduce((acc, p) => {
+  const b = partBounds(p);
+  return [Math.min(acc[0], b[0]), Math.min(acc[1], b[1]), Math.min(acc[2], b[2]), Math.max(acc[3], b[3]), Math.max(acc[4], b[4]), Math.max(acc[5], b[5])];
+}, [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
+assert.ok(flexiBounds[4] - flexiBounds[1] >= 14 && flexiBounds[4] - flexiBounds[1] <= 16, 'Articulated models must be 10–20 mm high; default target is 15 mm');
+assert.ok(flexiBounds[5] - flexiBounds[2] > 10, 'Flattening must preserve the recognizable 2D silhouette length');
+assert.ok(flexiSnake.how.some(n => /15 mm vertical print height/.test(n)), 'The generated-model explanation must disclose the flat 15 mm profile');
+
 const detailedAnimalChecks = [
   ['Create a panda', 'bear'],
   ['Create a zebra', 'horse'],
