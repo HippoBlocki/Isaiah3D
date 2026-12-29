@@ -10,7 +10,7 @@ const SECTIONS = [
   ['announcements', 'Announcements', 'announcements'], ['settings', 'Settings', 'settings'], ['health', 'System health', 'health'], ['activity', 'Activity log', 'activity'], ['staff', 'Staff & permissions', 'owner'],
   ['aiteach', 'Teach the AI', 'aiteach'], ['unknownwords', 'Unknown model words', 'aiteach'], ['partners', 'Partners', 'owner'], ['partneritems', 'Partner items', 'owner'], ['messages', 'Messages', 'partner'],
 ];
-const can = (p) => me && (p === 'aiteach' ? (me.role === 'owner' || me.perms.includes('aiteach') || (me.role !== 'partner' && me.perms.includes('ai'))) : p === 'partner' ? me.role === 'partner' : p === 'owner' ? me.role === 'owner' : p === 'bundles' ? me.role !== 'partner' && can('products') : (me.role === 'owner' || me.perms.includes(p)));
+const can = (p) => me && (p === 'aiteach' ? (me.role === 'owner' || me.perms.includes('aiteach') || (me.role !== 'partner' && me.perms.includes('ai'))) : p === 'partner' ? (me.role === 'partner' || me.role === 'owner') : p === 'owner' ? me.role === 'owner' : p === 'bundles' ? me.role !== 'partner' && can('products') : (me.role === 'owner' || me.perms.includes(p)));
 const dollars = (c) => ((Number(c) || 0) / 100).toFixed(2);
 const pill = (cls, t) => `<span class="pill ${cls}">${esc(t)}</span>`;
 const fmtAt = (s) => (s ? new Date(s).toLocaleString() : '—');
@@ -531,7 +531,7 @@ async function thread(pid, box, owner) {
 }
 async function messages(el) {
   el.innerHTML = `${head('Messages')}<p class="muted">Your private messages with the owner and customers who purchased your items.</p><h3>Owner messages</h3><div class="panel" id="th"></div><h3 style="margin-top:22px">Customer conversations</h3><div id="buyer-threads"><p class="muted">Loading…</p></div>`;
-  await thread(0, $('#th'), false);
+  if (me.role === 'partner') await thread(0, $('#th'), false); else { $('#th').innerHTML = '<p class="muted">Customer messages about your own Isaiah 3D items appear below.</p>'; }
   const list = await api('/admin/customer-threads');
   $('#buyer-threads').innerHTML = list.map((t) => `<div class="panel" style="margin:8px 0"><b>Order ${esc(t.number)}</b> · ${esc(t.name)} ${t.unread ? pill('warn', t.unread + ' new') : ''}<div><button class="btn sm" data-buyer-thread="${t.id}">Open conversation</button><div data-buyer-box="${t.id}"></div></div></div>`).join('') || '<p class="muted">No customer messages yet.</p>';
   $('#buyer-threads').onclick = async (e) => {
