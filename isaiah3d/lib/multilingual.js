@@ -157,5 +157,5 @@ async function translateAssistantFields(fields, locale, ai) {
 
 module.exports = {
   toEnglish, toLanguage, understandInput, translateAssistantFields,
-  supportedLanguages: Object.keys(LANGUAGES)
+  supportedLanguages: Object.keys(LANGUAGE_NAMES)
 };
