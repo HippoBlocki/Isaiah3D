@@ -408,7 +408,27 @@ function flattenArticulated(parts, targetHeight = 15) {
     }
     return q;
   });
-  return flat;
+  // Capsule bounds use the larger of their two radii on every axis. A
+  // second measured correction keeps those parts from exceeding the requested
+  // print height after the first flattening pass.
+  const measured = boundsOfParts(flat);
+  const measuredHeight = Math.max(0.001, measured[4] - measured[1]);
+  const correction = targetHeight / measuredHeight;
+  return flat.map((part) => {
+    const q = part.slice();
+    const y = (v) => (v - measured[1]) * correction + 1;
+    if (q[0] === 'k') {
+      q[2] = y(q[2]); q[5] = y(q[5]);
+      q[7] *= correction; q[8] *= correction;
+    } else if (q[0] === 'w') {
+      for (const i of [2, 5, 8]) q[i] = y(q[i]);
+      q[10] = Math.max(0.8, q[10] * correction);
+    } else {
+      q[2] = y(q[2]);
+      q[5] *= correction;
+    }
+    return q;
+  });
 }
 
 function boundsOfParts(parts) {
