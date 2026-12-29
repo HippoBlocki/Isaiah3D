@@ -333,6 +333,7 @@ const detailedAnimalChecks = [
   ['Create a raccoon', 'raccoon'],
   ['Create an otter', 'otter'],
   ['Create a beaver', 'beaver'],
+  ['Create an opah', 'opah'],
 ];
 for (const [prompt, species] of detailedAnimalChecks) {
   const g=scratch.generate(prompt, []);
@@ -341,6 +342,18 @@ for (const [prompt, species] of detailedAnimalChecks) {
   assert.equal(scratch.understand(prompt, []).bp.subject.species, species, prompt+': expected species-specific builder was not selected');
   assert.ok(g.parts.length>=18,prompt+': animal detail geometry is missing (parts=' + g.parts.length + ')');
 }
+const detailedCrab = scratch.generate('Create a crab with eight legs and two claws', []);
+assert.equal(detailedCrab.unknown.length, 0, 'Crab anatomy prompt must be fully recognized');
+assert.ok(detailedCrab.parts.filter(p => p[0] === 'k').length >= 30, 'Crab must have articulated leg joints, eye stalks, and defined pincers');
+assert.ok(detailedCrab.parts.length > 70, 'Crab must include its carapace, shell rim, segmented underside, and claws');
+const detailedOpah = scratch.generate('Create an opah', []);
+assert.equal(detailedOpah.unknown.length, 0, 'Opah prompt must be fully recognized');
+assert.ok(detailedOpah.parts.filter(p => p[0] === 'w').length >= 7, 'Opah must include broad pectoral and distinct dorsal/anal fins');
+assert.ok(detailedOpah.parts.length > 65, 'Opah must include gill plates, fin rays, eye rims, and body detailing');
+const detailedOwl = scratch.generate('Create an owl', []);
+assert.ok(detailedOwl.parts.length > 65, 'Owl must include layered facial disks, eye rings, chest feathers, and talons');
+const detailedPeacock = scratch.generate('Create a peacock', []);
+assert.ok(detailedPeacock.parts.length > 70, 'Peacock must include a layered fan with raised eye-spots on its tail feathers');
 for (const [prompt, expectedArch] of expandedCases) {
   const g = scratch.generate(prompt, []);
   assert.equal(g.arch, expectedArch, prompt + ': wrong catalogue body plan');
