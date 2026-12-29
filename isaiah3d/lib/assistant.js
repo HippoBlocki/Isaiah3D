@@ -6,6 +6,7 @@ const aikb = require('./aikb');
 const extra = require('./assistant-extra');
 const learn = require('./learn');
 const language = require('./shared-vocabulary');
+const multilingual = require('./multilingual');
 let EXCLUDE = [];
 const { q, J, getSetting, storeState, productView, estimate, shapeFromText, availableColorsFor, COLOR_HEX, fmtMinutes } = require('./core');
 
@@ -150,7 +151,7 @@ async function assist(message, ctx = {}) {
 }
 async function assistCore(message, ctx, cfg) {
   const original = String(message || '').slice(0, 600).trim();
-  const normalized = language.expandSlang(original);
+  const normalized = multilingual.toEnglish(language.expandSlang(original));
   const fx = original ? fuzzy.correct(normalized, vocabulary()) : { text: original, changed: false, fixes: [] };
   const text = fx.text; const t = text.toLowerCase();
   const res = { reply: '', products: [], links: [], design: null };
