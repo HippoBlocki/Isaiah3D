@@ -648,17 +648,37 @@ function initChat(box, form, input, o = {}) {
   const hist = o.hist || chatHist; const ctx = o.ctx || (() => chatCtx);
   const draw = () => { for (const item of [...inlineModelViewers]) if (item.box === box) { item.viewer.destroy(); inlineModelViewers.delete(item); } box.innerHTML = ''; if (!hist.length) renderMsg(box, 'bot', { reply: o.greet || window.__SITE?.ai?.greeting || 'Hi! I can find models, check colors in stock, compare products, estimate prices, and help design something new. Try: “find me a small blue dragon under $15”.' }); hist.forEach((m) => renderMsg(box, m.who, m.data)); };
   draw();
-  const voice = addVoice(form, input);
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); const text = input.value.trim(); if (!text) return; input.value = ''; hist.push({ who: 'me', data: text }); renderMsg(box, 'me', text);
-    try { const history = hist.slice(0, -1).slice(-10).map((h) => h.who === 'me' ? { role: 'user', content: String(h.data) } : { role: 'assistant', content: String(h.data?.reply || '') }); const r = await api('/assistant', { body: { message: text, context: { ...ctx(), memory: chatMem, response_language: selectedLanguage() }, history } }); if (r.memory) chatMem = r.memory; r.__q = text; hist.push({ who: 'bot', data: r }); renderMsg(box, 'bot', r); voice.say(r.reply); form.__speak?.(r.reply); } catch (er) { renderMsg(box, 'bot', { reply: er.message }); }
+    try { const history = hist.slice(0, -1).slice(-10).map((h) => h.who === 'me' ? { role: 'user', content: String(h.data) } : { role: 'assistant', content: String(h.data?.reply || '') }); const r = await api('/assistant', { body: { message: text, context: { ...ctx(), memory: chatMem, response_language: selectedLanguage() }, history } }); if (r.memory) chatMem = r.memory; r.__q = text; hist.push({ who: 'bot', data: r }); renderMsg(box, 'bot', r); form.__speak?.(r.reply); } catch (er) { renderMsg(box, 'bot', { reply: er.message }); }
   });
   /* Voice chat: talk to the assistant and hear it answer. Uses the browser's own speech tools, so it is free and nothing is recorded by the store. */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const canSpeak = 'speechSynthesis' in window;
   let talkBack = false; try { talkBack = localStorage.getItem('i3d_talk') === '1'; } catch { /* ignore */ }
   const send = form.querySelector('.sendbtn, button[aria-label="Send"]');
   const selectedLanguage = () => { try { return localStorage.getItem('i3d_language') || 'en-US'; } catch { return 'en-US'; } };
-  const speak = (text) => { if (!canSpeak || !talkBack || !text) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).replace(/https?:\\/\\/\\S+/g, '').replace(/[#*_\x60]/g, '').slice(0, 700)); u.lang = selectedLanguage(); const voices = speechSynthesis.getVoices(); const voice = voices.find(v => v.lang.toLowerCase() === u.lang.toLowerCase()) || voices.find(v => v.lang.toLowerCase().startsWith(u.lang.slice(0,2).toLowerCase())); if (voice) u.voice = voice; u.rate = 1.02; speechSynthesis.speak(u); };
+  // Prefer a natural British English voice for English replies. Other selected languages keep their own locale.
+  const speechLocale = () => /^en(?:-|$)/i.test(selectedLanguage()) ? 'en-GB' : selectedLanguage();
+  const chooseSpeechVoice = (voices, locale) => {
+    const matching = voices.filter(v => v.lang?.toLowerCase().replace('_','-') === locale.toLowerCase());
+    if (/^en-GB$/i.test(locale)) {
+      const preferred = matching.find(v => /\b(daniel|arthur|oliver|ryan|george|james)\b|google uk english male|microsoft.*(uk|united kingdom)/i.test(v.name));
+      return preferred || matching.find(v => /male|man/i.test(v.name)) || matching[0]
+        || voices.find(v => /^en-GB/i.test(v.lang || ''));
+    }
+    return matching[0] || voices.find(v => v.lang?.toLowerCase().startsWith(locale.slice(0,2).toLowerCase()));
+  };
+  const speak = (text) => {
+    if (!canSpeak || !talkBack || !text) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/https?:\\/\\/\\S+/g, '').replace(/[#*_\x60]/g, '').slice(0, 700));
+    u.lang = speechLocale();
+    const voice = chooseSpeechVoice(speechSynthesis.getVoices(), u.lang);
+    if (voice) { u.voice = voice; u.lang = voice.lang; }
+    u.rate = /^en-GB/i.test(u.lang) ? 0.94 : 1;
+    u.pitch = /^en-GB/i.test(u.lang) ? 0.92 : 1;
+    speechSynthesis.speak(u);
+  };
   const mkBtn = (cls, label, html) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'voicebtn ' + cls; b.setAttribute('aria-label', label); b.title = label; b.innerHTML = html; return b; };
   if (canSpeak && send) {
     const sp = mkBtn('vspeak', 'Read answers aloud', '\u{1F50A}'); sp.setAttribute('aria-pressed', String(talkBack)); sp.classList.toggle('on', talkBack);
