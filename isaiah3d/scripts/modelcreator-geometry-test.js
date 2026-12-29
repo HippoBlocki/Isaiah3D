@@ -215,6 +215,24 @@ assert.equal(fourWayFight.blueprint.interactionScales.length, 4, 'Every particip
 assert.ok(fourWayFight.parts.length > 75, 'Four-way scenes must contain geometry from all participants');
 assert.ok(fourWayFight.unknown.length === 0, 'Four-way scene vocabulary must be recognized');
 
+// Natural-language transition phrases should preserve the intended subjects,
+ // actions, and accessories instead of becoming unknown vocabulary.
+const bridgeWearables = scratch.generate('Create a dragon that is wearing a crown while holding onto a sword and shield', []);
+assert.equal(bridgeWearables.unknown.length, 0, 'Relative clauses and holding-onto phrasing must not become unknown words');
+for (const item of ['crown', 'sword', 'shield']) assert.ok(bridgeWearables.blueprint.acc.includes(item), 'Bridge-word parsing dropped ' + item);
+const besideScene = scratch.generate('Create a cat sitting next to a dog', []);
+assert.deepEqual(besideScene.blueprint.subjects, ['cat', 'dog'], 'Next-to wording must preserve both scene subjects');
+assert.equal(besideScene.blueprint.relation, 'with', 'Next-to wording must create a combined scene');
+assert.equal(besideScene.unknown.length, 0, 'Pose and next-to transition words must not be treated as unknown nouns');
+const multiBridgeFight = scratch.generate('Create a knight who is battling against a dragon alongside a giant spider', []);
+assert.deepEqual(multiBridgeFight.blueprint.subjects, ['knight', 'dragon', 'spider'], 'Battle and alongside phrases must retain all participants');
+assert.equal(multiBridgeFight.blueprint.relation, 'fighting', 'Battling-against wording must retain the fighting action');
+assert.equal(multiBridgeFight.unknown.length, 0, 'Multi-clause fight phrasing must not produce unknown words');
+const chewScene = scratch.generate('Create a snake chomping on an apple and a banana', []);
+assert.deepEqual(chewScene.blueprint.subjects, ['snake', 'apple', 'banana'], 'Chomping-on wording must retain all food objects');
+assert.equal(chewScene.blueprint.relation, 'eating', 'Chomping-on wording must map to the eating action');
+assert.equal(chewScene.unknown.length, 0, 'Eating transition synonyms must be recognized');
+
 const complexScene = scratch.generate('Create a flying dragon wearing a crown and cape while holding a sword and shield', []);
 assert.equal(complexScene.unknown.length, 0, 'A subject with movement and several different accessory types must be understood');
 assert.ok(complexScene.blueprint.acc.includes('crown') && complexScene.blueprint.acc.includes('cape') && complexScene.blueprint.acc.includes('sword') && complexScene.blueprint.acc.includes('shield'), 'The complex dragon must retain every requested accessory');
