@@ -205,20 +205,20 @@ assert.ok(multiHeld.parts.length > 45, 'Multiple held subjects must all contribu
 const threeWayGroup = scratch.generate('Create a person beside a dragon and a cat', []);
 assert.deepEqual(threeWayGroup.blueprint.subjects, ['person', 'dragon', 'cat'], 'Three-subject groups must retain every participant');
 assert.equal(threeWayGroup.blueprint.relation, 'with', 'Three-subject groups must retain the combined-scene relation');
-assert.equal(threeWayFight.blueprint.interactionScales.length, 3, 'Every subject must receive an independent scene placement');
+assert.equal(threeWayGroup.blueprint.interactionScales.length, 3, 'Every subject must receive an independent scene placement');
 assert.ok(threeWayGroup.parts.length > 55, 'Every subject must contribute geometry to a three-subject scene');
 
 const fourWayGroup = scratch.generate('Create a person beside a dragon and a giant spider and a robot', []);
 assert.deepEqual(fourWayGroup.blueprint.subjects, ['person', 'dragon', 'spider', 'robot'], 'Four-subject groups must preserve all four requested participants');
 assert.equal(fourWayGroup.blueprint.relation, 'with', 'Four-subject groups must preserve the combined-scene relation');
-assert.equal(fourWayFight.blueprint.interactionScales.length, 4, 'Every participant must have a scene placement slot');
+assert.equal(fourWayGroup.blueprint.interactionScales.length, 4, 'Every participant must have a scene placement slot');
 assert.ok(fourWayGroup.parts.length > 75, 'Four-subject groups must contain geometry from all participants');
 assert.ok(fourWayGroup.unknown.length === 0, 'Four-subject group vocabulary must be recognized');
 
 // Natural-language transition phrases should preserve the intended subjects,
  // actions, and accessories instead of becoming unknown vocabulary.
 const bridgeWearables = scratch.generate('Create a dragon that is wearing a crown while carrying a flower and balloon', []);
-assert.equal(bridgeWearables.unknown.length, 0, 'Relative clauses and holding-onto phrasing must not become unknown words');
+assert.equal(bridgeWearables.unknown.length, 0, 'Relative clauses and accessory phrasing must not become unknown words');
 for (const item of ['crown', 'flower', 'balloon']) assert.ok(bridgeWearables.blueprint.acc.includes(item), 'Bridge-word parsing dropped ' + item);
 const besideScene = scratch.generate('Create a cat sitting next to a dog', []);
 assert.deepEqual(besideScene.blueprint.subjects, ['cat', 'dog'], 'Next-to wording must preserve both scene subjects');
