@@ -270,7 +270,7 @@ function quad(o, bp, M) {
   const len = pr('len'), hgt = pr('hgt'), bulk = pr('bulk'), legP = pr('leg'), headP = pr('head'), neckP = pr('neck'), earP = pr('ear'), tailP = pr('tail'), eyeP = pr('eye'), snoutP = pr('snout'), hornP = pr('horn');
   const species = bp.subject && bp.subject.species;
   if (species && speciesQuad(o, bp, M, species)) return;
-  const RX = 24 * len, RY = 12.5 * hgt * Math.sqrt(bulk), RZ = 11.5 * bulk, nLegs = cnt('legs', 4);
+  const RX = 24 * len, RY = 12.5 * hgt * Math.sqrt(bulk), RZ = 11.5 * bulk, nLegs = cnt('legs', 4), flying = !!bp.flags.flying;
   const legH = nLegs ? 15 * legP * Math.pow(hgt, .3) : 2, by = legH + RY * .85, thick = bulk > 1.2 ? 1.2 : 1;
   const shell = cnt('shell', 0);
   o.s(0, by, 0, RX, RY, RZ); o.s(RX * .45, by + RY * .12, 0, RX * .55, RY * 1.05, RZ * 1.04); o.s(-RX * .45, by, 0, RX * .55, RY * .98, RZ);
@@ -281,10 +281,10 @@ function quad(o, bp, M) {
     const mk = (x, zz) => {
       /* Put the leg root well inside the belly, then angle it outward toward
          the paw. A surface-touching root can look like a detached capsule. */
-      const top = [x, by - RY * .34, zz * .55], bot = [x + 1.4, 2.6, zz];
+      const top = [x, by - RY * .34, zz * .55], bot = [x + (flying ? 5 : 1.4), flying ? by - RY * .52 : 2.6, zz * (flying ? .92 : 1)];
       o.e(top[0], top[1], top[2], lr * 1.1, lr * 1.15, lr * 1.1);
       o.limb(top, bot, lr * 1.1, lr * .78);
-      o.e(x + 2, 2.3, zz, lr * 1.18, 2.2, lr * 1.05);
+      o.e(x + (flying ? 6 : 2), flying ? by - RY * .52 : 2.3, zz * (flying ? .92 : 1), lr * 1.18, 2.2, lr * 1.05);
       for(let toe=-1;toe<=1;toe++) { o.e(x+4.2,2.0,zz+toe*lr*.42,Math.max(1.15,lr*.28),1.45,Math.max(1.0,lr*.23)); o.k([x+5.0,2.0,zz+toe*lr*.42],[x+6.2,1.5,zz+toe*lr*.42],.72,.3); }
     };
     for (const x of xs) for (const z of [1, -1]) mk(x, z * RZ * .62);
