@@ -84,11 +84,11 @@ const DESIGN_TERMS = {
 function toEnglishDesignPrompt(input) {
   const original = String(input || '').normalize('NFKC').slice(0, 900);
   let text = original;
-  const scriptLanguage = /[\\u3040-\\u30ff]/u.test(original) ? 'ja'
-    : /[\\uac00-\\ud7af]/u.test(original) ? 'ko'
-    : /[\\u4e00-\\u9fff]/u.test(original) ? 'zh'
-    : /[\\u0900-\\u097f]/u.test(original) ? 'hi'
-    : /[\\u0600-\\u06ff]/u.test(original) ? 'ar' : '';
+  const scriptLanguage = /[ぁ-ヿ]/u.test(original) ? 'ja'
+    : /[가-힣]/u.test(original) ? 'ko'
+    : /[一-鿿]/u.test(original) ? 'zh'
+    : /[ऀ-ॿ]/u.test(original) ? 'hi'
+    : /[ء-ۿ]/u.test(original) ? 'ar' : '';
   let selected = scriptLanguage;
   if (!selected) {
     const common = new Set(['a','e','y','o','no','et','de','con','avec','und','mit','en','in','on','an','la','le','un','una','une','der','die','das','il','lo','el','the']);
@@ -98,7 +98,7 @@ function toEnglishDesignPrompt(input) {
       let score = 0;
       for (const [from] of pairs) {
         if (common.has(from.toLowerCase())) continue;
-        const re = new RegExp('(^|[^\\\\p{L}\\\\p{N}])' + from + '(?=$|[^\\\\p{L}\\\\p{N}])', 'iu');
+        const re = new RegExp('(^|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])' + from + '(?=$|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])', 'iu');
         if (re.test(original)) score++;
       }
       if (score > best.score) best = { code, score };
@@ -111,12 +111,12 @@ function toEnglishDesignPrompt(input) {
     for (const [from,to] of pairs) {
       if (cjk) text = text.split(from).join(to);
       else {
-        const re = new RegExp('(^|[^\\\\p{L}\\\\p{N}])' + from + '(?=$|[^\\\\p{L}\\\\p{N}])', 'giu');
+        const re = new RegExp('(^|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])' + from + '(?=$|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])', 'giu');
         text = text.replace(re, (_,prefix)=>prefix+to);
       }
     }
   }
-  return text.replace(/[ \\t\\r\\n]+/g,' ').trim().slice(0,900);
+  return text.replace(/\\s+/g,' ').trim().slice(0,900);
 }
 
 
@@ -139,7 +139,7 @@ function toLanguage(input, locale) {
   let out = String(input);
   // Translate longer phrases first, then common individual words. Preserve URLs and numeric values.
   for (const [from,to] of Object.entries(dict).sort((a,b)=>b[0].length-a[0].length)) {
-    const re = new RegExp('(^|[^\\p{L}\\p{N}])' + from + '(?=$|[^\\p{L}\\p{N}])', 'giu');
+    const re = new RegExp('(^|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])' + from + '(?=$|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])', 'giu');
     out = out.replace(re, (_,prefix)=>prefix+to);
   }
   return out;
