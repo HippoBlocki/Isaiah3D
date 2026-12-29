@@ -362,21 +362,23 @@ app.post('/api/orders', wrap(async (req, res) => {
       const r = q.run(`INSERT INTO orders(number,name,email,items,subtotal_cents,discount_cents,total_cents,discount_code,delivery,relation,relation_other,school,notes,status,placed_at,placed_date,has_custom,vendor_id,group_no) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'received',?,?,?,?,?)`,
         number, name, email, JSON.stringify(ls), subtotal, d.cents, subtotal - d.cents, d.code, 'pickup', b.relation, str(b.relation_other, 100), str(b.school, 80), str(b.notes, 500), nowIso(), localDate(), hasC ? 1 : 0, vid, groups.size > 1 ? first : '');
       const o = q.get('SELECT * FROM orders WHERE id=?', r.lastInsertRowid);
+      const accessCode = String(crypto.randomInt(0, 10000000000)).padStart(10, '0');
+      q.run('INSERT INTO buyer_access(code_hash,order_id,vendor_id,created) VALUES(?,?,?,?)', sha(accessCode), o.id, vid, nowIso());
       for (const l of ls) if (l.type === 'design') q.run('INSERT INTO designs(order_id,prompt,spec,est,price_cents,created) VALUES(?,?,?,?,?,?)', o.id, l.spec.prompt, JSON.stringify(l.spec), JSON.stringify({ grams: l.grams, minutes: l.print_min }), l.unit_cents, nowIso());
       if (core.getSetting('inventory_rule') === 'on_order') adjustInventory(o, -1);
-      made.push(o.id);
+      made.push({ id: o.id, accessCode });
     }
     if (disc.id) q.run('UPDATE discounts SET uses=uses+1 WHERE id=?', disc.id);
   });
-  const orders = made.map((id) => q.get('SELECT * FROM orders WHERE id=?', id)); const order = orders[0];
-  for (const o of orders) { orderMail('order_received', o); if (getSetting('pause_active') === '1') orderMail('vacation_notice', o); if (o.vendor_id) notifyPartner(o.vendor_id, `New order ${o.number}`, `A new order (${o.number}) from ${o.name} was just placed for your items. Open your partner panel to start it.`); }
-  if (orders.length > 1) return res.json({ ...publicOrder(order), also: orders.slice(1).map(publicOrder) });
-  res.json(publicOrder(order));
+  const orders = made.map((entry) => ({ order: q.get('SELECT * FROM orders WHERE id=?', entry.id), accessCode: entry.accessCode })); const order = orders[0].order;
+  for (const entry of orders) { const o = entry.order; orderMail('order_received', o); if (getSetting('pause_active') === '1') orderMail('vacation_notice', o); if (o.vendor_id) notifyPartner(o.vendor_id, `New order ${o.number}`, `A new order (${o.number}) from ${o.name} was just placed for your items. Open your partner panel to start it.`); }
+  if (orders.length > 1) return res.json({ ...publicOrder(order, orders[0].accessCode), also: orders.slice(1).map((entry) => publicOrder(entry.order, entry.accessCode)) });
+  res.json(publicOrder(order, orders[0].accessCode));
 }));
-function publicOrder(o) {
+function publicOrder(o, accessCode = '') {
   const rel = o.group_no ? q.all('SELECT number,status FROM orders WHERE group_no=? AND number<>? AND email=?', o.group_no, o.number, o.email) : [];
   const t = core.orderTimer(o); const est = buildQueue(o.vendor_id || 0).find((x) => x.id === o.id);
-  return { related: rel, number: o.number, status: o.status, name: o.name, items: J(o.items).map((l) => ({ name: l.name, qty: l.qty, color: l.color, quality: l.quality, unit_cents: l.unit_cents })), subtotal_cents: o.subtotal_cents, discount_cents: o.discount_cents, total_cents: o.total_cents, placed_date: o.placed_date, completed_date: o.completed_date, delivery: o.delivery, notes: o.notes, cancel_request: o.cancel_request, business_days: t.days, timer_state: t.state, timer_note: t.why, estimated_date: est ? est.est_date : null, needs_approval: !!o.has_custom && ['received'].includes(o.status), can_cancel: ['received', 'approved'].includes(o.status) && !o.cancel_request };
+  return { related: rel, number: o.number, status: o.status, name: o.name, ...(accessCode ? { contact_code: accessCode } : {}), items: J(o.items).map((l) => ({ name: l.name, qty: l.qty, color: l.color, quality: l.quality, unit_cents: l.unit_cents })), subtotal_cents: o.subtotal_cents, discount_cents: o.discount_cents, total_cents: o.total_cents, placed_date: o.placed_date, completed_date: o.completed_date, delivery: o.delivery, notes: o.notes, cancel_request: o.cancel_request, business_days: t.days, timer_state: t.state, timer_note: t.why, estimated_date: est ? est.est_date : null, needs_approval: !!o.has_custom && ['received'].includes(o.status), can_cancel: ['received', 'approved'].includes(o.status) && !o.cancel_request };
 }
 function findOrder(number, email) { const o = q.get('SELECT * FROM orders WHERE upper(number)=upper(?)', str(number, 30)); return o && o.email === str(email, 120).toLowerCase() ? o : null; }
 app.post('/api/orders/lookup', wrap((req, res) => {
@@ -612,6 +614,46 @@ app.get('/api/admin/partners/:id/messages', adminRoute('owner', (req, res) => { 
 app.post('/api/admin/partners/:id/messages', adminRoute('owner', (req, res) => {
   const a = q.get("SELECT * FROM admins WHERE id=? AND role='partner'", +req.params.id); if (!a) throw bad('Not found', 404); const body = str(req.body?.body, 2000).trim(); if (!body) throw bad('Type a message first.');
   q.run("INSERT INTO messages(partner_id,sender,body,at,read) VALUES(?,'owner',?,?,0)", a.id, body, nowIso()); notifyPartner(a.id, 'New message from the owner', body.slice(0, 300)); res.json({ ok: true });
+}));
+
+/* Buyer contact codes: one private conversation per seller group in an order. */
+function buyerAccess(code) {
+  const clean = str(code, 20);
+  if (!/^\d{10}$/.test(clean)) return null;
+  return q.get('SELECT ba.*,o.number,o.name,o.email,o.items,o.status FROM buyer_access ba JOIN orders o ON o.id=ba.order_id WHERE ba.code_hash=?', sha(clean));
+}
+app.post('/api/customer/access', wrap((req, res) => {
+  if (limited(req, res, 'buyer-access', 12, 600000)) return;
+  const a = buyerAccess(req.body?.code); if (!a) throw bad('That buyer code is not valid. Check the 10 digits on your order confirmation.', 404);
+  q.run("UPDATE buyer_messages SET read=1 WHERE access_id=? AND sender='seller'", a.id);
+  const seller = a.vendor_id ? q.get('SELECT codename,business,name FROM admins WHERE id=?', a.vendor_id) : null;
+  res.json({ order: { number: a.number, name: a.name, status: a.status, items: J(a.items).map((l) => ({ name:l.name, qty:l.qty, color:l.color, quality:l.quality })) }, seller: seller ? (seller.business || seller.codename || seller.name) : 'Isaiah 3D', messages: q.all('SELECT id,sender,body,at FROM buyer_messages WHERE access_id=? ORDER BY id LIMIT 200', a.id) });
+}));
+app.post('/api/customer/messages', wrap((req, res) => {
+  if (limited(req, res, 'buyer-message', 30, 3600000)) return;
+  const a = buyerAccess(req.body?.code); if (!a) throw bad('That buyer code is not valid.', 404);
+  const body = str(req.body?.body, 1500); if (!body) throw bad('Write a message first.');
+  q.run("INSERT INTO buyer_messages(access_id,sender,body,at,read) VALUES(?,'buyer',?,?,0)", a.id, body, nowIso());
+  if (a.vendor_id) notifyPartner(a.vendor_id, 'New customer message', 'A buyer sent a message about order ' + a.number + '. Open Messages in your partner panel.');
+  else notifyAdmin('New customer message', 'A buyer sent a message about order ' + a.number + '. Open Messages in your admin panel.');
+  res.json({ ok:true });
+}));
+app.get('/api/admin/customer-threads', adminRoute('orders', (req, res) => {
+  const vendor = vend(req) ?? 0;
+  res.json(q.all("SELECT ba.id,ba.order_id,o.number,o.name,MAX(bm.at) last_at,SUM(CASE WHEN bm.sender='buyer' AND bm.read=0 THEN 1 ELSE 0 END) unread FROM buyer_access ba JOIN orders o ON o.id=ba.order_id LEFT JOIN buyer_messages bm ON bm.access_id=ba.id WHERE ba.vendor_id=? GROUP BY ba.id ORDER BY COALESCE(MAX(bm.at),ba.created) DESC LIMIT 100", vendor));
+}));
+app.get('/api/admin/customer-threads/:id', adminRoute('orders', (req, res) => {
+  const vendor = vend(req) ?? 0, id = +req.params.id;
+  const a = q.get('SELECT * FROM buyer_access WHERE id=? AND vendor_id=?', id, vendor); if (!a) throw bad('Conversation not found.',404);
+  q.run("UPDATE buyer_messages SET read=1 WHERE access_id=? AND sender='buyer'", id);
+  res.json(q.all('SELECT id,sender,body,at FROM buyer_messages WHERE access_id=? ORDER BY id LIMIT 200', id));
+}));
+app.post('/api/admin/customer-threads/:id', adminRoute('orders', (req, res) => {
+  const vendor = vend(req) ?? 0, id = +req.params.id, body = str(req.body?.body,1500);
+  const a = q.get('SELECT * FROM buyer_access WHERE id=? AND vendor_id=?', id, vendor); if (!a) throw bad('Conversation not found.',404);
+  if (!body) throw bad('Write a message first.');
+  q.run("INSERT INTO buyer_messages(access_id,sender,body,at,read) VALUES(?,'seller',?,?,0)",id,body,nowIso());
+  res.json({ok:true});
 }));
 
 /* ---------- worker codes: the owner makes a code + picks access; typing it on the site opens a worker sign-up ---------- */
