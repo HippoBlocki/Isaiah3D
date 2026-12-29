@@ -145,14 +145,23 @@ function remember(out, text) {
 }
 async function assist(message, ctx = {}) {
   const cfg = aikb.getCfg(); if (!cfg.enabled) return { reply: cfg.offMessage, products: [], links: [], design: null };
-  EXCLUDE = []; let out; try { out = remember(await assistCore(message, ctx, cfg), message); } finally { EXCLUDE = []; }
+  const ai = globalThis.__AI;
+  const normalizedMessage = await multilingual.understandInput(message, ai);
+  EXCLUDE = []; let out;
+  try { out = remember(await assistCore(message, { ...ctx, normalized_message: normalizedMessage }, cfg), message); }
+  finally { EXCLUDE = []; }
   if (out.unanswered) { if (!ctx.noLog) aikb.logUnanswered(message); delete out.unanswered; if (cfg.fallback) out.reply += ' ' + cfg.fallback; }
-  if (ctx.response_language && ctx.response_language !== 'en-US') out.reply = multilingual.toLanguage(out.reply, ctx.response_language);
+  if (ctx.response_language && !/^en(?:-|$)/i.test(ctx.response_language)) {
+    const fields = [out.reply, ...(out.links || []).map((link) => link.label || '')];
+    const translated = await multilingual.translateAssistantFields(fields, ctx.response_language, ai);
+    out.reply = translated[0] || out.reply;
+    (out.links || []).forEach((link, index) => { if (translated[index + 1]) link.label = translated[index + 1]; });
+  }
   return out;
 }
 async function assistCore(message, ctx, cfg) {
   const original = String(message || '').slice(0, 600).trim();
-  const normalized = multilingual.toEnglish(language.expandSlang(original));
+  const normalized = ctx.normalized_message || multilingual.toEnglish(language.expandSlang(original));
   const fx = original ? fuzzy.correct(normalized, vocabulary()) : { text: original, changed: false, fixes: [] };
   const text = fx.text; const t = text.toLowerCase();
   const res = { reply: '', products: [], links: [], design: null };
