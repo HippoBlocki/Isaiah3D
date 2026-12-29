@@ -399,7 +399,10 @@ function flattenArticulated(parts, targetHeight = 15) {
     const y = (v) => (v - source[1]) * scaleY + 1;
     if (q[0] === 'k') {
       q[2] = y(q[2]); q[5] = y(q[5]);
-      q[8] *= scaleY;
+      // Capsules use the larger radius on every axis in the mesh bounds.
+      // Scale both radii vertically or a long limb keeps its original thickness
+      // and silently breaks the 15 mm articulated profile.
+      q[7] *= scaleY; q[8] *= scaleY;
     } else if (q[0] === 'w') {
       for (const i of [2, 5, 8]) q[i] = y(q[i]);
       q[10] = Math.max(0.8, q[10] * Math.min(1, scaleY));
