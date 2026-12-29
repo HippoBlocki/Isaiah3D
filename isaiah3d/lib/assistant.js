@@ -147,6 +147,7 @@ async function assist(message, ctx = {}) {
   const cfg = aikb.getCfg(); if (!cfg.enabled) return { reply: cfg.offMessage, products: [], links: [], design: null };
   EXCLUDE = []; let out; try { out = remember(await assistCore(message, ctx, cfg), message); } finally { EXCLUDE = []; }
   if (out.unanswered) { if (!ctx.noLog) aikb.logUnanswered(message); delete out.unanswered; if (cfg.fallback) out.reply += ' ' + cfg.fallback; }
+  if (ctx.response_language && ctx.response_language !== 'en-US') out.reply = multilingual.toLanguage(out.reply, ctx.response_language);
   return out;
 }
 async function assistCore(message, ctx, cfg) {
