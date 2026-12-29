@@ -484,8 +484,10 @@ function generic(o, bp, M) {
 
 /* ---------- accessories attach to anchors ---------- */
 function accessory(o, bp, a, i) {
-  const A = o.A || {}, hr = A.hr || 7, S = Math.max(.7, Math.min(1.8, hr / 7.5)); const adj = (a.adj || []).join(' '); const big = /big|large|huge|giant|tall/.test(adj) ? 1.4 : /small|tiny|little|mini|short/.test(adj) ? .7 : 1;
-  const hd = A.headTop || [0, (A.top || 30), 0], hx = hd[0], hy = hd[1];
+  const A = o.A || {}, hr = A.hr || 7, S = Math.max(.7, Math.min(1.8, hr / 7.5));
+  const itemIndex = Math.max(0, Number(i) || 0);
+  const headLayer = Math.min(8, itemIndex) * 2.2; const adj = (a.adj || []).join(' '); const big = /big|large|huge|giant|tall/.test(adj) ? 1.4 : /small|tiny|little|mini|short/.test(adj) ? .7 : 1;
+  const hd = A.headTop || [0, (A.top || 30), 0], hx = hd[0], hy = hd[1] + (['hat', 'crown', 'helmet', 'hood'].includes(a.kind) ? headLayer : 0);
   if (a.kind === 'hat') { const st = a.style || 'top'; if (st === 'wizard' || st === 'pointed') { o.c(hx, hy + 1, 0, hr * 1.5, 2.4); o.ring(hx,hy+2.1,0,hr*1.43,1.05,16,'xz',1.05); o.n(hx, hy + 2 + hr * 1.5 * big, 0, hr * .98, hr * 3 * big); const topY=hy+2+hr*4.5*big; o.chain([[hx,hy+3,0,1.15],[hx-hr*.28,hy+hr*1.35,0,1.0],[hx+hr*.2,hy+hr*2.3,0,.8],[hx-hr*.12,hy+hr*3.1*big,0,.55]]); o.e(hx-hr*.2,topY-1,0,1.9,1.9,1.9); for(const z of [-1,1]) o.e(hx+hr*.62,hy+hr*.55,z*hr*.72,1.0,1.4,.8); } else if (st === 'pirate') { o.c(hx, hy + 1, 0, hr * 1.5, 2); o.e(hx, hy + hr * .8, 0, hr * 1.1, hr * .8, hr * 1.2); o.e(hx + hr * .6, hy + hr * .9, 0, hr * .3, hr * .4, hr * 1.1); } else if (st === 'cap') { o.e(hx, hy - hr * .1, 0, hr * 1.05, hr * .8, hr * 1.05); o.e(hx + hr * 1.1, hy - hr * .35, 0, hr * .7, 1.2, hr * .9); } else { o.c(hx, hy + 1, 0, hr * 1.4, 2); o.c(hx, hy + 1 + hr * .6 * big, 0, hr * .85, hr * 1.2 * big); } }
   else if (a.kind === 'crown') { crownTop(o, hx, hy - 1, 0, hr * .9, 6, hr * .9); }
   else if (a.kind === 'helmet') { const bub = a.style === 'bubble'; o.e(hx, hy - hr * .85, 0, hr * (bub ? 1.4 : 1.2), hr * (bub ? 1.4 : 1.1), hr * (bub ? 1.4 : 1.2)); if (!bub) { o.c(hx, hy - hr * .1, 0, hr * 1.3, 2); o.b(hx + hr * 1.1, hy - hr * .8, 0, 1.4, hr * .5, hr * 1.2); o.n(hx, hy + hr * .5, 0, 1.6, 6); } }
@@ -496,7 +498,9 @@ function accessory(o, bp, a, i) {
   else if (a.kind === 'scarf') { const nk = A.neck || [0, hy - hr, 0]; o.ring(nk[0], nk[1], 0, hr * .8, 1.9, 10, 'xz', 1.9); o.k([nk[0] + 1, nk[1] - 1, hr * .8], [nk[0] + 2, nk[1] - 10, hr * .9], 1.9, 1.4); }
   else if (a.kind === 'pack') { const bx = A.backX || -8, by = A.backY || 20; o.b(bx - 4, by + 1, 0, 8, 16 * S, 14 * S); }
   else if (a.kind === 'sword' || a.kind === 'staff' || a.kind === 'wand' || a.kind === 'book' || a.kind === 'axe' || a.kind === 'hammer' || a.kind === 'umbrella' || a.kind === 'flag' || a.kind === 'balloon' || a.kind === 'flower' || a.kind === 'heart' || a.kind === 'star' || a.kind === 'guitar' || a.kind === 'mug' || a.kind === 'shield' || a.kind === 'bone' || a.kind === 'held') {
-    const hnd = (a.at === 'hand2' ? A.hand2 : null) || A.hand || [0, 10, 14], hx2 = hnd[0], hy2 = hnd[1], hz = hnd[2] || (A.side || 10);
+    const hnd = (a.at === 'hand2' ? A.hand2 : null) || A.hand || [0, 10, 14];
+    const gripSide = itemIndex ? (itemIndex % 2 ? 1 : -1) * Math.ceil(itemIndex / 2) * 3.5 : 0;
+    const hx2 = hnd[0] + gripSide, hy2 = hnd[1], hz = hnd[2] || (A.side || 10);
     if (a.kind === 'sword') { o.k([hx2, hy2 - 4, hz], [hx2, hy2 + 28 * S * big, hz], 1.6, .5); o.b(hx2, hy2 + 1, hz, 2, 2, 7); }
     else if (a.kind === 'staff') {
       const top=hy2+34*S*big;
