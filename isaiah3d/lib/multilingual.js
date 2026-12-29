@@ -95,7 +95,11 @@ function toLanguage(input, locale) {
 
 const LANGUAGE_NAMES = {
   es:'Spanish', fr:'French', de:'German', it:'Italian', pt:'Portuguese',
-  ja:'Japanese', zh:'Chinese', nl:'Dutch', hi:'Hindi', ar:'Arabic', ko:'Korean'
+  ja:'Japanese', zh:'Chinese', nl:'Dutch', hi:'Hindi', ar:'Arabic', ko:'Korean',
+  ru:'Russian', pl:'Polish', uk:'Ukrainian', tr:'Turkish', el:'Greek', sv:'Swedish',
+  da:'Danish', nb:'Norwegian', no:'Norwegian', fi:'Finnish', cs:'Czech', ro:'Romanian',
+  hu:'Hungarian', th:'Thai', vi:'Vietnamese', id:'Indonesian', ms:'Malay', fil:'Filipino',
+  bn:'Bengali', ur:'Urdu', fa:'Persian', he:'Hebrew', sw:'Swahili', ta:'Tamil', te:'Telugu', mr:'Marathi'
 };
 const AI_MODEL = '@cf/zai-org/glm-4.7-flash';
 
