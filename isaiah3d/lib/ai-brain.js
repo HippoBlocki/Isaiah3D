@@ -24,7 +24,7 @@ function designPrompt(value) {
   const translated = typeof multilingual.toEnglishDesignPrompt === 'function'
     ? multilingual.toEnglishDesignPrompt(value)
     : value;
-  return normalizeInput(translated).slice(0, 300);
+  return vocabulary.expandSlang(translated).slice(0, 300);
 }
 
 module.exports = { normalizeInput, matchKnowledge, designPrompt };
