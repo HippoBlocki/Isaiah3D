@@ -271,6 +271,7 @@ const DIALECT_EXPANSIONS = [
   [/\b aubergine\b/gi, ' eggplant'], [/\bloo\b/gi, 'bathroom'],
   [/\bblimey\b/gi, 'wow'], [/\bcheeky\b/gi, 'playfully bold'],
   [/\bknackered\b/gi, 'very tired'], [/\bskint\b/gi, 'out of money'],
+  [/\bquite\s+chuffed\b/gi, 'pleased'],
   [/\bchuffed\b/gi, 'pleased'], [/\bdaft\b/gi, 'silly'],
   [/\b dodgy\b/gi, ' suspicious'], [/\bqueueing\b/gi, 'standing in line'],
   [/\bwhilst\b/gi, 'while'], [/\bam I right\b/gi, 'do you agree'],
