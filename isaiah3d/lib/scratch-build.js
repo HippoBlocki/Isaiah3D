@@ -389,7 +389,7 @@ function upright(o, bp, M) {
       o.limb(knee, ankle, TW * .29, TW * .23);
       o.e(ankle[0] + 1.4, ankle[1] - .8, ankle[2], TW * .35, 2, TW * .28);
     }
-  } else for (const z of [1, -1]) { const hx = dino ? -3 : 0, lw = TD * .58 * (dino ? 1.25 : 1); o.limb([hx, ty - TY * .6, z * lw], [hx + (dino ? 1 : 0), 2.6, z * lw], TW * .38 * (dino ? 1.5 : 1), TW * .3 * (dino ? 1.1 : 1)); o.e(hx + 3.4, 2.4, z * lw, TW * .62 * (dino ? 1.1 : 1), 2.6, TW * .4); }
+  } else for (const z of [1, -1]) { const hx = dino ? -3 : 0, lw = TD * .58 * (dino ? 1.25 : 1), footY = bp.flags.flying ? ty - TY * .95 : 2.6; o.limb([hx, ty - TY * .6, z * lw], [hx + (dino ? 1 : 0), footY, z * lw * (bp.flags.flying ? .72 : 1)], TW * .38 * (dino ? 1.5 : 1), TW * .3 * (dino ? 1.1 : 1)); o.e(hx + 3.4, footY - .2, z * lw * (bp.flags.flying ? .72 : 1), TW * .62 * (dino ? 1.1 : 1), 2.6, TW * .4); }
   /* head */
   const HR = 7.8 * headP; const neckTop = ty + TY * .9 + (dino ? 2 : 0);
   const hx = dino ? TW * 1.7 : 0, hy = neckTop + HR * (dino ? 1.1 : .75);
