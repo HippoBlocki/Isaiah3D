@@ -14,13 +14,13 @@ async function load(onProgress) {
     env.allowLocalModels = false;
     env.useBrowserCache = true;
     env.backends.onnx.wasm.numThreads = Math.max(1, Math.min(4, navigator.hardwareConcurrency || 2));
-    const options = { dtype: 'q4', progress_callback: (event) => {
+    const progress = (event) => {
       if (typeof onProgress === 'function') onProgress(event);
-    } };
+    };
     if (navigator.gpu) {
       try {
         backend = 'webgpu';
-        generator = await pipeline('text-generation', MODEL, { ...options, device: 'webgpu' });
+        generator = await pipeline('text-generation', MODEL, { dtype: 'q4f16', device: 'webgpu', progress_callback: progress });
         return generator;
       } catch (error) {
         console.warn('Isaiah 3D local AI WebGPU fallback:', error);
@@ -28,7 +28,7 @@ async function load(onProgress) {
       }
     }
     backend = 'wasm';
-    generator = await pipeline('text-generation', MODEL, { ...options, device: 'wasm' });
+    generator = await pipeline('text-generation', MODEL, { dtype: 'q4', device: 'wasm', progress_callback: progress });
     return generator;
   })().catch((error) => {
     generatorPromise = null;
