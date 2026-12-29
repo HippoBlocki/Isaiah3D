@@ -366,6 +366,8 @@ const boundsForModel = g => g.parts.reduce((acc,p) => {
 const crabBounds=boundsForModel(detailedCrab);
 assert.ok(crabBounds[5]-crabBounds[2] > (crabBounds[3]-crabBounds[0])*.8, 'Crab silhouette must be broad across its shell, not a long generic insect body');
 assert.ok(!detailedCrab.parts.some(p=>p[0]==='b'), 'Crab should stand on its legs without a display pedestal');
+assert.ok(!detailedCrab.how.some(n=>/Added a flat base/.test(n)), 'Crab should not be given a display base when its eight legs can support it');
+assert.ok(!detailedCrab.parts.some(p=>p[0]==='c' && p[5] <= 3), 'Crab mesh must not contain the short cylindrical display pedestal');
 const opahBounds=boundsForModel(detailedOpah);
 assert.ok(opahBounds[4]-opahBounds[1] > (opahBounds[3]-opahBounds[0])*.55, 'Opah must have a deep, rounded moonfish silhouette rather than a narrow shark profile');
 const peacockBounds=boundsForModel(detailedPeacock);
