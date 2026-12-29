@@ -42,7 +42,7 @@ const LANGUAGES = {
     phrases: [['有没有模型', 'do you have models'],['我在找', 'i am looking for'],['多少钱', 'how much does it cost'],['给我看看', 'show me'],['有什么颜色', 'what colors']],
     words: {龙:'dragon',龍:'dragon',猫:'cat',狗:'dog',马:'horse',蛇:'snake',苹果:'apple',城堡:'castle',人:'person',巫师:'wizard',魔杖:'wand',蛋:'egg',颜色:'color',红色:'red',蓝色:'blue',绿色:'green',黑色:'black',白色:'white',黄色:'yellow',紫色:'purple',小:'small',大:'large',便宜:'cheap',价格:'price',商店:'store',购买:'buy',打印:'print',制作:'create',设计:'design',谢谢:'thanks',你好:'hello',寻找:'looking',想要:'want',有:'have',和:'and'}
   },
-  nl: { phrases:[["gato","cat"],["perro","dog"],["caballo","horse"],["serpiente","snake"],["manzana","apple"],["castillo","castle"],["humano","human"],["persona","person"],["mago","wizard"],["varita","wand"],["huevo","egg"],["robot","robot"],["coche","car"],["avión","airplane"],["casa","house"],["árbol","tree"],["flor","flower"],["escudo","shield"],['heeft u modellen van','do you have models of'],['ik zoek','i am looking for'],['ik wil graag','i would like'],['hoeveel kost','how much does it cost'],['laat me zien','show me']], words:{hallo:'hello',bedankt:'thanks',zoek:'looking',wil:'want',nodig:'need',model:'model',modellen:'models',draak:'dragon',kat:'cat',hond:'dog',paard:'horse',slang:'snake',appel:'apple',kasteel:'castle',tovenaar:'wizard',stok:'wand',kleuren:'colors',kleur:'color',rood:'red',blauw:'blue',groen:'green',zwart:'black',wit:'white',klein:'small',groot:'large',prijs:'price',winkel:'store',kopen:'buy',printen:'print',ontwerpen:'design',maken:'create',en:'and',met:'with',wat:'what',waar:'where',hoe:'how',heeft:'have',is:'is',de:'the',het:'the',een:'a',van:'of',voor:'for'} },
+  nl: { phrases:[['heeft u modellen van','do you have models of'],['ik zoek','i am looking for'],['ik wil graag','i would like'],['hoeveel kost','how much does it cost'],['laat me zien','show me']], words:{hallo:'hello',bedankt:'thanks',zoek:'looking',wil:'want',nodig:'need',model:'model',modellen:'models',draak:'dragon',kat:'cat',hond:'dog',paard:'horse',slang:'snake',appel:'apple',kasteel:'castle',tovenaar:'wizard',stok:'wand',kleuren:'colors',kleur:'color',rood:'red',blauw:'blue',groen:'green',zwart:'black',wit:'white',klein:'small',groot:'large',prijs:'price',winkel:'store',kopen:'buy',printen:'print',ontwerpen:'design',maken:'create',en:'and',met:'with',wat:'what',waar:'where',hoe:'how',heeft:'have',is:'is',de:'the',het:'the',een:'a',van:'of',voor:'for'} },
   hi: { phrases:[['क्या आपके पास','do you have'],['मुझे चाहिए','i want'],['मैं ढूँढ रहा हूँ','i am looking for'],['कितने का है','how much does it cost'],['दिखाइए','show me']], words:{नमस्ते:'hello',धन्यवाद:'thanks',मॉडल:'model',मॉडल्स:'models',ड्रैगन:'dragon',बिल्ली:'cat',कुत्ता:'dog',घोड़ा:'horse',साँप:'snake',सेब:'apple',किला:'castle',जादूगर:'wizard',छड़ी:'wand',रंग:'color',लाल:'red',नीला:'blue',हरा:'green',काला:'black',सफेद:'white',छोटा:'small',बड़ा:'large',कीमत:'price',दुकान:'store',खरीदना:'buy',छापना:'print',बनाना:'create',और:'and',साथ:'with',क्या:'what',कहाँ:'where',कैसे:'how',है:'is',हैं:'are',का:'of',के:'of',में:'in',मेरा:'my'} },
   ar: { phrases:[['هل لديكم نماذج','do you have models'],['أبحث عن','i am looking for'],['أريد','i want'],['كم السعر','how much does it cost'],['أرني','show me']], words:{مرحبا:'hello',شكرا:'thanks',نموذج:'model',نماذج:'models',تنين:'dragon',قطة:'cat',كلب:'dog',حصان:'horse',ثعبان:'snake',تفاحة:'apple',قلعة:'castle',ساحر:'wizard',عصا:'wand',ألوان:'colors',لون:'color',أحمر:'red',أزرق:'blue',أخضر:'green',أسود:'black',أبيض:'white',صغير:'small',كبير:'large',سعر:'price',متجر:'store',شراء:'buy',طباعة:'print',تصميم:'design',إنشاء:'create',و:'and',مع:'with',ما:'what',أين:'where',كيف:'how',هل:'do',في:'in',من:'from'} },
   ko: { phrases:[['모델이 있나요','do you have models'],['찾고 있어요','i am looking for'],['원해요','i want'],['얼마예요','how much does it cost'],['보여 주세요','show me']], words:{안녕하세요:'hello',감사합니다:'thanks',모델:'model',드래곤:'dragon',고양이:'cat',강아지:'dog',말:'horse',뱀:'snake',사과:'apple',성:'castle',마법사:'wizard',지팡이:'wand',색상:'color',빨강:'red',파랑:'blue',초록:'green',검정:'black',하양:'white',작은:'small',큰:'large',가격:'price',상점:'store',구매:'buy',인쇄:'print',디자인:'design',만들기:'create',그리고:'and',함께:'with',무엇:'what',어디:'where',어떻게:'how',있어요:'have'} }
@@ -65,7 +65,6 @@ function toEnglish(input) {
   }).join('');
   return text;
 }
-
 
 
 const DESIGN_TERMS = {
@@ -139,7 +138,7 @@ function toLanguage(input, locale) {
   let out = String(input);
   // Translate longer phrases first, then common individual words. Preserve URLs and numeric values.
   for (const [from,to] of Object.entries(dict).sort((a,b)=>b[0].length-a[0].length)) {
-    const re = new RegExp('(^|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])' + from + '(?=$|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])', 'giu');
+    const re = new RegExp('(^|[^\\p{L}\\p{N}])' + from + '(?=$|[^\\p{L}\\p{N}])', 'giu');
     out = out.replace(re, (_,prefix)=>prefix+to);
   }
   return out;
