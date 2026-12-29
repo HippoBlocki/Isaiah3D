@@ -331,7 +331,7 @@ function march({ o, h, nx, ny, nz, field, margin = 1e9 }) {
  * job: { parts (scaled, Y up), shape, s, off:[x,y,z], tier:'low'|'medium'|'high'|'ultra' }
  * returns Float32Array (9 numbers per triangle) in STL space (Z up), outward faces.
  */
-function buildMesh({ parts, shape, s = 1, off = [0, 0, 0], tier = 'medium', cuts = [] }) {
+function buildMesh({ parts, shape, s = 1, off = [0, 0, 0], tier = 'high', cuts = [] }) {
   const T = TIER[tier] ?? 1; const adds = parts.map((p) => p.slice()), subs = (cuts || []).map((p) => p.slice()); /* cuts: hollows, windows and holes of from-scratch models, already in model units */
   const place = (e) => {
     const [t, op, p] = e; if (t > T) return; let q;
