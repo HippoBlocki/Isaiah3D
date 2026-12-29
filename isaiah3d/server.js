@@ -220,7 +220,7 @@ app.post('/api/assistant/model-preview/:id', wrap(async (req, res) => {
 
 /* ---------- design studio ---------- */
 function cleanSpec(b = {}) {
-  return { shape: core.SHAPES[b.shape] ? b.shape : 'scratch', size_mm: Math.min(200, Math.max(10, Number(b.size_mm) || 80)), dims_mm: Array.isArray(b.dims_mm) && b.dims_mm.length === 3 && b.dims_mm.every((v) => Number(v) > 0) ? b.dims_mm.map((v) => Math.min(200, Math.max(10, Math.round(Number(v) * 10) / 10))) : undefined, detail: ['low', 'medium', 'high', 'ultra', 'master'].includes(b.detail) ? b.detail : 'medium', material: core.DENS[b.material] ? b.material : 'PLA', color: str(b.color, 30), max_filament_g: Math.max(0, Math.min(2000, Number(b.max_filament_g) || 0)), articulated: !!b.articulated, quality: QUALITY[b.quality] ? b.quality : 'standard', prompt: str(b.prompt, 300) };
+  return { shape: core.SHAPES[b.shape] ? b.shape : 'scratch', size_mm: Math.min(200, Math.max(10, Number(b.size_mm) || 80)), dims_mm: Array.isArray(b.dims_mm) && b.dims_mm.length === 3 && b.dims_mm.every((v) => Number(v) > 0) ? b.dims_mm.map((v) => Math.min(200, Math.max(10, Math.round(Number(v) * 10) / 10))) : undefined, detail: ['low', 'medium', 'high', 'ultra', 'master'].includes(b.detail) ? b.detail : 'high', material: core.DENS[b.material] ? b.material : 'PLA', color: str(b.color, 30), max_filament_g: Math.max(0, Math.min(2000, Number(b.max_filament_g) || 0)), articulated: !!b.articulated, quality: QUALITY[b.quality] ? b.quality : 'standard', prompt: str(b.prompt, 300) };
 }
 app.post('/api/design/generate', wrap(async (req, res) => {
   if (limited(req, res, 'design', 1000, 600000)) return;
