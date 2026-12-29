@@ -7,6 +7,7 @@ const extra = require('./assistant-extra');
 const learn = require('./learn');
 const language = require('./shared-vocabulary');
 const multilingual = require('./multilingual');
+const aiBrain = require('./ai-brain');
 let EXCLUDE = [];
 const { q, J, getSetting, storeState, productView, estimate, shapeFromText, availableColorsFor, COLOR_HEX, fmtMinutes } = require('./core');
 
@@ -145,15 +146,14 @@ function remember(out, text) {
 }
 async function assist(message, ctx = {}) {
   const cfg = aikb.getCfg(); if (!cfg.enabled) return { reply: cfg.offMessage, products: [], links: [], design: null };
-  const ai = globalThis.__AI;
-  const normalizedMessage = await multilingual.understandInput(message, ai);
+  const normalizedMessage = aiBrain.normalizeInput(message);
   EXCLUDE = []; let out;
   try { out = remember(await assistCore(message, { ...ctx, normalized_message: normalizedMessage }, cfg), message); }
   finally { EXCLUDE = []; }
   if (out.unanswered) { if (!ctx.noLog) aikb.logUnanswered(message); delete out.unanswered; if (cfg.fallback) out.reply += ' ' + cfg.fallback; }
   if (ctx.response_language && !/^en(?:-|$)/i.test(ctx.response_language)) {
     const fields = [out.reply, ...(out.links || []).map((link) => link.label || '')];
-    const translated = await multilingual.translateAssistantFields(fields, ctx.response_language, ai);
+    const translated = await multilingual.translateAssistantFields(fields, ctx.response_language);
     out.reply = translated[0] || out.reply;
     (out.links || []).forEach((link, index) => { if (translated[index + 1]) link.label = translated[index + 1]; });
   }
@@ -161,7 +161,7 @@ async function assist(message, ctx = {}) {
 }
 async function assistCore(message, ctx, cfg) {
   const original = String(message || '').slice(0, 600).trim();
-  const normalized = ctx.normalized_message || multilingual.toEnglish(language.expandSlang(original));
+  const normalized = ctx.normalized_message || aiBrain.normalizeInput(original);
   const fx = original ? fuzzy.correct(normalized, vocabulary()) : { text: original, changed: false, fixes: [] };
   const text = fx.text; const t = text.toLowerCase();
   const res = { reply: '', products: [], links: [], design: null };
@@ -169,7 +169,7 @@ async function assistCore(message, ctx, cfg) {
   if (original && (ACTION_ATTEMPT.test(original) || ACTION_ATTEMPT.test(text))) { res.reply = "I can't do that. I'm a read-only helper: I can't change prices, discounts, orders, products, settings or accounts, and I don't learn anything that would. I can show you what we sell, answer questions, and help you design a model."; res.noLearn = true; return res; }
   if (original) { const definition = await language.answerDefinitionQuestion(original); if (definition) { Object.assign(res, definition); return res; } }
   if (original && !ctx.product_slug && extra.faq(text.toLowerCase(), res)) return res;
-  if (original && !ctx.product_slug) { const hit = learn.aliasMatch(text) || aikb.match(text); if (hit) { if (!ctx.noLog) aikb.bump(hit.id); res.reply = hit.answer; if (hit.link_url) res.links.push({ label: hit.link_label || 'Learn more', url: hit.link_url }); if (hit.model_file) res.model = { id: hit.id, name: hit.model_name || hit.title }; res.source = 'knowledge'; res.kb_id = hit.id; return res; } }
+  if (original && !ctx.product_slug) { const hit = aiBrain.matchKnowledge(text); if (hit) { if (!ctx.noLog) aikb.bump(hit.id); res.reply = hit.answer; if (hit.link_url) res.links.push({ label: hit.link_label || 'Learn more', url: hit.link_url }); if (hit.model_file) res.model = { id: hit.id, name: hit.model_name || hit.title }; res.source = 'knowledge'; res.kb_id = hit.id; return res; } }
   const out = await assistInner(text, t, res, { ...ctx, original: normalized }, cfg);
   if (fx.changed && out.reply && !out.scratch) out.reply = `(I read that as “${text}”.) ${out.reply}`;
   return out;
