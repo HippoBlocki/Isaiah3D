@@ -6,6 +6,7 @@ const multilingual = require('./multilingual');
 const aikb = require('./aikb');
 const learn = require('./learn');
 const { normalizeText, normalizeDesignText } = require('./text-normalization');
+const { classifyIntent } = require('./intent-classifier');
 
 function normalizeInput(value) {
   const original = normalizeText(value);
@@ -30,4 +31,4 @@ function designPrompt(value) {
   return vocabulary.expandSlang(translated).slice(0, 300);
 }
 
-module.exports = { normalizeInput, matchKnowledge, designPrompt };
+module.exports = { normalizeInput, matchKnowledge, designPrompt, classifyIntent };
