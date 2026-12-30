@@ -721,6 +721,26 @@
       "intent": "general_question",
       "split": "train",
       "text": "How do magnets attract some metals"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Design a miniature spacecraft with printable fins"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "Check my order tracking details"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The current output is not right please revise it"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "Write a React user interface component"
     }
   ]
 }
