@@ -1,0 +1,486 @@
+{
+  "version": 1,
+  "description": "Original hand-authored intent examples for Isaiah 3D's first small trainable classifier. No customer conversations or personal data.",
+  "examples": [
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "Hi there"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "Hello how are you"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "Good morning"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "Hey"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "Thanks for helping"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "Good evening"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "How is it going"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "I appreciate your help"
+    },
+    {
+      "intent": "greeting",
+      "split": "validation",
+      "text": "Hello assistant"
+    },
+    {
+      "intent": "greeting",
+      "split": "validation",
+      "text": "Thanks that helps"
+    },
+    {
+      "intent": "greeting",
+      "split": "test",
+      "text": "Hey there good afternoon"
+    },
+    {
+      "intent": "greeting",
+      "split": "test",
+      "text": "Thank you so much"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Create a 3D model of a dragon"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Design a printable castle"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Make me a flexible toy snake"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Generate a cat figurine"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "I want a custom 3D printed robot"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Build a model of a komodo dragon"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Turn this idea into an STL"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Make a flat articulated animal toy"
+    },
+    {
+      "intent": "create_model",
+      "split": "validation",
+      "text": "Can you design a little spaceship for printing"
+    },
+    {
+      "intent": "create_model",
+      "split": "validation",
+      "text": "I need a 3D printable model of a turtle"
+    },
+    {
+      "intent": "create_model",
+      "split": "test",
+      "text": "Please generate a detailed wizard figure"
+    },
+    {
+      "intent": "create_model",
+      "split": "test",
+      "text": "Create an articulated dinosaur model"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Do you sell dragon models"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Find a blue cat in the store"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "What products are available"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Show me small items under five dollars"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Do you have a printed castle for sale"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Search the catalog for a robot"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Which models are in stock"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Find me a green articulated snake"
+    },
+    {
+      "intent": "product_search",
+      "split": "validation",
+      "text": "Show available horse models"
+    },
+    {
+      "intent": "product_search",
+      "split": "validation",
+      "text": "Is there a red dragon product"
+    },
+    {
+      "intent": "product_search",
+      "split": "test",
+      "text": "Can I buy a small turtle from your shop"
+    },
+    {
+      "intent": "product_search",
+      "split": "test",
+      "text": "Look through the catalog for a flexi lizard"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "Where is my order"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "How do I place an order"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "Can I pick up my print on Saturday"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "What are the store hours"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "How can I pay for my order"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "Can I cancel an order"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "How long will my print take"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "Do you offer shipping or pickup"
+    },
+    {
+      "intent": "order_help",
+      "split": "validation",
+      "text": "When can I order something"
+    },
+    {
+      "intent": "order_help",
+      "split": "validation",
+      "text": "I need help checking my order status"
+    },
+    {
+      "intent": "order_help",
+      "split": "test",
+      "text": "What happens after I submit an order"
+    },
+    {
+      "intent": "order_help",
+      "split": "test",
+      "text": "Can you tell me the pickup process"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The dragon is missing its wings"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The model does not look like the thing I requested"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "Make the tail longer"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The wand needs spiral details"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The preview has extra parts"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The character is missing its scar"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "Please improve the generated model"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The legs are not attached correctly"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "validation",
+      "text": "This model needs bigger wings and a tongue"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "validation",
+      "text": "The result is wrong try a better version"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "test",
+      "text": "The dragon has no feet and the head shape is off"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "test",
+      "text": "Can you fix the missing grip on the wand"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "Explain this JavaScript function"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "Help me fix a Python error"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "Write code for a website"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "Why is my program crashing"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "Create a SQL query"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "Review this code for bugs"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "How do I use an API in Node"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "Write a unit test for this function"
+    },
+    {
+      "intent": "coding_help",
+      "split": "validation",
+      "text": "Can you debug my JavaScript"
+    },
+    {
+      "intent": "coding_help",
+      "split": "validation",
+      "text": "Show me how to build a React component"
+    },
+    {
+      "intent": "coding_help",
+      "split": "test",
+      "text": "My Python script has a syntax error"
+    },
+    {
+      "intent": "coding_help",
+      "split": "test",
+      "text": "Help me write a program that sorts a list"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "Research the history of 3D printing"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "Find reliable sources about renewable energy"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "Compare these two technologies"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "Summarize the latest information about robotics"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "What evidence supports this claim"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "Look up facts about komodo dragons"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "Give me a report with sources"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "Investigate how neural networks learn"
+    },
+    {
+      "intent": "research_help",
+      "split": "validation",
+      "text": "Find trustworthy information about space exploration"
+    },
+    {
+      "intent": "research_help",
+      "split": "validation",
+      "text": "Can you compare different types of filament"
+    },
+    {
+      "intent": "research_help",
+      "split": "test",
+      "text": "I need sources for a report on artificial intelligence"
+    },
+    {
+      "intent": "research_help",
+      "split": "test",
+      "text": "Research the advantages and disadvantages of solar power"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "What is a neural network"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "Explain how photosynthesis works"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "Why is the sky blue"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "What does articulated mean"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "Can you explain this concept simply"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "Tell me about the planets"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "How does a 3D printer work"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "What is the difference between mass and weight"
+    },
+    {
+      "intent": "general_question",
+      "split": "validation",
+      "text": "Explain gravity in simple terms"
+    },
+    {
+      "intent": "general_question",
+      "split": "validation",
+      "text": "What does the word reliable mean"
+    },
+    {
+      "intent": "general_question",
+      "split": "test",
+      "text": "How do batteries store energy"
+    },
+    {
+      "intent": "general_question",
+      "split": "test",
+      "text": "Why do seasons change"
+    }
+  ]
+}
