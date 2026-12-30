@@ -301,7 +301,25 @@ function understand(text, lessons = []) {
   const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
   let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
   const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
-  const addSubject = (e, adj, cnt) => { const s = { ...e, adj: adj.slice(), cnt: cnt || 1 }; bp.subjects.push(s); if (!bp.subject) { bp.subject = s; bp.arch = e.arch; bp.preset = { ...e.preset }; } };
+  const addSubject = (e, adj, cnt) => {
+    const identity = String(e.word || e.name || '').toLowerCase();
+    // A later clause often repeats the character's name to describe that same
+    // character ("Donkey Kong fighting Mario, with Donkey Kong having long arms
+    // and Mario wearing a cap"). Treat that as a reference to the existing
+    // character, not a second copy. An explicit "A fighting A" remains two.
+    const repeated = identity && connector !== 'fighting'
+      ? bp.subjects.find((subject) => String(subject.word || subject.name || '').toLowerCase() === identity)
+      : null;
+    if (repeated) {
+      repeated.adj = [...new Set([...(repeated.adj || []), ...adj])];
+      repeated.cnt = Math.max(+repeated.cnt || 1, cnt || 1);
+      return repeated;
+    }
+    const s = { ...e, adj: adj.slice(), cnt: cnt || 1 };
+    bp.subjects.push(s);
+    if (!bp.subject) { bp.subject = s; bp.arch = e.arch; bp.preset = { ...e.preset }; }
+    return s;
+  };
   for (let i = 0; i < tok.length; i++) {
     const w = tok[i];
     if (featureWords.has(w)) continue;
