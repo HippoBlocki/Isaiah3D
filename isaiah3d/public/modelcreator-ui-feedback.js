@@ -76,14 +76,16 @@ export async function adminPanel(el, { mountViewer }) {
       "<div class='row' style='margin-top:8px'><button class='btn sm' data-dis='" + r.id + "'>Dismiss report</button></div></div>";
   };
   const paint = () => {
-    const rep = d.reports; if (vw) { vw.destroy(); vw = null; } if (rv) { rv.destroy(); rv = null; }
+    const rep = d.reports;
+    const selectedAttempt = report?.attempt_history?.find((a) => a.id === selectedAttemptId) || report;
+    if (vw) { vw.destroy(); vw = null; } if (rv) { rv.destroy(); rv = null; }
     for (const v of reportViewers.values()) v.destroy(); reportViewers.clear();
     el.innerHTML = `<div class="panel" style="margin-top:16px" id="mcp"><div class="head"><h3>Model creator — builds every model from scratch</h3><span class="small muted">${d.lessons.length} lesson${d.lessons.length === 1 ? '' : 's'} taught · knows ${d.words} words</span></div>
-      <p class="small muted">Customers’ descriptions are turned into 3D shapes part by part. Every flag now creates a separate automatic revision using the customer’s explanation. You can inspect what it changed and preview that model here. The attempt does not change the shared generator until you choose Teach it and save your own lesson.</p>
+      <p class="small muted">Each customer flag generates three different saved improvement drafts: a direct correction, a feature-emphasis attempt and a silhouette-balance attempt. Preview each one and inspect its exact instructions. Nothing changes the shared generator until you choose a draft, edit the lesson if needed, and save it.</p>
       <h4>Customers said “not what I wanted” (${rep.length})</h4>
       ${rep.length ? "<div class='grid two'>" + rep.map(reportCard).join('') + "</div>" : '<p class="small muted">Nothing reported yet.</p>'}
       <form id="mcf" style="margin-top:14px"><h4>${f.id ? 'Edit lesson' : report ? 'Teach it: ' + esc(report.prompt) : 'Teach it a new thing'}</h4>
-        ${report ? `<div class="check ok"><div class="ic">i</div><div><b>Customer feedback</b><span>${esc(report.note || 'No written explanation was supplied.')}</span><span class="small muted">Automatic attempt: ${esc(report.attempt_reason || '')}</span></div></div>` : ''}
+        ${report ? `<div class="check ok"><div class="ic">i</div><div><b>Selected draft: ${esc(selectedAttempt?.attempt_strategy || 'Improvement attempt')}</b><span>${esc(selectedAttempt?.customer_note || report.note || 'No written explanation was supplied.')}</span><span class="small muted">Reason: ${esc(selectedAttempt?.attempt_reason || report.attempt_reason || '')}</span><span class="small muted">Only this draft will be marked as taught when you save.</span></div></div>` : ''}
         <div class="grid two"><div>
           <label for="mc_p">Customer description to test</label><input id="mc_p" maxlength="300" value="${esc(f.prompt)}" placeholder="a pikachu holding a lightning bolt">
           <label for="mc_ph">Words that trigger this lesson</label><input id="mc_ph" maxlength="80" value="${esc(f.phrase)}" placeholder="pikachu">
@@ -142,7 +144,7 @@ export async function adminPanel(el, { mountViewer }) {
   function wire() {
     $('#mcf').addEventListener('input', () => { read(); live(); });
     $('#mc_use')?.addEventListener('click', () => { const s = analysis.suggest; f.arch = s.arch || f.arch; Object.assign(f.traits, s.traits || {}); Object.assign(f.p, s.p || {}); paint(); });
-    $('#mc_cancel')?.addEventListener('click', () => { f = blank(); report = null; analysis = null; paint(); });
+    $('#mc_cancel')?.addEventListener('click', () => { f = blank(); report = null; selectedAttemptId = 0; analysis = null; paint(); });
     $('#mc_img').addEventListener('change', async (e) => {
       const file = e.target.files[0]; if (!file) return; read();
       try { const isStl = /\.stl$/i.test(file.name); f.image = (await api('/admin/modelcreator/upload', { body: isStl ? { data: await fileToB64(file), kind: 'model' } : { data: await shrinkImage(file, 900) } })).url; analysis = await api('/admin/modelcreator/analyze', { body: { url: f.image } }); paint(); }
@@ -151,7 +153,7 @@ export async function adminPanel(el, { mountViewer }) {
     $('#mcf').onsubmit = async (e) => {
       e.preventDefault(); read(); $('#mc_err').textContent = '';
       try {
-        const b = { ...draftOf(), phrase: f.phrase, image: f.image, report_id: report?.id };
+        const b = { ...draftOf(), phrase: f.phrase, image: f.image, report_id: report?.id, report_attempt_id: selectedAttemptId || 0 };
         d = f.id ? await api('/admin/modelcreator/lessons/' + f.id, { method: 'PUT', body: { ...b, active: 1 } }) : await api('/admin/modelcreator/lessons', { body: b });
         toast('Lesson saved — it will be used for new models'); f = blank(); report = null; analysis = null; paint();
       } catch (er) { $('#mc_err').textContent = er.message; }
