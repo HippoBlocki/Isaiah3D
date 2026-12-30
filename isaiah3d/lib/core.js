@@ -60,7 +60,7 @@ const q = {
 };
 for (const col of ["visibility TEXT DEFAULT 'secret'", "scope TEXT DEFAULT 'all'", "product_ids TEXT DEFAULT '[]'", "label TEXT DEFAULT ''"]) { try { db.exec('ALTER TABLE discounts ADD COLUMN ' + col); } catch { /* column already exists */ } }
 for (const col of ["photo_labels TEXT DEFAULT '{}'", "ai_gallery TEXT DEFAULT '[]'", 'auto_colors INTEGER DEFAULT 0', "model_source TEXT DEFAULT ''", "ai_images TEXT DEFAULT '[]'", "show_model INTEGER DEFAULT 0"]) { try { db.exec('ALTER TABLE products ADD COLUMN ' + col); } catch { /* column already exists */ } }
-for (const [t, cols] of [['admins', ["codename TEXT DEFAULT ''", "business TEXT DEFAULT ''", 'auto_publish INTEGER DEFAULT 1']], ['products', ['vendor_id INTEGER DEFAULT 0']], ['spools', ['vendor_id INTEGER DEFAULT 0']], ['orders', ['vendor_id INTEGER DEFAULT 0', "group_no TEXT DEFAULT ''"]]]) for (const col of cols) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${col}`); } catch { /* column already exists */ } }
+for (const [t, cols] of [['admins', ["codename TEXT DEFAULT ''", "business TEXT DEFAULT ''", 'auto_publish INTEGER DEFAULT 1', 'vacation INTEGER DEFAULT 0', "vacation_message TEXT DEFAULT ''"]], ['products', ['vendor_id INTEGER DEFAULT 0']], ['spools', ['vendor_id INTEGER DEFAULT 0']], ['orders', ['vendor_id INTEGER DEFAULT 0', "group_no TEXT DEFAULT ''"]]]) for (const col of cols) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${col}`); } catch { /* column already exists */ } }
 try { require('./modelcreator').init(db, q); } catch (e) { console.error('Model creator tables:', e.message); }
 db.exec('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, partner_id INTEGER, sender TEXT, body TEXT, at TEXT, read INTEGER DEFAULT 0); CREATE INDEX IF NOT EXISTS idx_msg_partner ON messages(partner_id); CREATE TABLE IF NOT EXISTS buyer_access(id INTEGER PRIMARY KEY, code_hash TEXT UNIQUE, order_id INTEGER NOT NULL, vendor_id INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL); CREATE INDEX IF NOT EXISTS idx_buyer_access_order ON buyer_access(order_id); CREATE TABLE IF NOT EXISTS buyer_messages(id INTEGER PRIMARY KEY, access_id INTEGER NOT NULL, sender TEXT NOT NULL, body TEXT NOT NULL, at TEXT NOT NULL, read INTEGER DEFAULT 0); CREATE INDEX IF NOT EXISTS idx_buyer_messages_access ON buyer_messages(access_id,id)');
 let txDepth = 0;
@@ -369,6 +369,7 @@ function productView(p, { admin = false, light = false } = {}) {
   const listed = J(p.colors); const names0 = p.auto_colors ? [...new Set([...listed, ...(spoolIndex().mats.get((p.vendor_id || 0) + '|' + String(p.material).toLowerCase())?.values() || [])])] : listed;
   const colors = names0.map((name) => { const st = colorStatus(p.material, name, p.filament_g || 1, p.vendor_id); return { name, hex: colorHex(name), available: st.available, low: st.low, ...(admin ? { grams: st.grams, tracked: st.tracked } : {}) }; });
   const anyColor = colors.some((c) => c.available) || colors.length === 0;
+  const vendorAway = !!(p.vendor_id && q.get("SELECT vacation FROM admins WHERE id=? AND role='partner'", p.vendor_id)?.vacation);
   const isNew = p.created && Date.now() - Date.parse(p.created) < 14 * 86400000;
   let availability, badges = [];
   if (p.status === 'coming_soon') { availability = 'coming_soon'; badges.push('Coming Soon'); }
@@ -378,9 +379,10 @@ function productView(p, { admin = false, light = false } = {}) {
   else if (p.stock <= 0) { availability = 'out_of_stock'; badges.push('Out of Stock'); }
   else if (p.stock <= p.low_stock_at) { availability = 'low_stock'; badges.push('Low Stock'); }
   else { availability = 'in_stock'; badges.push('In Stock'); }
+  if (vendorAway) { availability = 'vacation'; badges.push('Publisher on vacation'); }
   if (p.is_custom) badges.push('Custom');
   if (isNew && p.status === 'published') badges.push('New');
-  const orderable = p.status === 'published' && ['in_stock', 'low_stock', 'made_to_order'].includes(availability);
+  const orderable = !vendorAway && p.status === 'published' && ['in_stock', 'low_stock', 'made_to_order'].includes(availability);
   const est = p.shape && (!light || admin) ? estimateCached({ shape: p.shape, size_mm: p.size_mm, detail: p.detail, material: p.material }) : null;
   const rating = ratingMap().get(p.id) || { c: 0, a: 0 };
   const cat = p.category_id ? catMap().get(p.category_id) || null : null;
