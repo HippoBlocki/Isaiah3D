@@ -55,6 +55,15 @@ test('improvement prompts stay within the generator prompt limit', () => {
   }
 });
 
+test('repeat flags still create three distinct candidate prompts', () => {
+  const prompt = 'A dragon with wings';
+  const note = 'The wings are still too small.';
+  const plans = [0, 1, 2].map((variant) =>
+    correctionPlan(prompt, note, 2, baseline, variant)
+  );
+  assert.equal(new Set(plans.map((plan) => plan.prompt)).size, 3);
+});
+
 test('the candidates stay different even when the direct correction already changes the silhouette', () => {
   const plans = [0, 1, 2].map((variant) =>
     correctionPlan('A round dragon with wings', 'It is too round.', 1, baseline, variant)
