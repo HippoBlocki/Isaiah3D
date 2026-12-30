@@ -206,7 +206,7 @@ const STYLE_WORDS = {
 const GLOBAL_ADJ = [
   [/^(tall|lanky|towering)$/, { hgt: 1.3, leg: 1.15 }], [/^(short|squat|stubby|dumpy)$/, { hgt: .8, leg: .8 }], [/^(long|lengthy|elongated|stretched)$/, { len: 1.35 }],
   [/^(fat|chubby|plump|round|rotund|chunky|stocky|big-?bellied|pudgy|portly)$/, { bulk: 1.35 }], [/^(thin|skinny|slim|slender|lean|narrow|scrawny)$/, { bulk: .72 }],
-  [/^(cute|chibi|kawaii|baby|adorable|kiddie|toy)$/, { head: 1.45, leg: .75, eye: 1.4 }], [/^(muscular|strong|buff|burly|mighty|beefy)$/, { bulk: 1.3, arm: 1.2 }], [/^(wide|broad)$/, { bulk: 1.25 }],
+  [/^(cute|chibi|kawaii|baby|adorable|kiddie|toy)$/, { head: 1.45, leg: .75, eye: 1.4 }], [/^(muscular|strong|powerful|buff|burly|mighty|beefy)$/, { bulk: 1.3, arm: 1.2 }], [/^(wide|broad)$/, { bulk: 1.25 }],
 ];
 const SIZE_UP = /^(big|large|huge|giant|enormous|massive|oversized|gigantic|great|long|extra-long|thick|wide|broad|tall)$/, SIZE_DOWN = /^(small|tiny|little|mini|miniature|short|stubby|petite|thin|narrow|slim|stunted)$/;
 const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft|cubic|voxel|lowpoly|low-poly|angular|geometric)$/, 'boxy'], [/^(spiky|spikey|spiked|thorny|prickly)$/, 'spiky'], [/^(winged)$/, 'wings'], [/^(flying)$/, 'flying'], [/^(horned)$/, 'horns'], [/^(armored|armoured|armor|armour)$/, 'armor'], [/^(scary|evil|angry|fierce|mean|monstrous|menacing)$/, 'fierce'], [/^(hollow|open|empty)$/, 'hollow'], [/^(smooth|simple|minimal)$/, 'simple'], [/^(articulated|articulating|flexi|flexible|flexible-print-in-place|print-in-place|print-in-place)$/, 'articulated']];
