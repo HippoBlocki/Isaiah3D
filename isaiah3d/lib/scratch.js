@@ -175,7 +175,7 @@ crown tiara|crown|top
 helmet|helmet|top
 glasses sunglasses goggles|glasses|face
 bow|bow|top
-cape cloak|cape|back
+cape cloak robe|cape|back
 scarf|scarf|neck
 backpack|pack|back
 sword blade dagger|sword|hand
@@ -206,12 +206,12 @@ const STYLE_WORDS = {
 const GLOBAL_ADJ = [
   [/^(tall|lanky|towering)$/, { hgt: 1.3, leg: 1.15 }], [/^(short|squat|stubby|dumpy)$/, { hgt: .8, leg: .8 }], [/^(long|lengthy|elongated|stretched)$/, { len: 1.35 }],
   [/^(fat|chubby|plump|round|rotund|chunky|stocky|big-?bellied|pudgy|portly)$/, { bulk: 1.35 }], [/^(thin|skinny|slim|slender|lean|narrow|scrawny)$/, { bulk: .72 }],
-  [/^(cute|chibi|kawaii|baby|adorable|kiddie|toy)$/, { head: 1.45, leg: .75, eye: 1.4 }], [/^(muscular|strong|buff|burly|mighty|beefy)$/, { bulk: 1.3, arm: 1.2 }], [/^(wide|broad)$/, { bulk: 1.25 }],
+  [/^(cute|chibi|kawaii|baby|adorable|kiddie|toy)$/, { head: 1.45, leg: .75, eye: 1.4 }], [/^(muscular|strong|powerful|buff|burly|mighty|beefy)$/, { bulk: 1.3, arm: 1.2 }], [/^(wide|broad)$/, { bulk: 1.25 }],
 ];
 const SIZE_UP = /^(big|large|huge|giant|enormous|massive|oversized|gigantic|great|long|extra-long|thick|wide|broad|tall)$/, SIZE_DOWN = /^(small|tiny|little|mini|miniature|short|stubby|petite|thin|narrow|slim|stunted)$/;
 const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft|cubic|voxel|lowpoly|low-poly|angular|geometric)$/, 'boxy'], [/^(spiky|spikey|spiked|thorny|prickly)$/, 'spiky'], [/^(winged)$/, 'wings'], [/^(flying)$/, 'flying'], [/^(horned)$/, 'horns'], [/^(armored|armoured|armor|armour)$/, 'armor'], [/^(scary|evil|angry|fierce|mean|monstrous|menacing)$/, 'fierce'], [/^(hollow|open|empty)$/, 'hollow'], [/^(smooth|simple|minimal)$/, 'simple'], [/^(articulated|articulating|flexi|flexible|flexible-print-in-place|print-in-place|print-in-place)$/, 'articulated']];
 const NOBASE = /\b(no|without)\s+(a\s+)?(base|stand|plinth|pedestal)\b/, WANTBASE = /\b(with|on)\s+(a\s+)?(base|stand|plinth|pedestal|platform)\b/;
-const STOP = new Set('a an the of for to in at by is are be it its this that these those who whom whose which what whatever whichever my your our their his her me i you we they he she please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant can could would should will then next also still another other same each every both either neither together apart around from into onto off out up down over through across behind near far above front back middle center centre there here where when as than so because if but or not without has have had do does did been being sitting standing resting positioned located leaning facing walking running'.split(' '));
+const STOP = new Set('a an the of for to in at by is are be it its this that these those who whom whose which what whatever whichever my your our their his her me i you we they he she please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant can could would should will then next also still another other same each every both either neither separate visible together apart around from into onto off out up down over through across behind near far above front back middle center centre there here where when as than so because if but or not without has have had do does did been being sitting standing resting positioned located leaning facing walking running'.split(' '));
 const COLORS = new Set('black white blue red green purple orange yellow pink grey gray silver gold golden teal brown cyan magenta navy maroon beige tan turquoise violet'.split(' '));
 const RELATION_WORDS = {
   holding: 'holding', carry: 'holding', carrying: 'holding', grabbing: 'holding', gripping: 'holding', clutching: 'holding', grasping: 'holding', eating: 'eating', eat: 'eating', eats: 'eating', munching: 'eating', chewing: 'eating', chomping: 'eating', biting: 'eating', devouring: 'eating',
@@ -271,7 +271,7 @@ function understand(text, lessons = []) {
   for (const L of lessons) { if (!L || L.active === 0) continue; const toks = String(L.phrase || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !STOP.has(x)).map(stem); if (!toks.length) continue; const have = new Set(raw.split(/[^a-z0-9]+/).map(stem)); if (toks.every((t) => have.has(t) || [...have].some((h) => h.length > 4 && t.length > 4 && lev(h, t, 1) <= 1))) applied.push(L); }
   applied.sort((a, b) => String(b.phrase).length - String(a.phrase).length);
   for (const L of applied.slice(0, 2)) if (L.fix_text) raw += ' ' + String(L.fix_text).toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ');
-  raw = raw.replace(/\\bkomodo\\s+dragon\\b/g, 'komodo').replace(/\\bcomoto\\s+dragon\\b/g, 'komodo');
+  raw = raw.replace(/\bkomodo\s+dragon\b/g, 'komodo').replace(/\bcomoto\s+dragon\b/g, 'komodo');
   for (const [phrase, token] of CHARACTER_VOCAB.phraseAliases) {
     const pattern = phrase.split(/\s+/).join('\\s+');
     raw = raw.replace(new RegExp('\\b' + pattern + '\\b', 'g'), token);
@@ -296,7 +296,7 @@ function understand(text, lessons = []) {
     spiral: /\b(?:spiral|spirals|twisting|twisted)\b/.test(featureText),
     grip: /\b(?:grip|place to grip|handle)\b/.test(featureText),
   };
-  const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place']);
+  const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place', 'separate']);
   const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null, features: requestedFeatures };
   const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
   let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
