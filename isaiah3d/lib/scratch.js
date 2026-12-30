@@ -283,12 +283,16 @@ function understand(text, lessons = []) {
   const tok = []; const comp = raw.replace(/\b([a-z]+)[- ](headed|legged|winged|eyed|armed|tailed|horned|wheeled|storied|storey|story|floored)\b/g, (m, n, k) => { const c = NUMW[n] || (isNaN(+n) ? 0 : +n); if (!c) return m; return ` ${c} ${({ headed: 'head', legged: 'leg', winged: 'wing', eyed: 'eye', armed: 'arm', tailed: 'tail', horned: 'horn', wheeled: 'wheel', storied: 'floor', storey: 'floor', story: 'floor', floored: 'floor' })[k]} `; });
   for (const w of comp.replace(/-/g, ' ').split(/\s+/).filter(Boolean)) tok.push(w);
 
+  // Extract physical details from the customer's original wording as well as normalized text.
+  // Alias expansion and token cleanup must never erase a requested feature.
+  const featureSource = String(text || '').toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ');
+  const featureText = featureSource + ' ' + raw;
   const requestedFeatures = {
-    scar: /\bscar\b/.test(raw),
-    tongue: /\btongue\b/.test(raw),
-    forkedTongue: /\bforked\s+tongue\b/.test(raw),
-    spiral: /\b(?:spiral|spirals|twisting|twisted)\b/.test(raw),
-    grip: /\b(?:grip|place to grip|handle)\b/.test(raw),
+    scar: /\bscar\b/.test(featureText),
+    tongue: /\btongue\b/.test(featureText),
+    forkedTongue: /\bforked\s+tongue\b/.test(featureText),
+    spiral: /\b(?:spiral|spirals|twisting|twisted)\b/.test(featureText),
+    grip: /\b(?:grip|place to grip|handle)\b/.test(featureText),
   };
   const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place']);
   const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null, features: requestedFeatures };
