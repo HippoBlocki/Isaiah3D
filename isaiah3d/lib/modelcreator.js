@@ -17,8 +17,8 @@ const nowIso = () => new Date().toISOString();
 function init(db, q) {
   Q = q;
   db.exec(`CREATE TABLE IF NOT EXISTS model_lessons(id INTEGER PRIMARY KEY, phrase TEXT NOT NULL, fix_text TEXT DEFAULT '', arch TEXT DEFAULT 'auto', traits TEXT DEFAULT '{}', p TEXT DEFAULT '{}', image TEXT DEFAULT '', notes TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT, created_by TEXT DEFAULT '', uses INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT NULL, note TEXT DEFAULT '', ref_image TEXT DEFAULT '', status TEXT DEFAULT 'open', n INTEGER DEFAULT 1, created TEXT, lesson_id INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS model_report_attempts(id INTEGER PRIMARY KEY, report_id INTEGER NOT NULL, attempt_no INTEGER NOT NULL, customer_note TEXT DEFAULT '', attempt_prompt TEXT DEFAULT '', attempt_reason TEXT DEFAULT '', attempt_directives TEXT DEFAULT '[]', attempt_how TEXT DEFAULT '[]', attempt_arch TEXT DEFAULT '', attempt_parts INTEGER DEFAULT 0, attempt_error TEXT DEFAULT '', created TEXT);
+CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT NULL, note TEXT DEFAULT '', ref_image TEXT DEFAULT '', status TEXT DEFAULT 'open', n INTEGER DEFAULT 1, created TEXT, lesson_id INTEGER DEFAULT 0, taught_attempt_id INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS model_report_attempts(id INTEGER PRIMARY KEY, report_id INTEGER NOT NULL, attempt_no INTEGER NOT NULL, customer_note TEXT DEFAULT '', attempt_prompt TEXT DEFAULT '', attempt_reason TEXT DEFAULT '', attempt_directives TEXT DEFAULT '[]', attempt_how TEXT DEFAULT '[]', attempt_arch TEXT DEFAULT '', attempt_parts INTEGER DEFAULT 0, attempt_error TEXT DEFAULT '', created TEXT, attempt_strategy TEXT DEFAULT '', attempt_blueprint TEXT DEFAULT '{}');
 CREATE TABLE IF NOT EXISTS model_unknown_words(word TEXT PRIMARY KEY, occurrences INTEGER DEFAULT 0, first_seen TEXT DEFAULT '', last_seen TEXT DEFAULT '', status TEXT DEFAULT 'unknown', meaning TEXT DEFAULT '', kind TEXT DEFAULT 'main', arch TEXT DEFAULT 'generic', taught_by TEXT DEFAULT '', taught_at TEXT DEFAULT '');`);
   Q = q;
   language.init(db, q);
@@ -27,9 +27,10 @@ CREATE TABLE IF NOT EXISTS model_unknown_words(word TEXT PRIMARY KEY, occurrence
     ['attempt_reason', "TEXT DEFAULT ''"], ['attempt_directives', "TEXT DEFAULT '[]'"],
     ['attempt_how', "TEXT DEFAULT '[]'"], ['attempt_blueprint', "TEXT DEFAULT '{}'"],
     ['attempt_arch', "TEXT DEFAULT ''"], ['attempt_parts', 'INTEGER DEFAULT 0'],
-    ['attempt_error', "TEXT DEFAULT ''"], ['attempted_at', "TEXT DEFAULT ''"]
+    ['attempt_error', "TEXT DEFAULT ''"], ['attempted_at', "TEXT DEFAULT ''"], ['taught_attempt_id', 'INTEGER DEFAULT 0']
   ];
   for (const [name, type] of reportColumns) { try { db.exec('ALTER TABLE model_reports ADD COLUMN ' + name + ' ' + type); } catch { /* already present */ } }
+  for (const [name, type] of [['attempt_strategy', "TEXT DEFAULT ''"], ['attempt_blueprint', "TEXT DEFAULT '{}'" ]]) { try { db.exec('ALTER TABLE model_report_attempts ADD COLUMN ' + name + ' ' + type); } catch { /* already present */ } }
   restoreLearnedWords();
   reset();
 }
@@ -145,7 +146,7 @@ const reset = () => { cache = null; ver++; memo.clear(); };
 /* Turn visitor feedback into concrete, printable changes. These are saved as
    draft attempts only; the owner chooses whether to teach a permanent lesson. */
 const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
+function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 0) {
   const t = String(note || '').toLowerCase().replace(/[’']/g, "'");
   let directives = []; const reasons = [];
   const add = (phrase, reason) => {
@@ -159,15 +160,18 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
     wing: 2, tail: 1, horn: 2, head: 1, arm: 2, ear: 2, eye: 2, claw: 4,
     leg: arch === 'quad' ? 4 : arch === 'insect' ? 6 : 2
   };
+  const mentionsSpecificPart = /\b(?:wings?|tails?|horns?|legs?|heads?|arms?|ears?|eyes?|claws?|neck|feet|hands?)\b/.test(t);
+  const explicitlyMentionsBody = /\b(?:body|torso|trunk)\b/.test(t);
+  const shouldAdjustWholeBody = !mentionsSpecificPart || explicitlyMentionsBody;
   const countFor = (part, fallback) => {
-    const m = t.match(new RegExp('\\b(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+' + part + 's?\\b'));
+    const m = t.match(new RegExp(String.raw`\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+` + part + String.raw`s?\b`));
     if (!m) return fallback;
     const numeric = Number(m[1]); const n = Number.isFinite(numeric) ? numeric : NUM_WORDS.indexOf(m[1]);
     return n > 0 ? Math.min(12, n) : fallback;
   };
   const missing = (part) => new RegExp(
-    '\\b(?:missing|without|no|lacking|lacks|does not have|doesn.t have|did not include|didn.t include|not enough|needs?|should have|must have|add|include|forgot)\\b[^.!?]{0,65}\\b' + part + 's?\\b|' +
-    '\\b' + part + 's?\\b[^.!?]{0,65}\\b(?:missing|not there|absent|left out)\\b'
+    String.raw`\b(?:missing|without|no|lacking|lacks|does not have|doesn.t have|did not include|didn.t include|not enough|needs?|should have|must have|add|include|forgot)\b[^.!?]{0,65}\b` + part + String.raw`s?\b|` +
+    String.raw`\b` + part + String.raw`s?\b[^.!?]{0,65}\b(?:missing|not there|absent|left out)\b`
   ).test(t);
   for (const part of ['wing', 'tail', 'horn', 'leg', 'head', 'arm', 'ear', 'eye', 'claw']) {
     if (!missing(part)) continue;
@@ -179,10 +183,10 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
   if (/\b(?:too round|too spherical|too circular|looks? like (?:a )?(?:circle|ball|sphere)|just (?:a )?(?:circle|ball|sphere)|circle instead of|ball instead of|sphere instead of)\b/.test(t)) {
     add('long slender body', 'Changed the proportions away from a round placeholder toward a longer body, based on the circle/ball feedback.');
   }
-  if (/\btoo (?:big|large|huge|oversized)\b/.test(t)) add('smaller body', 'Reduced the overall body size because the report said it was too large.');
-  if (/\btoo (?:small|tiny)\b/.test(t)) add('larger body', 'Increased the overall body size because the report said it was too small.');
-  if (/\btoo (?:thick|bulky|fat|chunky)\b/.test(t)) add('slim body', 'Slimmed the body because the report said it was too bulky.');
-  if (/\btoo (?:thin|skinny|narrow)\b/.test(t)) add('thicker body', 'Made the body thicker because the report said it was too thin.');
+  if (shouldAdjustWholeBody && /\btoo (?:big|large|huge|oversized)\b/.test(t)) add('smaller body', 'Reduced the overall body size because the report said it was too large.');
+  if (shouldAdjustWholeBody && /\btoo (?:small|tiny)\b/.test(t)) add('larger body', 'Increased the overall body size because the report said it was too small.');
+  if (shouldAdjustWholeBody && /\btoo (?:thick|bulky|fat|chunky)\b/.test(t)) add('slim body', 'Slimmed the body because the report said it was too bulky.');
+  if (shouldAdjustWholeBody && /\btoo (?:thin|skinny|narrow)\b/.test(t)) add('thicker body', 'Made the body thicker because the report said it was too thin.');
   if (/\b(?:tail|tails)\b[^.!?]{0,30}\btoo short\b|\btoo short\b[^.!?]{0,30}\b(?:tail|tails)\b/.test(t)) add('long curved tail', 'Lengthened and curved the tail because the report said it was too short.');
   if (/\b(?:wing|wings)\b[^.!?]{0,30}\btoo small\b|\btoo small\b[^.!?]{0,30}\b(?:wing|wings)\b/.test(t)) add('large wings', 'Enlarged the wings because the report said they were too small.');
   if (/\b(?:neck)\b[^.!?]{0,30}\btoo short\b|\btoo short\b[^.!?]{0,30}\b(?:neck)\b/.test(t)) add('long neck', 'Lengthened the neck because the report said it was too short.');
@@ -199,13 +203,48 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
       ? 'No specific missing part could be identified, so I tried a different body proportion based on the report.'
       : 'No correction note was supplied, so I tried a different body proportion.');
   }
+  // A flag produces three genuinely different candidates, not three copies.
+  // Candidate 1 is the direct correction above. Candidate 2 emphasizes a
+  // requested feature; candidate 3 changes the overall silhouette.
+  if (variant === 1) {
+    const source = (String(prompt || '') + ' ' + t).toLowerCase();
+    const emphasis = /\b(?:too (?:big|large|huge|oversized))\b/.test(source) ? 'small' : 'large';
+    if (/\bwing(?:s)?\b/.test(source)) add(directives.includes(emphasis + ' wings') ? 'wide wings' : emphasis + ' wings', 'Feature-emphasis attempt: made the wings more visually distinct while preserving the requested wing count.');
+    else if (/\btail(?:s)?\b/.test(source)) add(emphasis + ' tail', 'Feature-emphasis attempt: made the tail easier to recognize.');
+    else if (/\bhorn(?:s)?\b/.test(source)) add(emphasis + ' horns', 'Feature-emphasis attempt: made the horns easier to see.');
+    else if (/\bhead(?:s)?\b/.test(source)) add(directives.includes(emphasis + ' head') ? 'wide head' : emphasis + ' head', 'Feature-emphasis attempt: emphasized the head shape.');
+    else if (/\b(?:leg|legs|feet)\b/.test(source)) add(emphasis + ' legs', 'Feature-emphasis attempt: made the legs more distinct.');
+    else if (/\b(?:arm|arms|hand|hands)\b/.test(source)) add(emphasis + ' arms', 'Feature-emphasis attempt: made the arms more distinct.');
+    else if (/\b(?:eye|eyes)\b/.test(source)) add(emphasis + ' eyes', 'Feature-emphasis attempt: emphasized the eyes.');
+    else if (/\b(?:ear|ears)\b/.test(source)) add(emphasis + ' ears', 'Feature-emphasis attempt: made the ears more visible.');
+    else if (/\b(?:spiral|twist|wand|grip|handle)\b/.test(source)) add('clear spiral detail and textured handle grip', 'Feature-emphasis attempt: reinforced the requested spiral and grip details.');
+    else add('clear defined head and recognizable details', 'Feature-emphasis attempt: strengthened the main recognizable features.');
+  } else if (variant === 2) {
+    const preferred = arch === 'upright' ? 'tall body' :
+      ['quad', 'bird', 'fish', 'serpent', 'insect'].includes(arch) ? 'long slender body' :
+      ['vehicle', 'craft', 'vessel'].includes(arch) ? 'long body' :
+      ['building', 'plant'].includes(arch) ? 'tall body' : 'broad body';
+    const silhouette = directives.includes(preferred) ? (preferred === 'long slender body' ? 'tall body' : 'long slender body') : preferred;
+    add(silhouette, 'Silhouette-balance attempt: adjusted the overall proportions while preserving the original subject and requested parts.');
+  }
   // Repeated reports must create a stronger variation while retaining earlier corrections.
   if (attemptNo > 1) {
     const strength = attemptNo === 2 ? 'oversized' : attemptNo === 3 ? 'huge' : 'extra large';
     const seen = new Set();
     directives = directives.map((d) => {
       const part = /\bwings?\b/.test(d) ? 'wings' : /\btail\b/.test(d) ? 'tail' : /\bneck\b/.test(d) ? 'neck' : /\bheads?\b/.test(d) ? 'head' : /\blegs?\b/.test(d) ? 'legs' : /\bbody\b/.test(d) ? 'body' : '';
-      if (part && seen.has(part)) return '';
+      if (part && seen.has(part)) {
+        // Keep the feature-emphasis candidate distinct even when the direct
+        // correction already targets that same body part.
+        if (variant === 1 && part === 'wings') return 'two wide ' + strength + ' wings';
+        if (variant === 1 && part === 'legs') return 'four broad ' + strength + ' legs';
+        if (variant === 1 && part === 'tail') return 'thick ' + strength + ' curved tail';
+        if (variant === 1 && part === 'head') return 'broad ' + strength + ' head';
+        if (variant === 1 && part === 'neck') return 'thick ' + strength + ' long neck';
+        if (variant === 1 && part === 'body') return 'wide ' + strength + ' body';
+        if (variant === 2 && part === 'body') return strength + ' long slender body';
+        return '';
+      }
       if (part) seen.add(part);
       const countMatch = d.match(/^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)\s+/);
       const fallbackCount = part === 'wings' ? (baseline?.blueprint?.traits?.wings || 2) : part === 'legs' ? (baseline?.blueprint?.traits?.legs || 4) : 1;
@@ -215,7 +254,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null) {
       if (part === 'tail') return strength + ' curved tail';
       if (part === 'neck') return strength + ' long neck';
       if (part === 'head') return strength + ' head';
-      if (part === 'body') return attemptNo === 2 ? 'elongated broad body' : 'stretched broad body';
+      if (part === 'body') return strength + (attemptNo === 2 ? ' elongated broad body' : ' stretched broad body');
       return strength + ' ' + d;
     }).filter(Boolean);
     const extraReason = 'This is a stronger revision than the previous attempt (' + attemptNo + ').';
@@ -317,49 +356,60 @@ function install(app, d) {
     const ARCHS = ['auto', 'quad', 'upright', 'bird', 'fish', 'serpent', 'snail', 'insect', 'ghost', 'snowman', 'vehicle', 'craft', 'vessel', 'building', 'vessel2', 'furniture', 'plant', 'food', 'object', 'tag', 'shape', 'generic'];
     return { phrase: str(b.phrase, 80), fix_text: str(b.fix_text, 300), arch: ARCHS.includes(b.arch) ? b.arch : 'auto', traits, p, image: /^\/uploads\/[\w.-]+$/.test(b.image || '') ? b.image : '', notes: str(b.notes, 300) };
   };
-  /* Each visitor report receives an automatic revision attempt, saved for owner review. */
+  /* Each visitor report receives three separate automatic improvement candidates. */
   app.post('/api/design/report', wrap((req, res) => {
     if (limited(req, res, 'mreport', 20, 3600000)) return;
     const prompt = str(req.body?.prompt, 300).trim(); if (prompt.length < 2) throw bad('Please describe what you asked for.');
     const note = str(req.body?.note, 300), ref = /^\/uploads\/[\w.-]+$/.test(req.body?.ref || '') ? req.body.ref : '';
-    const ex = Q.get("SELECT id,attempt_count,note FROM model_reports WHERE status='open' AND lower(prompt)=lower(?)", prompt);
-    let reportId, attemptNo;
+    const ex = Q.get("SELECT id,attempt_count,n,note FROM model_reports WHERE status='open' AND lower(prompt)=lower(?)", prompt);
+    let reportId, attemptStart, reportNo;
     if (ex) {
-      reportId = ex.id; attemptNo = (+ex.attempt_count || 0) + 1;
-      Q.run("UPDATE model_reports SET n=n+1, attempt_count=?, note=CASE WHEN ?<>'' THEN ? ELSE note END, ref_image=CASE WHEN ?<>'' THEN ? ELSE ref_image END WHERE id=?", attemptNo, note, note, ref, ref, reportId);
+      reportId = ex.id; attemptStart = (+ex.attempt_count || 0) + 1; reportNo = (+ex.n || 1) + 1;
+      Q.run("UPDATE model_reports SET n=n+1, note=CASE WHEN ?<>'' THEN ? ELSE note END, ref_image=CASE WHEN ?<>'' THEN ? ELSE ref_image END WHERE id=?", note, note, ref, ref, reportId);
     } else {
-      attemptNo = 1;
-      const inserted = Q.run('INSERT INTO model_reports(prompt,note,ref_image,created,attempt_count) VALUES(?,?,?,?,?)', prompt, note, ref, nowIso(), attemptNo);
+      reportNo = 1; attemptStart = 1;
+      const inserted = Q.run('INSERT INTO model_reports(prompt,note,ref_image,created,attempt_count) VALUES(?,?,?,?,0)', prompt, note, ref, nowIso());
       reportId = inserted.lastInsertRowid;
     }
-    const priorNotes = ex ? Q.all('SELECT customer_note FROM model_report_attempts WHERE report_id=? ORDER BY attempt_no', reportId).map((a) => a.customer_note).filter(Boolean) : [];
+    const priorNotes = ex ? Q.all('SELECT DISTINCT customer_note FROM model_report_attempts WHERE report_id=? ORDER BY attempt_no', reportId).map((a) => a.customer_note).filter(Boolean) : [];
     const feedback = [...priorNotes, note].filter(Boolean).join('. ').slice(0, 600) || ex?.note || '';
-    let result = { prompt: '', reason: '', directives: [], how: [], arch: '', parts: 0, blueprint: {}, error: '' };
-    try {
-      const baseline = build(prompt);
-      const plan = correctionPlan(prompt, feedback, attemptNo, baseline);
-      const improved = build(plan.prompt);
-      result = {
-        prompt: plan.prompt, reason: plan.reason, directives: plan.directives,
-        how: (improved.how || []).concat(plan.reasons), arch: improved.arch,
-        parts: improved.parts?.length || 0, blueprint: improved.blueprint || {}, error: ''
-      };
-    } catch (error) {
-      result.error = String(error?.message || error).slice(0, 300);
+    let baseline = null;
+    try { baseline = build(prompt); } catch { /* record failures per candidate below */ }
+    const labels = ['Direct correction', 'Feature emphasis', 'Silhouette balance'];
+    const candidates = [];
+    for (let variant = 0; variant < 3; variant++) {
+      let result = { prompt: '', reason: '', directives: [], how: [], arch: '', parts: 0, blueprint: {}, error: '' };
+      try {
+        const plan = correctionPlan(prompt, feedback, reportNo, baseline, variant);
+        const improved = build(plan.prompt);
+        result = {
+          prompt: plan.prompt, reason: plan.reason, directives: plan.directives,
+          how: (improved.how || []).concat(plan.reasons), arch: improved.arch,
+          parts: improved.parts?.length || 0, blueprint: improved.blueprint || {}, error: ''
+        };
+      } catch (error) {
+        result.error = String(error?.message || error).slice(0, 300);
+      }
+      const attemptNo = attemptStart + variant;
+      const insertedAttempt = Q.run('INSERT INTO model_report_attempts(report_id,attempt_no,customer_note,attempt_prompt,attempt_reason,attempt_directives,attempt_how,attempt_arch,attempt_parts,attempt_error,created,attempt_strategy,attempt_blueprint) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        reportId, attemptNo, note, result.prompt, result.reason, JSON.stringify(result.directives), JSON.stringify(result.how),
+        result.arch, result.parts, result.error, nowIso(), labels[variant], JSON.stringify(result.blueprint));
+      candidates.push({
+        id: Number(insertedAttempt.lastInsertRowid), count: attemptNo, strategy: labels[variant],
+        prompt: result.prompt, reason: result.reason, directives: result.directives, how: result.how,
+        arch: result.arch, parts: result.parts, blueprint: result.blueprint, error: result.error
+      });
     }
-    Q.run('UPDATE model_reports SET attempt_prompt=?, attempt_reason=?, attempt_directives=?, attempt_how=?, attempt_blueprint=?, attempt_arch=?, attempt_parts=?, attempt_error=?, attempted_at=? WHERE id=?',
-      result.prompt, result.reason, JSON.stringify(result.directives), JSON.stringify(result.how), JSON.stringify(result.blueprint),
-      result.arch, result.parts, result.error, nowIso(), reportId);
-    Q.run('INSERT INTO model_report_attempts(report_id,attempt_no,customer_note,attempt_prompt,attempt_reason,attempt_directives,attempt_how,attempt_arch,attempt_parts,attempt_error,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)', reportId, attemptNo, feedback, result.prompt, result.reason, JSON.stringify(result.directives), JSON.stringify(result.how), result.arch, result.parts, result.error, nowIso());
-    res.json({ ok: true, report_id: reportId, attempt: {
-      count: attemptNo, prompt: result.prompt, reason: result.reason, directives: result.directives,
-      how: result.how, arch: result.arch, parts: result.parts, error: result.error
-    } });
+    const primary = candidates[0];
+    Q.run('UPDATE model_reports SET attempt_count=?, attempt_prompt=?, attempt_reason=?, attempt_directives=?, attempt_how=?, attempt_blueprint=?, attempt_arch=?, attempt_parts=?, attempt_error=?, attempted_at=? WHERE id=?',
+      attemptStart + 2, primary.prompt, primary.reason, JSON.stringify(primary.directives), JSON.stringify(primary.how),
+      JSON.stringify(primary.blueprint), primary.arch, primary.parts, primary.error, nowIso(), reportId);
+    res.json({ ok: true, report_id: reportId, attempt: primary, attempts: candidates });
   }));
   const state = () => ({
     reports: Q.all("SELECT * FROM model_reports WHERE status='open' ORDER BY n DESC, id DESC LIMIT 100").map((r) => ({
       ...r, attempt_directives: J(r.attempt_directives, []), attempt_how: J(r.attempt_how, []), attempt_blueprint: J(r.attempt_blueprint, {}),
-      attempt_history: Q.all('SELECT * FROM model_report_attempts WHERE report_id=? ORDER BY attempt_no DESC LIMIT 10', r.id).map((a) => ({ ...a, attempt_directives: J(a.attempt_directives, []), attempt_how: J(a.attempt_how, []) }))
+      attempt_history: Q.all('SELECT * FROM model_report_attempts WHERE report_id=? ORDER BY attempt_no DESC LIMIT 30', r.id).map((a) => ({ ...a, attempt_directives: J(a.attempt_directives, []), attempt_how: J(a.attempt_how, []), attempt_blueprint: J(a.attempt_blueprint, {}) }))
     })),
     lessons: Q.all('SELECT * FROM model_lessons ORDER BY id DESC').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) })),
     words: [...scratch.LEX.keys()].length,
@@ -415,6 +465,11 @@ function install(app, d) {
     const g = build(prompt, req.body?.draft ? clean(req.body.draft) : null);
     res.json({ how: g.how, arch: g.arch, notes: g.notes, parts: g.parts.length, unknown: g.unknown });
   }));
+  app.post('/api/admin/modelcreator/reports/:id/attempts/:attemptId/preview', adminRoute('aiteach', wrap(async (req, res) => {
+    const r = Q.get("SELECT a.attempt_prompt,a.attempt_error FROM model_report_attempts a JOIN model_reports r ON r.id=a.report_id WHERE a.id=? AND r.id=? AND r.status='open'", +req.params.attemptId, +req.params.id);
+    if (!r?.attempt_prompt || r.attempt_error) throw bad('This improvement attempt does not have a saved preview.', 404);
+    sendPrev(res, await previewBin({ shape: 'scratch', prompt: r.attempt_prompt, size_mm: 80 }, req.body?.lod || 'low'));
+  })));
   app.post('/api/admin/modelcreator/reports/:id/preview', adminRoute('aiteach', wrap(async (req, res) => {
     const r = Q.get("SELECT attempt_prompt FROM model_reports WHERE id=? AND status='open'", +req.params.id);
     if (!r?.attempt_prompt) throw bad('This report does not have a saved improvement attempt yet.', 404);
@@ -430,8 +485,11 @@ function install(app, d) {
   })));
   app.post('/api/admin/modelcreator/lessons', adminRoute('aiteach', (req, res) => {
     const c = clean(req.body); if (c.phrase.length < 2) throw bad('Write the words that should trigger this (for example: "pikachu").');
+    const reportId = +req.body?.report_id || 0, attemptId = +req.body?.report_attempt_id || 0;
+    if (reportId && !Q.get("SELECT id FROM model_reports WHERE id=? AND status='open'", reportId)) throw bad('That report is no longer open.', 404);
+    if (attemptId && (!reportId || !Q.get('SELECT id FROM model_report_attempts WHERE id=? AND report_id=?', attemptId, reportId))) throw bad('That improvement attempt does not belong to this report.', 400);
     const r = Q.run('INSERT INTO model_lessons(phrase,fix_text,arch,traits,p,image,notes,created,created_by) VALUES(?,?,?,?,?,?,?,?,?)', c.phrase, c.fix_text, c.arch, JSON.stringify(c.traits), JSON.stringify(c.p), c.image, c.notes, nowIso(), req.admin.email);
-    if (req.body?.report_id) Q.run("UPDATE model_reports SET status='taught', lesson_id=? WHERE id=?", r.lastInsertRowid, +req.body.report_id);
+    if (reportId) Q.run("UPDATE model_reports SET status='taught', lesson_id=?, taught_attempt_id=? WHERE id=?", r.lastInsertRowid, attemptId, reportId);
     reset(); logActivity(req.admin.email, 'Taught the model creator', c.phrase); res.json(state());
   }));
   app.put('/api/admin/modelcreator/lessons/:id', adminRoute('aiteach', (req, res) => { const c = clean(req.body); Q.run('UPDATE model_lessons SET phrase=?, fix_text=?, arch=?, traits=?, p=?, image=?, notes=?, active=? WHERE id=?', c.phrase, c.fix_text, c.arch, JSON.stringify(c.traits), JSON.stringify(c.p), c.image, c.notes, req.body?.active === 0 || req.body?.active === false ? 0 : 1, +req.params.id); reset(); res.json(state()); }));
