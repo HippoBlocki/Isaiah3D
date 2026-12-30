@@ -155,26 +155,30 @@ export async function adminPanel(el, { mountViewer }) {
       try {
         const b = { ...draftOf(), phrase: f.phrase, image: f.image, report_id: report?.id, report_attempt_id: selectedAttemptId || 0 };
         d = f.id ? await api('/admin/modelcreator/lessons/' + f.id, { method: 'PUT', body: { ...b, active: 1 } }) : await api('/admin/modelcreator/lessons', { body: b });
-        toast('Lesson saved — it will be used for new models'); f = blank(); report = null; analysis = null; paint();
+        toast('Lesson saved — it will be used for new models'); f = blank(); report = null; selectedAttemptId = 0; analysis = null; paint();
       } catch (er) { $('#mc_err').textContent = er.message; }
     };
     el.onclick = async (e) => {
       const b = e.target.closest('button[data-attempt-view],button[data-fix],button[data-dis],button[data-edit],button[data-tog],button[data-del]'); if (!b) return; const D = b.dataset;
       try {
-        if (D.attemptView) {
-          const host = el.querySelector(`[data-report-viewer="${D.attemptView}"]`);
-          const existing = reportViewers.get(+D.attemptView);
-          if (existing) { existing.destroy(); reportViewers.delete(+D.attemptView); host.hidden = true; b.textContent = 'Show 3D attempt'; }
+        if (D.attemptView !== undefined) {
+          const attemptId = +D.attemptView, reportId = +D.reportId, mapKey = attemptId || reportId;
+          const host = el.querySelector(`[data-report-viewer="${D.viewKey}"]`);
+          const existing = reportViewers.get(mapKey);
+          if (existing) { existing.destroy(); reportViewers.delete(mapKey); if (host) host.hidden = true; b.textContent = 'Show 3D preview'; }
           else if (host) {
             host.hidden = false; b.disabled = true; b.textContent = 'Loading preview…';
-            const v = await mountViewer(host, [], { meshSpec: () => ({ url: '/admin/modelcreator/reports/' + D.attemptView + '/preview' }) });
-            if (host.isConnected) reportViewers.set(+D.attemptView, v); else v.destroy();
-            b.disabled = false; b.textContent = 'Hide 3D attempt';
+            const previewUrl = attemptId
+              ? '/admin/modelcreator/reports/' + reportId + '/attempts/' + attemptId + '/preview'
+              : '/admin/modelcreator/reports/' + reportId + '/preview';
+            const v = await mountViewer(host, [], { meshSpec: () => ({ url: previewUrl }) });
+            if (host.isConnected) reportViewers.set(mapKey, v); else v.destroy();
+            b.disabled = false; b.textContent = 'Hide 3D preview';
           }
         }
-        if (D.fix) { report = d.reports.find((r) => r.id === +D.fix); f = { ...blank(), prompt: report.prompt, phrase: '', fix_text: (report.attempt_directives || []).join(', '), image: report.ref_image || '' }; analysis = null; if (f.image) { try { analysis = await api('/admin/modelcreator/analyze', { body: { url: f.image } }); } catch { /* picture could not be read */ } } paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
+        if (D.fix) { report = d.reports.find((r) => r.id === +D.fix); selectedAttemptId = +D.fixAttempt || 0; const a = report?.attempt_history?.find((x) => x.id === selectedAttemptId) || report; f = { ...blank(), prompt: report.prompt, phrase: '', fix_text: (a?.attempt_directives || report.attempt_directives || []).join(', '), arch: a?.attempt_arch || report.attempt_arch || 'auto', image: report.ref_image || '' }; analysis = null; if (f.image) { try { analysis = await api('/admin/modelcreator/analyze', { body: { url: f.image } }); } catch { /* picture could not be read */ } } paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
         if (D.dis) { d = await api('/admin/modelcreator/reports/' + D.dis, { method: 'DELETE' }); paint(); }
-        if (D.edit) { const l = d.lessons.find((x) => x.id === +D.edit); f = { id: l.id, phrase: l.phrase, prompt: l.phrase, fix_text: l.fix_text, arch: l.arch, traits: { ...l.traits }, p: { ...l.p }, image: l.image, notes: l.notes }; report = null; analysis = null; paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
+        if (D.edit) { const l = d.lessons.find((x) => x.id === +D.edit); f = { id: l.id, phrase: l.phrase, prompt: l.phrase, fix_text: l.fix_text, arch: l.arch, traits: { ...l.traits }, p: { ...l.p }, image: l.image, notes: l.notes }; report = null; selectedAttemptId = 0; analysis = null; paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
         if (D.tog) { const l = d.lessons.find((x) => x.id === +D.tog); d = await api('/admin/modelcreator/lessons/' + l.id, { method: 'PUT', body: { ...l, active: l.active ? 0 : 1 } }); paint(); }
         if (D.del && confirm('Delete this lesson?')) { d = await api('/admin/modelcreator/lessons/' + D.del, { method: 'DELETE' }); paint(); }
       } catch (er) { toast(er.message, 'bad'); }
