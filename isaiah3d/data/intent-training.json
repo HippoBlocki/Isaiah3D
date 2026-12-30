@@ -53,16 +53,6 @@
       "text": "Thanks that helps"
     },
     {
-      "intent": "greeting",
-      "split": "test",
-      "text": "Hey there good afternoon"
-    },
-    {
-      "intent": "greeting",
-      "split": "test",
-      "text": "Thank you so much"
-    },
-    {
       "intent": "create_model",
       "split": "train",
       "text": "Create a 3D model of a dragon"
@@ -113,16 +103,6 @@
       "text": "I need a 3D printable model of a turtle"
     },
     {
-      "intent": "create_model",
-      "split": "test",
-      "text": "Please generate a detailed wizard figure"
-    },
-    {
-      "intent": "create_model",
-      "split": "test",
-      "text": "Create an articulated dinosaur model"
-    },
-    {
       "intent": "product_search",
       "split": "train",
       "text": "Do you sell dragon models"
@@ -166,21 +146,6 @@
       "intent": "product_search",
       "split": "validation",
       "text": "Show available horse models"
-    },
-    {
-      "intent": "product_search",
-      "split": "validation",
-      "text": "Is there a red dragon product"
-    },
-    {
-      "intent": "product_search",
-      "split": "test",
-      "text": "Can I buy a small turtle from your shop"
-    },
-    {
-      "intent": "product_search",
-      "split": "test",
-      "text": "Look through the catalog for a flexi lizard"
     },
     {
       "intent": "order_help",
@@ -233,16 +198,6 @@
       "text": "I need help checking my order status"
     },
     {
-      "intent": "order_help",
-      "split": "test",
-      "text": "What happens after I submit an order"
-    },
-    {
-      "intent": "order_help",
-      "split": "test",
-      "text": "Can you tell me the pickup process"
-    },
-    {
       "intent": "design_feedback",
       "split": "train",
       "text": "The dragon is missing its wings"
@@ -293,16 +248,6 @@
       "text": "The result is wrong try a better version"
     },
     {
-      "intent": "design_feedback",
-      "split": "test",
-      "text": "The dragon has no feet and the head shape is off"
-    },
-    {
-      "intent": "design_feedback",
-      "split": "test",
-      "text": "Can you fix the missing grip on the wand"
-    },
-    {
       "intent": "coding_help",
       "split": "train",
       "text": "Explain this JavaScript function"
@@ -346,21 +291,6 @@
       "intent": "coding_help",
       "split": "validation",
       "text": "Can you debug my JavaScript"
-    },
-    {
-      "intent": "coding_help",
-      "split": "validation",
-      "text": "Show me how to build a React component"
-    },
-    {
-      "intent": "coding_help",
-      "split": "test",
-      "text": "My Python script has a syntax error"
-    },
-    {
-      "intent": "coding_help",
-      "split": "test",
-      "text": "Help me write a program that sorts a list"
     },
     {
       "intent": "research_help",
@@ -413,16 +343,6 @@
       "text": "Can you compare different types of filament"
     },
     {
-      "intent": "research_help",
-      "split": "test",
-      "text": "I need sources for a report on artificial intelligence"
-    },
-    {
-      "intent": "research_help",
-      "split": "test",
-      "text": "Research the advantages and disadvantages of solar power"
-    },
-    {
       "intent": "general_question",
       "split": "train",
       "text": "What is a neural network"
@@ -473,14 +393,164 @@
       "text": "What does the word reliable mean"
     },
     {
-      "intent": "general_question",
-      "split": "test",
-      "text": "How do batteries store energy"
+      "intent": "greeting",
+      "split": "train",
+      "text": "I am grateful for your assistance"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "That was very helpful of you"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "It is nice to talk with you"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "I value the help you gave"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Build a miniature sorcerer with detailed clothing"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Make a print ready prehistoric reptile"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Convert this drawing into a 3D object"
+    },
+    {
+      "intent": "create_model",
+      "split": "train",
+      "text": "Create a tiny rocket ship for my printer"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Which printed toys can I purchase"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Show the items listed in your shop"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Do you currently stock a scarlet dragon figure"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Browse the published model listings"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "Where can I see progress on my purchase"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "What steps follow checkout"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "How do customers arrange collection"
+    },
+    {
+      "intent": "order_help",
+      "split": "train",
+      "text": "What is the usual production schedule"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "This preview left out the claws"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The current mesh has the wrong proportions"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The design needs a more accurate face"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "Several requested features did not appear"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "Walk me through a TypeScript method"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "My loop produces the wrong result"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "Help me create a reusable function"
+    },
+    {
+      "intent": "coding_help",
+      "split": "train",
+      "text": "What does this compiler warning mean"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "Collect credible references on clean energy"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "Compare battery chemistries using sources"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "What studies discuss global warming"
+    },
+    {
+      "intent": "research_help",
+      "split": "train",
+      "text": "Prepare a fact based overview of wind generation"
     },
     {
       "intent": "general_question",
-      "split": "test",
-      "text": "Why do seasons change"
+      "split": "train",
+      "text": "What makes an electric current flow"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "Why does the moon appear to change shape"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "Describe how an engine converts energy"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "What is the purpose of a cell membrane"
     }
   ]
 }
