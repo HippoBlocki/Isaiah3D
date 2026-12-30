@@ -91,7 +91,7 @@ const fails = new Map();
 const vend = (req) => (isPartner(req.admin) ? req.admin.id : null); /* null = sees everything (owner / staff) */
 const ownP = (req, id) => { const p = q.get('SELECT * FROM products WHERE id=?', id); if (!p || (vend(req) !== null && p.vendor_id !== vend(req))) throw bad('Not found', 404); return p; };
 const ownO = (req, id) => { const o = q.get('SELECT * FROM orders WHERE id=?', id); if (!o || (vend(req) !== null && o.vendor_id !== vend(req))) throw bad('Order not found', 404); return o; };
-const customVendor = () => { const id = parseInt(getSetting('custom_vendor_id')) || 0; return id && q.get("SELECT 1 x FROM admins WHERE id=? AND role='partner' AND active=1", id) ? id : 0; };
+const customVendor = () => { const id = parseInt(getSetting('custom_vendor_id')) || 0; return id && q.get("SELECT 1 x FROM admins WHERE id=? AND role='partner' AND active=1 AND vacation=0", id) ? id : 0; };
 function notifyPartner(id, subject, text) { const a = q.get('SELECT email FROM admins WHERE id=?', id); if (!a || !a.email) return; try { sendMail({ to: a.email, subject: `[Isaiah 3D] ${subject}`, html: `<p>${esc(text)}</p><p><a href="${BASE_URL()}/#/admin">Open your partner panel</a></p>`, text, kind: 'partner_alert' }); } catch { /* mail is best-effort */ } }
 
 app.get('/api/admin/status', wrap((req, res) => {
