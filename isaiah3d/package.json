@@ -9,7 +9,8 @@
     "cf:dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "build:gen": "node scripts/build-gen.js",
-    "test:multilingual": "node --test test/multilingual-generator.test.js"
+    "test:multilingual": "node --test test/multilingual-generator.test.js",
+    "test:model-reports": "node --test test/model-report-attempts.test.js"
   },
   "engines": {
     "node": ">=22.13"
