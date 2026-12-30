@@ -230,7 +230,17 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
     const seen = new Set();
     directives = directives.map((d) => {
       const part = /\bwings?\b/.test(d) ? 'wings' : /\btail\b/.test(d) ? 'tail' : /\bneck\b/.test(d) ? 'neck' : /\bheads?\b/.test(d) ? 'head' : /\blegs?\b/.test(d) ? 'legs' : /\bbody\b/.test(d) ? 'body' : '';
-      if (part && seen.has(part)) return '';
+      if (part && seen.has(part)) {
+        // Keep the feature-emphasis candidate distinct even when the direct
+        // correction already targets that same body part.
+        if (variant === 1 && part === 'wings') return 'two wide ' + strength + ' wings';
+        if (variant === 1 && part === 'legs') return 'four broad ' + strength + ' legs';
+        if (variant === 1 && part === 'tail') return 'thick ' + strength + ' curved tail';
+        if (variant === 1 && part === 'head') return 'broad ' + strength + ' head';
+        if (variant === 1 && part === 'neck') return 'thick ' + strength + ' long neck';
+        if (variant === 1 && part === 'body') return 'wide ' + strength + ' body';
+        return '';
+      }
       if (part) seen.add(part);
       const countMatch = d.match(/^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)\s+/);
       const fallbackCount = part === 'wings' ? (baseline?.blueprint?.traits?.wings || 2) : part === 'legs' ? (baseline?.blueprint?.traits?.legs || 4) : 1;
