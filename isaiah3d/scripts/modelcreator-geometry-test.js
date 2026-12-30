@@ -385,7 +385,6 @@ assert.equal(detailedDragon.unknown.length, 0, 'Dragon anatomy and accessory pro
 assert.equal(detailedDragon.blueprint.features.forkedTongue, true, 'Dragon forked tongue request must be retained');
 assert.ok(detailedDragon.blueprint.builtFeatures.includes('forked tongue'), 'Dragon must include forked tongue geometry');
 assert.ok(detailedDragon.blueprint.acc.includes('crown') && detailedDragon.blueprint.acc.includes('cape'), 'Dragon must retain crown and cape');
-console.log('MODEL_TEST_INFO', detailedDragon.parts.length, JSON.stringify(detailedDragon.blueprint));
 assert.ok(detailedDragon.parts.length > 55, 'Dragon must include its body, limbs, wings, tail, tongue, and accessories');
 
 const detailedAnimalChecks = [
