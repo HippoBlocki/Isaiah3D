@@ -594,7 +594,7 @@ app.post('/api/admin/partner/vacation', adminRoute('partner', (req, res) => {
   res.json({ ok: true, vacation: on, message });
 }));
 app.put('/api/admin/custom-routing', adminRoute('owner', (req, res) => {
-  const id = parseInt(req.body?.vendor_id) || 0; if (id && !q.get("SELECT 1 x FROM admins WHERE id=? AND role='partner' AND active=1", id)) throw bad('Pick an active partner.');
+  const id = parseInt(req.body?.vendor_id) || 0; if (id && !q.get("SELECT 1 x FROM admins WHERE id=? AND role='partner' AND active=1 AND vacation=0", id)) throw bad('Pick an active partner who is not on vacation.');
   setSetting('custom_vendor_id', String(id)); logActivity(req.admin.email, 'Custom-order routing changed', id ? core.makerName(id) : 'Owner'); res.json({ ok: true, custom_vendor_id: id });
 }));
 /* move any single order (custom or not) to a partner, or back to the owner */
