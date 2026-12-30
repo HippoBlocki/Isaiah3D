@@ -188,9 +188,12 @@ async function waitForServer() {
     const reportRow = stateWithReport.body.reports.find(x => x.prompt === 'Create a dragon');
     assert.ok(reportRow, 'Visitor report was not visible to admin');
     assert.equal(reportRow.note, 'The dragon is missing its wings and the tail is too short', 'Visitor correction text was not stored with the report');
-    assert.equal(reportRow.attempt_count, 1, 'The first attempt was not recorded');
-    assert.equal(reportRow.attempt_history.length, 1, 'The first attempt was not retained in attempt history');
-    assert.ok(reportRow.attempt_history[0].attempt_prompt, 'The attempted prompt was not visible to the owner');
+    assert.equal(report.body.attempts.length, 3, 'A customer flag must create three improvement candidates');
+    assert.equal(new Set(report.body.attempts.map(x => x.prompt)).size, 3, 'The three candidates must use different prompts');
+    assert.equal(reportRow.attempt_count, 3, 'All three improvement attempts were not recorded');
+    assert.equal(reportRow.attempt_history.length, 3, 'All three attempts were not retained in attempt history');
+    assert.ok(reportRow.attempt_history.every(x => x.attempt_prompt), 'An attempted prompt was not visible to the owner');
+    assert.deepEqual(new Set(reportRow.attempt_history.map(x => x.attempt_strategy)), new Set(['Direct correction', 'Feature emphasis', 'Silhouette balance']), 'Each improvement strategy must be saved');
     const attemptPreview = await request('/api/admin/modelcreator/reports/' + reportRow.id + '/preview', { token, body: { lod: 'low' } });
     assert.ok(attemptPreview.body instanceof ArrayBuffer && attemptPreview.body.byteLength > 32, 'Owner could not preview the attempted 3D model');
 
@@ -199,17 +202,23 @@ async function waitForServer() {
     assert.ok(secondReport.body.attempt.prompt.includes('oversized wings'), 'A repeat flag should try a stronger, different model');
     const stateAfterSecond = await request('/api/admin/modelcreator', { token });
     const updatedReport = stateAfterSecond.body.reports.find(x => x.id === reportRow.id);
-    assert.equal(updatedReport.attempt_count, 2, 'Repeated flags did not increment the attempt count');
-    assert.equal(updatedReport.attempt_history.length, 2, 'Earlier attempts were overwritten instead of retained');
+    assert.equal(updatedReport.attempt_count, 6, 'Repeated flags must record three more improvement attempts');
+    assert.equal(updatedReport.attempt_history.length, 6, 'Earlier attempts were overwritten instead of retained');
     assert.ok(updatedReport.attempt_history.some(x => x.customer_note === 'The dragon is missing its wings and the tail is too short'));
 
     const revisedChat = await request('/api/assistant', { body: { message: secondReport.body.attempt.prompt } });
     assert.equal(revisedChat.body.scratch, true, 'The customer chatbot did not turn the automatic revision prompt into a new scratch model');
     assert.ok(revisedChat.body.design?.spec, 'The customer chatbot did not return the revised model');
 
+    const selectedAttempt = updatedReport.attempt_history.find(x => x.attempt_strategy === 'Feature emphasis');
+    assert.ok(selectedAttempt?.id, 'The owner could not select a specific saved improvement attempt');
+    const selectedAttemptPreview = await request('/api/admin/modelcreator/reports/' + reportRow.id + '/attempts/' + selectedAttempt.id + '/preview', { token, body: { lod: 'low' } });
+    assert.ok(selectedAttemptPreview.body instanceof ArrayBuffer && selectedAttemptPreview.body.byteLength > 32, 'Owner could not preview the selected improvement attempt');
     const taughtFeedback = await request('/api/admin/modelcreator/lessons', { token, body: {
-      phrase: 'audit dragon feedback', fix_text: updatedReport.attempt_directives.join(' '),
-      arch: 'quad', traits: {}, p: {}, image: '', notes: 'Owner-approved feedback test', report_id: reportRow.id
+      phrase: 'audit dragon feedback', fix_text: selectedAttempt.attempt_directives.join(' '),
+      arch: selectedAttempt.attempt_arch || 'quad', traits: selectedAttempt.attempt_blueprint?.traits || {},
+      p: selectedAttempt.attempt_blueprint?.p || {}, image: '', notes: 'Owner-approved feedback test',
+      report_id: reportRow.id, report_attempt_id: selectedAttempt.id
     }});
     const taughtLesson = taughtFeedback.body.lessons.find(x => x.phrase === 'audit dragon feedback');
     assert.ok(taughtLesson, 'The owner could not turn an automatic attempt into a permanent lesson');
