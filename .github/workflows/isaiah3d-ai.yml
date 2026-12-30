@@ -1,0 +1,34 @@
+name: Isaiah 3D AI model checks
+on:
+  push:
+    paths:
+      - 'isaiah3d/data/intent-training.json'
+      - 'isaiah3d/lib/intent-*.js'
+      - 'isaiah3d/lib/intent-model.json'
+      - 'isaiah3d/scripts/*intent-model.js'
+      - 'isaiah3d/test/intent-classifier.test.js'
+      - 'isaiah3d/package.json'
+      - '.github/workflows/isaiah3d-ai.yml'
+  pull_request:
+    paths:
+      - 'isaiah3d/data/intent-training.json'
+      - 'isaiah3d/lib/intent-*.js'
+      - 'isaiah3d/lib/intent-model.json'
+      - 'isaiah3d/scripts/*intent-model.js'
+      - 'isaiah3d/test/intent-classifier.test.js'
+      - 'isaiah3d/package.json'
+      - '.github/workflows/isaiah3d-ai.yml'
+jobs:
+  train-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild model from training split
+        working-directory: isaiah3d
+        run: npm run ai:train
+      - name: Run classifier tests and held-out evaluation
+        working-directory: isaiah3d
+        run: npm run test:ai
