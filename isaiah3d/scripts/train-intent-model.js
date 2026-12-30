@@ -5,14 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const DATA = path.join(__dirname, '../data/intent-training.json');
 const OUT = path.join(__dirname, '../lib/intent-model.json');
-const STOP = new Set('a an the is are was were be been being i me my we our you your it its this that these those to of for from in on at by with and or but can could would should will do does did have has had how what when where why who which please'.split(' '));
-function tokenize(value) {
-  const words = String(value || '').toLowerCase().normalize('NFKC').match(/[a-z0-9]+/g) || [];
-  const kept = words.filter(w => w.length > 1 && !STOP.has(w));
-  const features = [...kept];
-  for (let i = 0; i < kept.length - 1; i++) features.push(kept[i] + '_' + kept[i + 1]);
-  return features;
-}
+const { tokenize } = require('../lib/intent-features');
 function train(examples) {
   const rows = examples.filter(x => x.split === 'train' && typeof x.text === 'string' && x.text.trim());
   if (rows.length < 24) throw new Error('Training data is too small; add at least 24 labeled examples.');
