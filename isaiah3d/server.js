@@ -91,7 +91,7 @@ const fails = new Map();
 const vend = (req) => (isPartner(req.admin) ? req.admin.id : null); /* null = sees everything (owner / staff) */
 const ownP = (req, id) => { const p = q.get('SELECT * FROM products WHERE id=?', id); if (!p || (vend(req) !== null && p.vendor_id !== vend(req))) throw bad('Not found', 404); return p; };
 const ownO = (req, id) => { const o = q.get('SELECT * FROM orders WHERE id=?', id); if (!o || (vend(req) !== null && o.vendor_id !== vend(req))) throw bad('Order not found', 404); return o; };
-const customVendor = () => { const id = parseInt(getSetting('custom_vendor_id')) || 0; return id && q.get("SELECT 1 x FROM admins WHERE id=? AND role='partner' AND active=1", id) ? id : 0; };
+const customVendor = () => { const id = parseInt(getSetting('custom_vendor_id')) || 0; return id && q.get("SELECT 1 x FROM admins WHERE id=? AND role='partner' AND active=1 AND vacation=0", id) ? id : 0; };
 function notifyPartner(id, subject, text) { const a = q.get('SELECT email FROM admins WHERE id=?', id); if (!a || !a.email) return; try { sendMail({ to: a.email, subject: `[Isaiah 3D] ${subject}`, html: `<p>${esc(text)}</p><p><a href="${BASE_URL()}/#/admin">Open your partner panel</a></p>`, text, kind: 'partner_alert' }); } catch { /* mail is best-effort */ } }
 
 app.get('/api/admin/status', wrap((req, res) => {
@@ -475,7 +475,7 @@ app.get('/api/admin/dashboard', adminRoute('dashboard', (req, res) => {
       openN += g.c; const t = core.orderTimer({ placed_date: g.d, completed_date: '', status: 'received' }, periods); counts[t.color] = (counts[t.color] || 0) + g.c;
       if (t.color === 'red') for (const o of q.all("SELECT id,number,name FROM orders WHERE vendor_id=? AND status IN ('received','approved','printing','ready') AND placed_date=? LIMIT 50", V, g.d)) reds.push({ id: o.id, number: o.number, name: o.name, days: t.days });
     }
-    return res.json({ partner: true, state: storeState(), open_orders: openN, timer_counts: counts, red_orders: reds,
+    return res.json({ partner: true, vacation: !!req.admin.vacation, vacation_message: req.admin.vacation_message || '', state: storeState(), open_orders: openN, timer_counts: counts, red_orders: reds,
       cancel_requests: q.get("SELECT COUNT(*) c FROM orders WHERE vendor_id=? AND cancel_request='requested'", V).c, pending_designs: q.get("SELECT COUNT(*) c FROM designs d JOIN orders o ON o.id=d.order_id WHERE o.vendor_id=? AND d.status='pending'", V).c,
       pending_reviews: q.get("SELECT COUNT(*) c FROM reviews r JOIN products p ON p.id=r.product_id WHERE p.vendor_id=? AND r.status='pending'", V).c, new_requests: 0, new_suggestions: 0,
       low_stock: q.all("SELECT id,name,stock FROM products WHERE vendor_id=? AND status='published' AND made_to_order=0 AND stock<=low_stock_at ORDER BY stock LIMIT 50", V),
@@ -563,7 +563,7 @@ app.post('/api/admin/staff', adminRoute('owner', (req, res) => {
 
 app.get('/api/admin/category-choices', adminRoute('products', (req, res) => res.json(q.all('SELECT * FROM categories ORDER BY sort,name'))));
 /* ---------- partners: separate mini-admins with their own items, orders, filament and a private line to the owner ---------- */
-const partnerRow = (a) => ({ id: a.id, name: a.name, codename: a.codename, business: a.business, email: a.email, perms: J(a.perms).filter((x) => PARTNER_PERMS.includes(x)), active: !!a.active, auto_publish: !!a.auto_publish, created: a.created,
+const partnerRow = (a) => ({ id: a.id, name: a.name, codename: a.codename, business: a.business, email: a.email, perms: J(a.perms).filter((x) => PARTNER_PERMS.includes(x)), active: !!a.active, auto_publish: !!a.auto_publish, vacation: !!a.vacation, vacation_message: a.vacation_message || '', created: a.created,
   products: q.get('SELECT COUNT(*) c FROM products WHERE vendor_id=?', a.id).c, pending: q.get("SELECT COUNT(*) c FROM products WHERE vendor_id=? AND status='pending'", a.id).c, open_orders: q.get("SELECT COUNT(*) c FROM orders WHERE vendor_id=? AND status IN ('received','approved','printing','ready')", a.id).c,
   unread: q.get("SELECT COUNT(*) c FROM messages WHERE partner_id=? AND sender='partner' AND read=0", a.id).c, gets_custom: customVendor() === a.id });
 const codeClean = (v) => str(v, 40).replace(/[<>]/g, '').trim();
@@ -579,15 +579,24 @@ app.put('/api/admin/partners/:id', adminRoute('owner', (req, res) => {
   const a = q.get("SELECT * FROM admins WHERE id=? AND role='partner'", +req.params.id); if (!a) throw bad('Not found', 404); const b = req.body || {};
   const code = b.codename !== undefined ? codeClean(b.codename) : a.codename; if (!code) throw bad('A secret name is required.'); if (q.get('SELECT id FROM admins WHERE lower(codename)=lower(?) AND id<>?', code, a.id)) throw bad('That secret name is already used.');
   const active = b.active === false ? 0 : 1;
-  q.run('UPDATE admins SET name=?,codename=?,business=?,perms=?,active=?,auto_publish=? WHERE id=?', str(b.name, 60) || a.name, code, b.business !== undefined ? str(b.business, 80) : a.business, JSON.stringify((b.perms || J(a.perms)).filter((x) => PARTNER_PERMS.includes(x))), active, b.auto_publish === undefined ? a.auto_publish : (b.auto_publish ? 1 : 0), a.id);
-  if (!active) { q.run("UPDATE products SET status='hidden' WHERE vendor_id=? AND status='published'", a.id); q.run('DELETE FROM sessions WHERE admin_id=?', a.id); core.bust(); }
+  q.run('UPDATE admins SET name=?,codename=?,business=?,perms=?,active=?,auto_publish=?,vacation=?,vacation_message=? WHERE id=?', str(b.name, 60) || a.name, code, b.business !== undefined ? str(b.business, 80) : a.business, JSON.stringify((b.perms || J(a.perms)).filter((x) => PARTNER_PERMS.includes(x))), active, b.auto_publish === undefined ? a.auto_publish : (b.auto_publish ? 1 : 0), b.vacation === undefined ? (a.vacation || 0) : (b.vacation ? 1 : 0), b.vacation_message === undefined ? (a.vacation_message || '') : str(b.vacation_message, 240), a.id);
+  if (!active) { q.run("UPDATE products SET status='hidden' WHERE vendor_id=? AND status='published'", a.id); q.run('DELETE FROM sessions WHERE admin_id=?', a.id); }
+  // Refresh public product/catalog caches whenever publisher availability changes.
+  if (b.vacation !== undefined || b.active !== undefined) { core.bust(); invalidateCatalog(); }
   if (b.password) { if (String(b.password).length < 4) throw bad('Password needs at least 4 characters.'); q.run('UPDATE admins SET pass=? WHERE id=?', hashPw(b.password), a.id); q.run('DELETE FROM sessions WHERE admin_id=?', a.id); }
   if (!active && customVendor() === 0 && +getSetting('custom_vendor_id') === a.id) setSetting('custom_vendor_id', '0');
   logActivity(req.admin.email, 'Partner updated', code); res.json({ ok: true });
 }));
 /* where new custom designs go: the owner (0) or one partner */
+app.post('/api/admin/partner/vacation', adminRoute('partner', (req, res) => {
+  const on = !!req.body?.active; const message = str(req.body?.message, 240);
+  q.run('UPDATE admins SET vacation=?,vacation_message=? WHERE id=?', on ? 1 : 0, message, req.admin.id);
+  core.bust(); invalidateCatalog();
+  logActivity(req.admin.email, on ? 'Vacation mode ON' : 'Vacation mode OFF', req.admin.codename || req.admin.name);
+  res.json({ ok: true, vacation: on, message });
+}));
 app.put('/api/admin/custom-routing', adminRoute('owner', (req, res) => {
-  const id = parseInt(req.body?.vendor_id) || 0; if (id && !q.get("SELECT 1 x FROM admins WHERE id=? AND role='partner' AND active=1", id)) throw bad('Pick an active partner.');
+  const id = parseInt(req.body?.vendor_id) || 0; if (id && !q.get("SELECT 1 x FROM admins WHERE id=? AND role='partner' AND active=1 AND vacation=0", id)) throw bad('Pick an active partner who is not on vacation.');
   setSetting('custom_vendor_id', String(id)); logActivity(req.admin.email, 'Custom-order routing changed', id ? core.makerName(id) : 'Owner'); res.json({ ok: true, custom_vendor_id: id });
 }));
 /* move any single order (custom or not) to a partner, or back to the owner */
