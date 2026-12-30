@@ -13,7 +13,10 @@
     "test:language": "node --test test/text-normalization.test.js",
     "ai:train": "node scripts/train-intent-model.js",
     "ai:evaluate": "node scripts/evaluate-intent-model.js",
-    "test:ai": "node --test test/intent-classifier.test.js && npm run ai:evaluate"
+    "test:ai": "node --test test/intent-classifier.test.js && npm run ai:evaluate",
+    "ai:train:lm": "python scripts/train_small_language_model.py",
+    "ai:generate:lm": "python scripts/generate_small_language_model.py",
+    "test:ai:lm": "python -m unittest test.test_small_language_model"
   },
   "engines": {
     "node": ">=22.13"
