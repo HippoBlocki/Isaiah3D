@@ -1,0 +1,12 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {classifyIntent}=require('../lib/intent-classifier');
+test('recognizes custom 3D model requests',()=>assert.equal(classifyIntent('Please design a printable octopus').intent,'create_model'));
+test('recognizes product catalog searches',()=>assert.equal(classifyIntent('Show me green dragon products in the shop').intent,'product_search'));
+test('recognizes order support questions',()=>assert.equal(classifyIntent('How can I check the status of my order').intent,'order_help'));
+test('recognizes model quality feedback',()=>assert.equal(classifyIntent('The generated model is missing its wings').intent,'design_feedback'));
+test('recognizes coding questions',()=>assert.equal(classifyIntent('Can you debug this JavaScript function').intent,'coding_help'));
+test('recognizes research requests',()=>assert.equal(classifyIntent('Find sources and research solar power').intent,'research_help'));
+test('does not force an empty message into an intent',()=>assert.equal(classifyIntent('').intent,'unclear'));
+test('returns confidence and training provenance',()=>{const r=classifyIntent('Explain how gravity works');assert.ok(r.confidence>=0&&r.confidence<=1);assert.ok(r.trainedExamples>0);});
