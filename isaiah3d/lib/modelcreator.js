@@ -161,14 +161,14 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
     leg: arch === 'quad' ? 4 : arch === 'insect' ? 6 : 2
   };
   const countFor = (part, fallback) => {
-    const m = t.match(new RegExp('\\b(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+' + part + 's?\\b'));
+    const m = t.match(new RegExp('\b(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+' + part + 's?\b'));
     if (!m) return fallback;
     const numeric = Number(m[1]); const n = Number.isFinite(numeric) ? numeric : NUM_WORDS.indexOf(m[1]);
     return n > 0 ? Math.min(12, n) : fallback;
   };
   const missing = (part) => new RegExp(
-    '\\b(?:missing|without|no|lacking|lacks|does not have|doesn.t have|did not include|didn.t include|not enough|needs?|should have|must have|add|include|forgot)\\b[^.!?]{0,65}\\b' + part + 's?\\b|' +
-    '\\b' + part + 's?\\b[^.!?]{0,65}\\b(?:missing|not there|absent|left out)\\b'
+    '\b(?:missing|without|no|lacking|lacks|does not have|doesn.t have|did not include|didn.t include|not enough|needs?|should have|must have|add|include|forgot)\b[^.!?]{0,65}\b' + part + 's?\b|' +
+    '\b' + part + 's?\b[^.!?]{0,65}\b(?:missing|not there|absent|left out)\b'
   ).test(t);
   for (const part of ['wing', 'tail', 'horn', 'leg', 'head', 'arm', 'ear', 'eye', 'claw']) {
     if (!missing(part)) continue;
@@ -205,16 +205,16 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
   // requested feature; candidate 3 changes the overall silhouette.
   if (variant === 1) {
     const source = (String(prompt || '') + ' ' + t).toLowerCase();
-    const emphasis = /\\b(?:too (?:big|large|huge|oversized))\\b/.test(source) ? 'small' : 'large';
-    if (/\\bwing(?:s)?\\b/.test(source)) add(emphasis + ' wings', 'Feature-emphasis attempt: made the wings more visually distinct while preserving the requested wing count.');
-    else if (/\\btail(?:s)?\\b/.test(source)) add(emphasis + ' tail', 'Feature-emphasis attempt: made the tail easier to recognize.');
-    else if (/\\bhorn(?:s)?\\b/.test(source)) add(emphasis + ' horns', 'Feature-emphasis attempt: made the horns easier to see.');
-    else if (/\\bhead(?:s)?\\b/.test(source)) add(emphasis + ' head', 'Feature-emphasis attempt: emphasized the head shape.');
-    else if (/\\b(?:leg|legs|feet)\\b/.test(source)) add(emphasis + ' legs', 'Feature-emphasis attempt: made the legs more distinct.');
-    else if (/\\b(?:arm|arms|hand|hands)\\b/.test(source)) add(emphasis + ' arms', 'Feature-emphasis attempt: made the arms more distinct.');
-    else if (/\\b(?:eye|eyes)\\b/.test(source)) add(emphasis + ' eyes', 'Feature-emphasis attempt: emphasized the eyes.');
-    else if (/\\b(?:ear|ears)\\b/.test(source)) add(emphasis + ' ears', 'Feature-emphasis attempt: made the ears more visible.');
-    else if (/\\b(?:spiral|twist|wand|grip|handle)\\b/.test(source)) add('clear spiral detail and textured handle grip', 'Feature-emphasis attempt: reinforced the requested spiral and grip details.');
+    const emphasis = /\b(?:too (?:big|large|huge|oversized))\b/.test(source) ? 'small' : 'large';
+    if (/\bwing(?:s)?\b/.test(source)) add(emphasis + ' wings', 'Feature-emphasis attempt: made the wings more visually distinct while preserving the requested wing count.');
+    else if (/\btail(?:s)?\b/.test(source)) add(emphasis + ' tail', 'Feature-emphasis attempt: made the tail easier to recognize.');
+    else if (/\bhorn(?:s)?\b/.test(source)) add(emphasis + ' horns', 'Feature-emphasis attempt: made the horns easier to see.');
+    else if (/\bhead(?:s)?\b/.test(source)) add(emphasis + ' head', 'Feature-emphasis attempt: emphasized the head shape.');
+    else if (/\b(?:leg|legs|feet)\b/.test(source)) add(emphasis + ' legs', 'Feature-emphasis attempt: made the legs more distinct.');
+    else if (/\b(?:arm|arms|hand|hands)\b/.test(source)) add(emphasis + ' arms', 'Feature-emphasis attempt: made the arms more distinct.');
+    else if (/\b(?:eye|eyes)\b/.test(source)) add(emphasis + ' eyes', 'Feature-emphasis attempt: emphasized the eyes.');
+    else if (/\b(?:ear|ears)\b/.test(source)) add(emphasis + ' ears', 'Feature-emphasis attempt: made the ears more visible.');
+    else if (/\b(?:spiral|twist|wand|grip|handle)\b/.test(source)) add('clear spiral detail and textured handle grip', 'Feature-emphasis attempt: reinforced the requested spiral and grip details.');
     else add('clear defined head and recognizable details', 'Feature-emphasis attempt: strengthened the main recognizable features.');
   } else if (variant === 2) {
     const silhouette = arch === 'upright' ? 'tall body' :
@@ -345,7 +345,7 @@ function install(app, d) {
   app.post('/api/design/report', wrap((req, res) => {
     if (limited(req, res, 'mreport', 20, 3600000)) return;
     const prompt = str(req.body?.prompt, 300).trim(); if (prompt.length < 2) throw bad('Please describe what you asked for.');
-    const note = str(req.body?.note, 300), ref = /^\\/uploads\\/[\\w.-]+$/.test(req.body?.ref || '') ? req.body.ref : '';
+    const note = str(req.body?.note, 300), ref = /^\/uploads\/[\w.-]+$/.test(req.body?.ref || '') ? req.body.ref : '';
     const ex = Q.get("SELECT id,attempt_count,n,note FROM model_reports WHERE status='open' AND lower(prompt)=lower(?)", prompt);
     let reportId, attemptStart, reportNo;
     if (ex) {
@@ -356,7 +356,7 @@ function install(app, d) {
       const inserted = Q.run('INSERT INTO model_reports(prompt,note,ref_image,created,attempt_count) VALUES(?,?,?,?,0)', prompt, note, ref, nowIso());
       reportId = inserted.lastInsertRowid;
     }
-    const priorNotes = ex ? Q.all('SELECT customer_note FROM model_report_attempts WHERE report_id=? ORDER BY attempt_no', reportId).map((a) => a.customer_note).filter(Boolean) : [];
+    const priorNotes = ex ? Q.all('SELECT DISTINCT customer_note FROM model_report_attempts WHERE report_id=? ORDER BY attempt_no', reportId).map((a) => a.customer_note).filter(Boolean) : [];
     const feedback = [...priorNotes, note].filter(Boolean).join('. ').slice(0, 600) || ex?.note || '';
     let baseline = null;
     try { baseline = build(prompt); } catch { /* record failures per candidate below */ }
