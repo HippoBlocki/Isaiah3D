@@ -271,7 +271,7 @@ function understand(text, lessons = []) {
   for (const L of lessons) { if (!L || L.active === 0) continue; const toks = String(L.phrase || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !STOP.has(x)).map(stem); if (!toks.length) continue; const have = new Set(raw.split(/[^a-z0-9]+/).map(stem)); if (toks.every((t) => have.has(t) || [...have].some((h) => h.length > 4 && t.length > 4 && lev(h, t, 1) <= 1))) applied.push(L); }
   applied.sort((a, b) => String(b.phrase).length - String(a.phrase).length);
   for (const L of applied.slice(0, 2)) if (L.fix_text) raw += ' ' + String(L.fix_text).toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ');
-  raw = raw.replace(/\\bkomodo\\s+dragon\\b/g, 'komodo').replace(/\\bcomoto\\s+dragon\\b/g, 'komodo');
+  raw = raw.replace(/\bkomodo\s+dragon\b/g, 'komodo').replace(/\bcomoto\s+dragon\b/g, 'komodo');
   for (const [phrase, token] of CHARACTER_VOCAB.phraseAliases) {
     const pattern = phrase.split(/\s+/).join('\\s+');
     raw = raw.replace(new RegExp('\\b' + pattern + '\\b', 'g'), token);
