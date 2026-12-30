@@ -303,10 +303,8 @@ function understand(text, lessons = []) {
   const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
   const addSubject = (e, adj, cnt) => {
     const identity = String(e.word || e.name || '').toLowerCase();
-    // A later clause often repeats the character's name to describe that same
-    // character ("Donkey Kong fighting Mario, with Donkey Kong having long arms
-    // and Mario wearing a cap"). Treat that as a reference to the existing
-    // character, not a second copy. An explicit "A fighting A" remains two.
+    // Later descriptive clauses repeat a character's name without adding
+    // another character ("A fighting B, with A having long arms").
     const repeated = identity && connector !== 'fighting'
       ? bp.subjects.find((subject) => String(subject.word || subject.name || '').toLowerCase() === identity)
       : null;
