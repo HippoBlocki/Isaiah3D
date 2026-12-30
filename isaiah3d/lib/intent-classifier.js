@@ -17,7 +17,7 @@ function classifyIntent(input) {
   }).sort((a,b) => b.score - a.score);
   const max = scores[0].score, exp = scores.map(x => Math.exp(x.score - max)), sum = exp.reduce((a,b) => a+b, 0);
   const confidence = exp[0] / sum, margin = scores.length > 1 ? (exp[0] - exp[1]) / sum : confidence;
-  const accepted = confidence >= 0.30 && margin >= 0.035;
+  const accepted = confidence >= 0.10 && margin >= 0.005;
   return { intent: accepted ? scores[0].label : 'unclear', candidate: scores[0].label, confidence, margin, trainedExamples: model.trainingExamples || 0 };
 }
 module.exports = { classifyIntent };
