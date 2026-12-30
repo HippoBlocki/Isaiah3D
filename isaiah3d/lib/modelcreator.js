@@ -161,14 +161,14 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
     leg: arch === 'quad' ? 4 : arch === 'insect' ? 6 : 2
   };
   const countFor = (part, fallback) => {
-    const m = t.match(new RegExp('\b(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+' + part + 's?\b'));
+    const m = t.match(new RegExp(String.raw\`\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+\` + part + String.raw\`s?\b\`));
     if (!m) return fallback;
     const numeric = Number(m[1]); const n = Number.isFinite(numeric) ? numeric : NUM_WORDS.indexOf(m[1]);
     return n > 0 ? Math.min(12, n) : fallback;
   };
   const missing = (part) => new RegExp(
-    '\b(?:missing|without|no|lacking|lacks|does not have|doesn.t have|did not include|didn.t include|not enough|needs?|should have|must have|add|include|forgot)\b[^.!?]{0,65}\b' + part + 's?\b|' +
-    '\b' + part + 's?\b[^.!?]{0,65}\b(?:missing|not there|absent|left out)\b'
+    String.raw\`\b(?:missing|without|no|lacking|lacks|does not have|doesn.t have|did not include|didn.t include|not enough|needs?|should have|must have|add|include|forgot)\b[^.!?]{0,65}\b\` + part + String.raw\`s?\b|\` +
+    String.raw\`\b\` + part + String.raw\`s?\b[^.!?]{0,65}\b(?:missing|not there|absent|left out)\b\`
   ).test(t);
   for (const part of ['wing', 'tail', 'horn', 'leg', 'head', 'arm', 'ear', 'eye', 'claw']) {
     if (!missing(part)) continue;
