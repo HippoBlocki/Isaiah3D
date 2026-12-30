@@ -206,7 +206,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
   if (variant === 1) {
     const source = (String(prompt || '') + ' ' + t).toLowerCase();
     const emphasis = /\b(?:too (?:big|large|huge|oversized))\b/.test(source) ? 'small' : 'large';
-    if (/\bwing(?:s)?\b/.test(source)) add(emphasis + ' wings', 'Feature-emphasis attempt: made the wings more visually distinct while preserving the requested wing count.');
+    if (/\bwing(?:s)?\b/.test(source)) add(directives.includes(emphasis + ' wings') ? 'wide wings' : emphasis + ' wings', 'Feature-emphasis attempt: made the wings more visually distinct while preserving the requested wing count.');
     else if (/\btail(?:s)?\b/.test(source)) add(emphasis + ' tail', 'Feature-emphasis attempt: made the tail easier to recognize.');
     else if (/\bhorn(?:s)?\b/.test(source)) add(emphasis + ' horns', 'Feature-emphasis attempt: made the horns easier to see.');
     else if (/\bhead(?:s)?\b/.test(source)) add(emphasis + ' head', 'Feature-emphasis attempt: emphasized the head shape.');
