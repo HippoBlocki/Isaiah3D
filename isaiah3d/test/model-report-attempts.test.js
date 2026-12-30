@@ -54,3 +54,10 @@ test('improvement prompts stay within the generator prompt limit', () => {
     assert.ok(plan.prompt.length >= 2);
   }
 });
+
+test('the candidates stay different even when the direct correction already changes the silhouette', () => {
+  const plans = [0, 1, 2].map((variant) =>
+    correctionPlan('A round dragon with wings', 'It is too round.', 1, baseline, variant)
+  );
+  assert.equal(new Set(plans.map((plan) => plan.prompt)).size, 3);
+});
