@@ -5,11 +5,13 @@ const vocabulary = require('./shared-vocabulary');
 const multilingual = require('./multilingual');
 const aikb = require('./aikb');
 const learn = require('./learn');
+const { normalizeText, normalizeDesignText } = require('./text-normalization');
 
 function normalizeInput(value) {
-  const original = String(value || '').normalize('NFKC').slice(0, 900).trim();
+  const original = normalizeText(value);
   if (!original) return '';
-  // Expand known dialect/slang first, then apply the store's offline multilingual vocabulary.
+  // Normalize common conversational spelling and contractions before the existing
+  // offline slang and multilingual layers. Keep the original message elsewhere.
   return multilingual.toEnglish(vocabulary.expandSlang(original)).slice(0, 900);
 }
 
@@ -21,9 +23,10 @@ function matchKnowledge(value) {
 function designPrompt(value) {
   // Keep all numbers, names, dimensions, negation and relationship words intact;
   // only apply the shared offline phrase/dialect normalization.
+  const prepared = normalizeDesignText(value);
   const translated = typeof multilingual.toEnglishDesignPrompt === 'function'
-    ? multilingual.toEnglishDesignPrompt(value)
-    : value;
+    ? multilingual.toEnglishDesignPrompt(prepared)
+    : prepared;
   return vocabulary.expandSlang(translated).slice(0, 300);
 }
 
