@@ -1,8 +1,16 @@
 import unittest
 import torch
-from scripts.train_small_language_model import SmallLanguageModel
+from scripts.train_small_language_model import SmallLanguageModel, load_corpus
 
 class SmallLanguageModelTests(unittest.TestCase):
+    def test_corpus_has_isolated_train_validation_and_test_splits(self):
+        rows=load_corpus()
+        counts={name:sum(row['split']==name for row in rows) for name in ('train','validation','test')}
+        self.assertEqual(counts, {'train':32,'validation':8,'test':8})
+        prompts={name:{row['prompt'] for row in rows if row['split']==name} for name in counts}
+        self.assertFalse(prompts['train'] & prompts['validation'])
+        self.assertFalse(prompts['train'] & prompts['test'])
+        self.assertFalse(prompts['validation'] & prompts['test'])
     def test_output_shape_and_loss(self):
         model=SmallLanguageModel(vocab_size=32,width=32,heads=4,layers=1,block_size=12,dropout=0)
         x=torch.randint(0,32,(2,8)); y=torch.randint(0,32,(2,8))
