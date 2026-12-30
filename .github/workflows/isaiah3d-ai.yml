@@ -4,6 +4,7 @@ on:
     paths:
       - 'isaiah3d/data/intent-training.json'
       - 'isaiah3d/lib/intent-*.js'
+      - 'isaiah3d/lib/ai-brain.js'
       - 'isaiah3d/lib/intent-model.json'
       - 'isaiah3d/scripts/*intent-model.js'
       - 'isaiah3d/test/intent-classifier.test.js'
