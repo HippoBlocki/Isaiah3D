@@ -49,7 +49,7 @@ const PROPS = [['len', 'Length'], ['hgt', 'Height'], ['bulk', 'Thickness'], ['le
 
 export async function adminPanel(el, { mountViewer }) {
   let d = await api('/admin/modelcreator');
-  let rv = null, f = blank(), vw = null, report = null, analysis = null, timer = 0, liveSeq = 0;
+  let rv = null, f = blank(), vw = null, report = null, selectedAttemptId = 0, analysis = null, timer = 0, liveSeq = 0;
   const reportViewers = new Map();
   function blank() { return { id: 0, phrase: '', prompt: '', fix_text: '', arch: 'auto', traits: {}, p: {}, image: '', notes: '' }; }
   const draftOf = () => ({ phrase: f.phrase || f.prompt, fix_text: f.fix_text, arch: f.arch, traits: f.traits, p: f.p, image: '', notes: '' });
