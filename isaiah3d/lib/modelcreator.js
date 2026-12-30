@@ -160,6 +160,9 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
     wing: 2, tail: 1, horn: 2, head: 1, arm: 2, ear: 2, eye: 2, claw: 4,
     leg: arch === 'quad' ? 4 : arch === 'insect' ? 6 : 2
   };
+  const mentionsSpecificPart = /\b(?:wings?|tails?|horns?|legs?|heads?|arms?|ears?|eyes?|claws?|neck|feet|hands?)\b/.test(t);
+  const explicitlyMentionsBody = /\b(?:body|torso|trunk)\b/.test(t);
+  const shouldAdjustWholeBody = !mentionsSpecificPart || explicitlyMentionsBody;
   const countFor = (part, fallback) => {
     const m = t.match(new RegExp(String.raw`\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+` + part + String.raw`s?\b`));
     if (!m) return fallback;
@@ -180,10 +183,10 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
   if (/\b(?:too round|too spherical|too circular|looks? like (?:a )?(?:circle|ball|sphere)|just (?:a )?(?:circle|ball|sphere)|circle instead of|ball instead of|sphere instead of)\b/.test(t)) {
     add('long slender body', 'Changed the proportions away from a round placeholder toward a longer body, based on the circle/ball feedback.');
   }
-  if (/\btoo (?:big|large|huge|oversized)\b/.test(t)) add('smaller body', 'Reduced the overall body size because the report said it was too large.');
-  if (/\btoo (?:small|tiny)\b/.test(t)) add('larger body', 'Increased the overall body size because the report said it was too small.');
-  if (/\btoo (?:thick|bulky|fat|chunky)\b/.test(t)) add('slim body', 'Slimmed the body because the report said it was too bulky.');
-  if (/\btoo (?:thin|skinny|narrow)\b/.test(t)) add('thicker body', 'Made the body thicker because the report said it was too thin.');
+  if (shouldAdjustWholeBody && /\btoo (?:big|large|huge|oversized)\b/.test(t)) add('smaller body', 'Reduced the overall body size because the report said it was too large.');
+  if (shouldAdjustWholeBody && /\btoo (?:small|tiny)\b/.test(t)) add('larger body', 'Increased the overall body size because the report said it was too small.');
+  if (shouldAdjustWholeBody && /\btoo (?:thick|bulky|fat|chunky)\b/.test(t)) add('slim body', 'Slimmed the body because the report said it was too bulky.');
+  if (shouldAdjustWholeBody && /\btoo (?:thin|skinny|narrow)\b/.test(t)) add('thicker body', 'Made the body thicker because the report said it was too thin.');
   if (/\b(?:tail|tails)\b[^.!?]{0,30}\btoo short\b|\btoo short\b[^.!?]{0,30}\b(?:tail|tails)\b/.test(t)) add('long curved tail', 'Lengthened and curved the tail because the report said it was too short.');
   if (/\b(?:wing|wings)\b[^.!?]{0,30}\btoo small\b|\btoo small\b[^.!?]{0,30}\b(?:wing|wings)\b/.test(t)) add('large wings', 'Enlarged the wings because the report said they were too small.');
   if (/\b(?:neck)\b[^.!?]{0,30}\btoo short\b|\btoo short\b[^.!?]{0,30}\b(?:neck)\b/.test(t)) add('long neck', 'Lengthened the neck because the report said it was too short.');
@@ -239,6 +242,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
         if (variant === 1 && part === 'head') return 'broad ' + strength + ' head';
         if (variant === 1 && part === 'neck') return 'thick ' + strength + ' long neck';
         if (variant === 1 && part === 'body') return 'wide ' + strength + ' body';
+        if (variant === 2 && part === 'body') return strength + ' long slender body';
         return '';
       }
       if (part) seen.add(part);
