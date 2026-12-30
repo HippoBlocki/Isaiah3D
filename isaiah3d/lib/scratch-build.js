@@ -107,7 +107,22 @@ function speciesQuad(o, bp, M, species) {
     body(-1,21,0,27,15,14);head(24,34,0,10,9,9);o.k([17,28,0],[23,32,0],7,5);
     for(const x of [-17,16])for(const z of [-1,1])limb([x,18,z*9],[x+1,3,z*10],5.2,4);
     tail([[-25,23,0,4],[-36,19,0,3.5],[-46,14,0,2.5],[-55,10,0,1.5]]);
-    for(const z of [-1,1]){o.w([3,31,z*8],[0,56,z*25],[-18,28,z*15],2);o.w([3,31,z*8],[-18,28,z*15],[-10,22,z*8],2);o.k([22,40,z*4],[17,49,z*5],2,.4);}
+    for(const z of [-1,1]){
+      o.w([3,31,z*8],[0,56,z*25],[-18,28,z*15],2);
+      o.w([3,31,z*8],[-18,28,z*15],[-10,22,z*8],2);
+      o.k([22,40,z*4],[17,49,z*5],2,.4);
+      // Reinforced wing spars make the membrane read as a supported wing.
+      o.k([3,31,z*8],[0,56,z*25],1.2,.45);
+      o.k([3,31,z*8],[-18,28,z*15],1.2,.45);
+      // Visible eyes, nostrils, and small lower-jaw fangs define the dragon face.
+      o.e(29,38,z*7.4,1.6,2.1,1.1);
+      o.n(34,32,z*4.8,1.0,2.2);
+      o.k([34,28,z*4.2],[36,25.5,z*4.5],.9,.12);
+    }
+    // A row of raised tail plates continues the dragon's dorsal silhouette.
+    for(const [x,y] of [[-34,20],[-42,16],[-50,12]]) o.n(x,y+2,0,2.0,4.6);
+    // Small printable claws finish all four feet.
+    for(const x of [-17,16]) for(const z of [-1,1]) o.k([x+1,3,z*10],[x+4,2,z*10],1.25,.18);
     for(let i=0;i<7;i++)o.n(10-i*7,35,0,2.3,7);
     A={head:[24,34,0],hr:10,headTop:[24,44,0],mouth:[34,30,0],back:[0,35,0],top:57,front:36,rx:32,rz:27,side:28,hand:[12,20,28],radius:40,backX:-28,backY:27};
   } else if (species === 'dog' || species === 'wolf') {
