@@ -1,6 +1,6 @@
 'use strict';
-// Shared, local knowledge and language layer used by the shopping assistant and 3D model creator.
-// This is retrieval + curated rules/lessons, not a newly trained neural network.
+// Shared local knowledge and language layer used by the shopping assistant and 3D model creator.
+// Includes retrieval/rules plus a trained statistical intent classifier; it is not a generative neural language model.
 const vocabulary = require('./shared-vocabulary');
 const multilingual = require('./multilingual');
 const aikb = require('./aikb');
