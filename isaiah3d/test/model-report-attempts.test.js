@@ -17,7 +17,7 @@ test('one flag creates three distinct, reviewable improvement strategies', () =>
     correctionPlan(prompt, note, 1, baseline, variant)
   );
 
-  assert.equal(new Set(plans.map((plan) => plan.prompt)).size, 3);
+  assert.equal(new Set(plans.map((plan) => plan.prompt)).size, 3, JSON.stringify(plans.map((plan) => ({ prompt: plan.prompt, directives: plan.directives }))));
   assert.match(plans[0].reason, /Added|Lengthened|wing|tail/i);
   assert.match(plans[1].reason, /Feature-emphasis attempt/i);
   assert.match(plans[2].reason, /Silhouette-balance attempt/i);
