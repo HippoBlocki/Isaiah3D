@@ -124,7 +124,7 @@ jobs:
             /tmp/modelcreator-production-*.png
           if-no-files-found: ignore
       - name: Commit rebuilt browser 3D worker
-        if: success()
+        if: success() && github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
