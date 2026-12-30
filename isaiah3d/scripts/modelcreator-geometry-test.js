@@ -351,6 +351,42 @@ assert.equal(forkTongueDragon.unknown.length, 0, 'Tongue anatomy must be recogni
 assert.equal(forkTongueDragon.blueprint.features.forkedTongue, true, 'Forked tongue must be retained in the feature manifest');
 assert.ok(forkTongueDragon.blueprint.builtFeatures.includes('forked tongue'), 'The builder must add a forked tongue geometry');
 
+// Stress-test character builds with defining anatomy, multiple accessories, and interactions.
+const detailedHarry = scratch.generate('Create Harry Potter with his forehead scar, glasses, robe, and a wand with twisting spirals and a separate grip', []);
+assert.equal(detailedHarry.unknown.length, 0, 'Harry Potter detailed character prompt must not drop recognized details');
+assert.ok(detailedHarry.blueprint.builtFeatures.includes('forehead scar'), 'Harry Potter must include his requested scar geometry');
+assert.ok(detailedHarry.blueprint.builtFeatures.includes('raised spiral wand detail'), 'Harry Potter wand must include the spiral');
+assert.ok(detailedHarry.blueprint.builtFeatures.includes('textured wand grip'), 'Harry Potter wand must include a separate grip');
+assert.ok(detailedHarry.blueprint.acc.includes('glasses') && detailedHarry.blueprint.acc.includes('wand'), 'Harry Potter glasses and wand must both be retained');
+assert.ok(detailedHarry.parts.length > 45, 'Harry Potter detailed build is missing character/accessory geometry');
+
+const detailedMario = scratch.generate('Create Mario wearing his cap and holding a sword and shield', []);
+assert.equal(detailedMario.unknown.length, 0, 'Mario multi-accessory prompt must be recognized');
+assert.equal(detailedMario.blueprint.subjects[0], 'mario', 'Mario must remain the main character');
+assert.ok(['hat', 'sword', 'shield'].every(k => detailedMario.blueprint.acc.includes(k)), 'Mario must retain cap, sword, and shield');
+assert.ok(detailedMario.parts.length > 35, 'Mario must include body and all accessory geometry');
+
+const detailedYoshi = scratch.generate('Create Yoshi with a long tail, four legs, and a visible tongue while eating an apple', []);
+assert.equal(detailedYoshi.unknown.length, 0, 'Yoshi anatomy and eating prompt must be recognized');
+assert.equal(detailedYoshi.blueprint.subjects[0], 'yoshi', 'Yoshi must remain the main character');
+assert.equal(detailedYoshi.blueprint.relation, 'eating', 'Yoshi must be positioned eating the apple');
+assert.equal(detailedYoshi.blueprint.features.tongue, true, 'Yoshi tongue request must survive prompt parsing');
+assert.ok(detailedYoshi.blueprint.builtFeatures.includes('visible tongue'), 'Yoshi must receive visible tongue geometry');
+assert.ok(detailedYoshi.parts.length > 35, 'Yoshi and apple scene must include both subjects and anatomy');
+
+const detailedFight = scratch.generate('Create Donkey Kong fighting Mario, with Donkey Kong having long powerful arms and Mario wearing a cap', []);
+assert.equal(detailedFight.unknown.length, 0, 'Multi-character fight prompt must not discard either character');
+assert.equal(detailedFight.blueprint.relation, 'fighting', 'Fight action must be retained');
+assert.deepEqual(detailedFight.blueprint.subjects, ['donkeykong', 'mario'], 'Both named characters must be built in the requested order');
+assert.ok(detailedFight.parts.length > 55, 'Fight scene must contain both complete character builds');
+
+const detailedDragon = scratch.generate('Create a flying dragon with two large wings, four legs, a long tail, horns, a forked tongue, a crown, and a cape', []);
+assert.equal(detailedDragon.unknown.length, 0, 'Dragon anatomy and accessory prompt must be recognized');
+assert.equal(detailedDragon.blueprint.features.forkedTongue, true, 'Dragon forked tongue request must be retained');
+assert.ok(detailedDragon.blueprint.builtFeatures.includes('forked tongue'), 'Dragon must include forked tongue geometry');
+assert.ok(detailedDragon.blueprint.acc.includes('crown') && detailedDragon.blueprint.acc.includes('cape'), 'Dragon must retain crown and cape');
+assert.ok(detailedDragon.parts.length > 55, 'Dragon must include its body, limbs, wings, tail, tongue, and accessories');
+
 const detailedAnimalChecks = [
   ['Create a panda', 'bear'],
   ['Create a zebra', 'horse'],
