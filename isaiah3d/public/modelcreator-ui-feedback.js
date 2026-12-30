@@ -53,27 +53,35 @@ export async function adminPanel(el, { mountViewer }) {
   const reportViewers = new Map();
   function blank() { return { id: 0, phrase: '', prompt: '', fix_text: '', arch: 'auto', traits: {}, p: {}, image: '', notes: '' }; }
   const draftOf = () => ({ phrase: f.phrase || f.prompt, fix_text: f.fix_text, arch: f.arch, traits: f.traits, p: f.p, image: '', notes: '' });
+  const reportCard = (r) => {
+    const attempts = (r.attempt_history || []).slice().sort((a, b) => a.attempt_no - b.attempt_no);
+    if (!attempts.length && r.attempt_prompt) attempts.push({ id: 0, attempt_no: r.attempt_count || 1, customer_note: r.note, attempt_prompt: r.attempt_prompt, attempt_reason: r.attempt_reason, attempt_directives: r.attempt_directives || [], attempt_how: r.attempt_how || [], attempt_arch: r.attempt_arch, attempt_parts: r.attempt_parts, attempt_error: r.attempt_error, attempt_strategy: 'Saved revision' });
+    const cards = attempts.map((a) => {
+      const key = r.id + '-' + (a.id || 'latest');
+      const features = a.attempt_blueprint?.builtFeatures || a.attempt_blueprint?.acc || [];
+      return "<div class='panel' style='margin:8px 0;padding:10px'>" +
+        "<div class='head'><b>Attempt #" + esc(a.attempt_no) + ' · ' + esc(a.attempt_strategy || 'Saved revision') + "</b><span class='small muted'>" + esc(a.attempt_arch || '—') + ' · ' + (a.attempt_parts || 0) + " parts</span></div>" +
+        (a.customer_note ? "<p class='small'><b>Customer correction:</b> " + esc(a.customer_note) + "</p>" : '') +
+        "<p class='small muted'>" + esc(a.attempt_reason || 'No strategy note was saved.') + "</p>" +
+        (a.attempt_how?.length ? "<ul class='small muted' style='margin:6px 0;padding-left:18px'>" + a.attempt_how.map((h) => '<li>' + esc(h) + '</li>').join('') + '</ul>' : '') +
+        "<details class='small' style='margin:8px 0'><summary>What it tried</summary><p>" + esc(a.attempt_prompt || 'No revised prompt was saved.') + "</p><p class='muted'>" + (a.attempt_directives || []).map(esc).join(' · ') + "</p><p class='muted'>Features: " + esc(features.join(', ') || 'No extra feature metadata') + "</p></details>" +
+        (a.attempt_error ? "<p class='small err'>" + esc(a.attempt_error) + "</p>" : '') +
+        "<div class='viewer' data-report-viewer='" + key + "' hidden style='min-height:220px;margin:8px 0' role='img' aria-label='Improvement attempt preview'></div>" +
+        "<div class='row' style='margin-top:8px'><button class='btn sm' data-attempt-view='" + a.id + "' data-report-id='" + r.id + "' data-view-key='" + key + "' " + (a.attempt_prompt ? '' : 'disabled') + ">Show 3D preview</button> <button class='btn sm primary' data-fix='" + r.id + "' data-fix-attempt='" + a.id + "'>Teach this attempt</button></div></div>";
+    }).join('');
+    return "<div class='panel' style='margin:8px 0'><div><span class='small muted'>Original customer request · reported " + (r.n || 1) + "×</span><b style='display:block'>" + esc(r.prompt) + "</b></div>" +
+      (r.ref_image ? "<a href='" + esc(r.ref_image) + "' target='_blank' rel='noopener'><img src='" + esc(r.ref_image) + "' alt='Customer reference' style='height:48px;border-radius:6px'></a>" : '') +
+      "<p class='small muted' style='margin:8px 0'>Each flag creates three distinct drafts. Preview each one and teach only the attempt you approve.</p>" +
+      (cards || "<p class='small muted'>No saved improvement attempts yet.</p>") +
+      "<div class='row' style='margin-top:8px'><button class='btn sm' data-dis='" + r.id + "'>Dismiss report</button></div></div>";
+  };
   const paint = () => {
     const rep = d.reports; if (vw) { vw.destroy(); vw = null; } if (rv) { rv.destroy(); rv = null; }
     for (const v of reportViewers.values()) v.destroy(); reportViewers.clear();
     el.innerHTML = `<div class="panel" style="margin-top:16px" id="mcp"><div class="head"><h3>Model creator — builds every model from scratch</h3><span class="small muted">${d.lessons.length} lesson${d.lessons.length === 1 ? '' : 's'} taught · knows ${d.words} words</span></div>
       <p class="small muted">Customers’ descriptions are turned into 3D shapes part by part. Every flag now creates a separate automatic revision using the customer’s explanation. You can inspect what it changed and preview that model here. The attempt does not change the shared generator until you choose Teach it and save your own lesson.</p>
       <h4>Customers said “not what I wanted” (${rep.length})</h4>
-      ${rep.length ? `<div class="grid two">${rep.map((r) => `<div class="panel" style="margin:8px 0">
-        <div><span class="small muted">Original customer request · reported ${r.n}×</span><b style="display:block">${esc(r.prompt)}</b></div>
-        <p class="small" style="margin:8px 0"><b>What the customer said:</b> ${esc(r.note || 'No written explanation was supplied.')}</p>
-        ${r.ref_image ? `<a href="${esc(r.ref_image)}" target="_blank" rel="noopener"><img src="${esc(r.ref_image)}" alt="Customer reference" style="height:48px;border-radius:6px"></a>` : ''}
-        <div class="check ok" style="margin-top:8px"><div class="ic">↻</div><div><b>Automatic attempt #${r.attempt_count || 1}</b>
-          <span>${esc(r.attempt_reason || (r.attempt_error ? 'The automatic attempt could not be built.' : 'A revised attempt was saved.'))}</span>
-          <span class="small muted">${esc(r.attempt_arch || '—')} · ${r.attempt_parts || 0} model parts</span>
-        </div></div>
-        ${r.attempt_how?.length ? `<ul class="small muted" style="margin:8px 0;padding-left:18px">${r.attempt_how.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
-        ${r.attempt_error ? `<p class="small err">${esc(r.attempt_error)}</p>` : ''}
-        <details class="small" style="margin:8px 0"><summary>See the revised instructions</summary><p>${esc(r.attempt_prompt || 'No revised prompt was saved.')}</p><p class="muted">${(r.attempt_directives || []).map(esc).join(' · ')}</p></details>
-        ${r.attempt_history?.length > 1 ? `<details class="small" style="margin:8px 0"><summary>Earlier automatic attempts (${r.attempt_history.length - 1})</summary>${r.attempt_history.slice(1).map((a) => `<div style="border-top:1px solid var(--line);padding:6px 0"><b>Attempt #${a.attempt_no}</b> · ${esc(a.attempt_arch || '—')} · ${a.attempt_parts || 0} parts<br>${esc(a.customer_note || 'No correction note')}<p class="muted">${esc(a.attempt_reason || '')}</p><span class="muted">${esc(a.attempt_directives.join(' · '))}</span></div>`).join('')}` : ''}
-        <div class="viewer" data-report-viewer="${r.id}" hidden style="min-height:230px;margin:8px 0" role="img" aria-label="Automatic improvement attempt preview"></div>
-        <div class="row" style="margin-top:8px"><button class="btn sm" data-attempt-view="${r.id}" ${r.attempt_prompt ? '' : 'disabled'}>Show 3D attempt</button> <button class="btn sm primary" data-fix="${r.id}">Teach it</button> <button class="btn sm" data-dis="${r.id}">Dismiss</button></div>
-      </div>`).join('')}</div>` : '<p class="small muted">Nothing reported yet.</p>'}
+      ${rep.length ? "<div class='grid two'>" + rep.map(reportCard).join('') + "</div>" : '<p class="small muted">Nothing reported yet.</p>'}
       <form id="mcf" style="margin-top:14px"><h4>${f.id ? 'Edit lesson' : report ? 'Teach it: ' + esc(report.prompt) : 'Teach it a new thing'}</h4>
         ${report ? `<div class="check ok"><div class="ic">i</div><div><b>Customer feedback</b><span>${esc(report.note || 'No written explanation was supplied.')}</span><span class="small muted">Automatic attempt: ${esc(report.attempt_reason || '')}</span></div></div>` : ''}
         <div class="grid two"><div>
