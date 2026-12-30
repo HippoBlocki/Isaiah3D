@@ -37,7 +37,8 @@ mouse rat hamster squirrel chipmunk|quad|ears=round snout=.8 tail=long leg=.5 le
 monkey ape gorilla chimp|upright|ears=round snout=.5 tail=long bulk=1.3 arm=1.5 leg=.7 head=.9
 kangaroo|upright|ears=pointy snout=1 tail=long bulk=1.1 arm=.5 leg=1.1 head=.8
 turtle tortoise|quad|ears=none snout=.5 tail=short shell=1 leg=.4 bulk=1.5 len=.9
-dragon wyvern drake|quad|ears=none snout=1 tail=spade neck=1.7 horns=long wings=2 spikes=8 bulk=1.1 leg=.9
+komodo comoto|quad|tail=long snout=1.2 leg=1.1 bulk=1.15
+ dragon wyvern drake|quad|ears=none snout=1 tail=spade neck=1.7 horns=long wings=2 spikes=8 bulk=1.1 leg=.9
 dinosaur dino trex raptor godzilla|upright|ears=none snout=1.4 tail=long bulk=1.2 arm=.35 leg=1.2 head=1.4 spikes=0
 triceratops stegosaurus|quad|ears=none snout=.9 tail=long bulk=1.3 leg=.6 horns=trike spikes=0
 lizard gecko iguana crocodile alligator croc|quad|ears=none snout=1.6 tail=long leg=.4 bulk=.9 len=1.4
@@ -270,6 +271,7 @@ function understand(text, lessons = []) {
   for (const L of lessons) { if (!L || L.active === 0) continue; const toks = String(L.phrase || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !STOP.has(x)).map(stem); if (!toks.length) continue; const have = new Set(raw.split(/[^a-z0-9]+/).map(stem)); if (toks.every((t) => have.has(t) || [...have].some((h) => h.length > 4 && t.length > 4 && lev(h, t, 1) <= 1))) applied.push(L); }
   applied.sort((a, b) => String(b.phrase).length - String(a.phrase).length);
   for (const L of applied.slice(0, 2)) if (L.fix_text) raw += ' ' + String(L.fix_text).toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ');
+  raw = raw.replace(/\\bkomodo\\s+dragon\\b/g, 'komodo').replace(/\\bcomoto\\s+dragon\\b/g, 'komodo');
   for (const [phrase, token] of CHARACTER_VOCAB.phraseAliases) {
     const pattern = phrase.split(/\s+/).join('\\s+');
     raw = raw.replace(new RegExp('\\b' + pattern + '\\b', 'g'), token);
