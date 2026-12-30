@@ -10,7 +10,10 @@
     "deploy": "wrangler deploy",
     "build:gen": "node scripts/build-gen.js",
     "test:multilingual": "node --test test/multilingual-generator.test.js",
-    "test:language": "node --test test/text-normalization.test.js"
+    "test:language": "node --test test/text-normalization.test.js",
+    "ai:train": "node scripts/train-intent-model.js",
+    "ai:evaluate": "node scripts/evaluate-intent-model.js",
+    "test:ai": "node --test test/intent-classifier.test.js && npm run ai:evaluate"
   },
   "engines": {
     "node": ">=22.13"
