@@ -341,7 +341,7 @@ function mountModelReport(host, { res, st, onRetry }) {
           ref: String(st?.ref || '').slice(0, 200)
         }
       });
-      box.querySelector('b').textContent = 'Report saved. I tried a revised model using your correction. The owner can review both versions.';
+      box.querySelector('b').textContent = 'Report saved. Three different improvement attempts were created for the owner to review. I’m showing the first revised version here.';
       form.hidden = true;
       form.style.display = 'none';
       open.remove();
