@@ -61,7 +61,7 @@ test('repeat flags still create three distinct candidate prompts', () => {
   const plans = [0, 1, 2].map((variant) =>
     correctionPlan(prompt, note, 2, baseline, variant)
   );
-  assert.equal(new Set(plans.map((plan) => plan.prompt)).size, 3);
+  assert.equal(new Set(plans.map((plan) => plan.prompt)).size, 3, JSON.stringify(plans.map((plan) => ({ prompt: plan.prompt, directives: plan.directives }))));
 });
 
 test('the candidates stay different even when the direct correction already changes the silhouette', () => {
