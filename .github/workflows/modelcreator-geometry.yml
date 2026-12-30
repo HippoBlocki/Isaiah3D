@@ -46,6 +46,8 @@ on:
       - "isaiah3d/public/app-feedback.js"
       - "isaiah3d/public/admin-feedback.js"
       - "isaiah3d/public/modelcreator-ui-feedback.js"
+      - "isaiah3d/test/model-report-attempts.test.js"
+      - "isaiah3d/package.json"
   workflow_dispatch:
 
 permissions:
@@ -68,6 +70,10 @@ jobs:
       - name: Rebuild the browser 3D worker from current source
         working-directory: isaiah3d
         run: npm run build:gen
+
+      - name: Test automatic model improvement candidates
+        working-directory: isaiah3d
+        run: npm run test:model-reports
       - name: Build cache-busted feedback UI assets
         working-directory: isaiah3d
         run: node scripts/build-feedback-assets.js
@@ -118,7 +124,7 @@ jobs:
             /tmp/modelcreator-production-*.png
           if-no-files-found: ignore
       - name: Commit rebuilt browser 3D worker
-        if: success()
+        if: success() && github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
