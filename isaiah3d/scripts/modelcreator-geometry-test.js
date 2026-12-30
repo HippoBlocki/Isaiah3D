@@ -65,6 +65,20 @@ const cases = [
   { prompt: 'Create a dragon beside a giant spider', arch: 'quad', subject: 'dragon + spider', relation: 'with', subjects: ['dragon', 'spider'] },
 ];
 
+// Defining details must be present in generated geometry, not merely acknowledged in text.
+const harry = scratch.generate('Create Harry Potter with his forehead scar', []);
+assert.equal(harry.unknown.length, 0, 'Harry Potter should be recognized');
+assert.ok(harry.parts.some(p => p[0] === 'k'), 'Harry Potter scar should add a visible raised geometry feature');
+assert.ok(harry.notes.some(n => /forehead scar/i.test(n)), 'Harry Potter scar should be recorded as a generated feature');
+const spiralWand = scratch.generate('Create Harry Potter holding a wand with twisting spirals to the top and a place to grip it', []);
+assert.equal(spiralWand.unknown.length, 0, 'Harry Potter and wand should both be recognized');
+assert.ok(spiralWand.notes.some(n => /spiral wand detail/i.test(n)), 'Wand should have a raised spiral running up its shaft');
+assert.ok(spiralWand.notes.some(n => /textured wand grip/i.test(n)), 'Wand should have a distinct grip');
+const komodo = scratch.generate('Create a comoto dragon with its tongue and four legs', []);
+assert.equal(komodo.unknown.length, 0, 'Common misspelling "comoto dragon" should resolve to Komodo dragon');
+assert.equal(komodo.blueprint.subject.word, 'komodo', 'Komodo dragon should use its own recognized subject');
+assert.ok(komodo.notes.some(n => /visible tongue/i.test(n)), 'Komodo dragon should have a visible tongue');
+assert.ok(komodo.parts.length > 20, 'Komodo dragon should include a complete body and limb geometry');
 const appSource = fs.readFileSync(require.resolve('../public/app.js'), 'utf8');
 const reportServer = fs.readFileSync(require.resolve('../lib/modelcreator.js'), 'utf8');
 assert.ok(appSource.includes('function mountModelReport('), 'Design Studio must define its report UI synchronously');
