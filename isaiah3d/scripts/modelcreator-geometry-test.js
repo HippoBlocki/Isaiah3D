@@ -360,10 +360,10 @@ assert.ok(detailedHarry.blueprint.builtFeatures.includes('textured wand grip'), 
 assert.ok(detailedHarry.blueprint.acc.includes('glasses') && detailedHarry.blueprint.acc.includes('wand'), 'Harry Potter glasses and wand must both be retained');
 assert.ok(detailedHarry.parts.length > 45, 'Harry Potter detailed build is missing character/accessory geometry');
 
-const detailedMario = scratch.generate('Create Mario wearing his cap and holding a sword and shield', []);
+const detailedMario = scratch.generate('Create Mario wearing his cap and holding a book and a balloon', []);
 assert.equal(detailedMario.unknown.length, 0, 'Mario multi-accessory prompt must be recognized');
 assert.equal(detailedMario.blueprint.subjects[0], 'mario', 'Mario must remain the main character');
-assert.ok(['hat', 'sword', 'shield'].every(k => detailedMario.blueprint.acc.includes(k)), 'Mario must retain cap, sword, and shield');
+assert.ok(['hat', 'book', 'balloon'].every(k => detailedMario.blueprint.acc.includes(k)), 'Mario must retain cap, book, and balloon');
 assert.ok(detailedMario.parts.length > 35, 'Mario must include body and all accessory geometry');
 
 const detailedYoshi = scratch.generate('Create Yoshi with a long tail, four legs, and a visible tongue while eating an apple', []);
