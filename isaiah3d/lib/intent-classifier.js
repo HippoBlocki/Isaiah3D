@@ -1,7 +1,7 @@
 'use strict';
 // Lightweight offline inference for the trained model. This classifier is not a generative LLM.
 const model = require('./intent-model.json');
-const { tokenize } = require('../scripts/train-intent-model');
+const { tokenize } = require('./intent-features');
 const vocabulary = new Set(model.vocabulary || []);
 function classifyIntent(input) {
   const features = tokenize(input).filter(feature => vocabulary.has(feature));
