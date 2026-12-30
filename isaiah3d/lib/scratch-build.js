@@ -104,12 +104,88 @@ function speciesQuad(o, bp, M, species) {
     if(species==='donkey')for(const z of [-1,1])o.k([18,neckTop+8,z*3],[15,neckTop+25,z*4],2,1.1);
     A={head:[20,neckTop+4,0],hr:8,headTop:[20,neckTop+13,0],mouth:[29,neckTop+1,0],back:[-3,30,0],top:neckTop+26,front:31,rx:30,rz:12,side:14,hand:[10,18,16],radius:35,backX:-28,backY:25};
   } else if (species === 'dragon') {
-    body(-1,21,0,27,15,14);head(24,34,0,10,9,9);o.k([17,28,0],[23,32,0],7,5);
-    for(const x of [-17,16])for(const z of [-1,1])limb([x,18,z*9],[x+1,3,z*10],5.2,4);
-    tail([[-25,23,0,4],[-36,19,0,3.5],[-46,14,0,2.5],[-55,10,0,1.5]]);
-    for(const z of [-1,1]){o.w([3,31,z*8],[0,56,z*25],[-18,28,z*15],2);o.w([3,31,z*8],[-18,28,z*15],[-10,22,z*8],2);o.k([22,40,z*4],[17,49,z*5],2,.4);}
-    for(let i=0;i<7;i++)o.n(10-i*7,35,0,2.3,7);
-    A={head:[24,34,0],hr:10,headTop:[24,44,0],mouth:[34,30,0],back:[0,35,0],top:57,front:36,rx:32,rz:27,side:28,hand:[12,20,28],radius:40,backX:-28,backY:27};
+    /* A dragon gets a dedicated four-limbed body plan, not the generic animal
+       silhouette. Honor the requested counts and proportions, then add
+       printable surface detail so the wings, feet, tail and face read clearly. */
+    const wingCount = clamp(Math.round(cnt('wings', 2)), 0, 4);
+    const hornCount = clamp(Math.round(cnt('horns', 2)), 0, 8);
+    const legCount = clamp(Math.round(cnt('legs', 4)), 0, 8);
+    const wingScale = Math.max(.8, Math.min(2.1, pr('wing') || 1));
+    const tailScale = Math.max(.8, Math.min(2.2, pr('tail') || 1));
+    const hornScale = Math.max(.7, Math.min(1.8, pr('horn') || 1));
+    body(-1,21,0,27,15,14); head(24,34,0,10,9,9); o.k([17,28,0],[23,32,0],7,5);
+    /* Four separate legs with toes and tapered claws. */
+    for(let i=0;i<legCount;i++) {
+      const row=Math.floor(i/2), z=i%2===0?1:-1, x=row===0?-17:16;
+      const foot=[x+1,3,z*10];
+      limb([x,18,z*9],foot,5.2,4);
+      for(let toe=-1;toe<=1;toe++) {
+        const start=[foot[0]+1,foot[1]+.2,foot[2]+toe*2.1];
+        const end=[foot[0]+4.8,1.25,foot[2]+toe*3.0];
+        o.k(start,end,1.05,.28);
+        o.e(end[0],end[1],end[2],.8,.65,.75);
+      }
+    }
+    /* The tail length responds to modifiers such as "long tail". */
+    tail([
+      [-25,23,0,4],
+      [-25-11*tailScale,19,0,3.5],
+      [-25-21*tailScale,14,0,2.5],
+      [-25-30*tailScale,10,0,1.5]
+    ]);
+    for(let i=0;i<6;i++) {
+      const t=(i+1)/7, x=-25-27*tailScale*t, y=23-13*t;
+      o.n(x,y+2,0,1.25*(1-t*.45),3.4*(1-t*.35));
+    }
+    /* Membranes and supporting ribs on each requested wing. */
+    const wingSides=wingCount>=2?[-1,1]:wingCount===1?[1]:[];
+    for(const z of wingSides) {
+      const root=[3,31,z*8], upper=[0,56,z*25*wingScale], outer=[-18,28,z*15*wingScale], lower=[-10,22,z*8];
+      o.k(root,upper,2.5,1.6);
+      o.k(upper,outer,1.5,.7);
+      o.k(outer,lower,1.4,.65);
+      o.w(root,upper,outer,2);
+      o.w(root,outer,lower,2);
+      for(let rib=1;rib<=4;rib++) {
+        const t=rib/5;
+        const a=[root[0]-18*t,root[1]+25*t,z*(8+17*t)*wingScale];
+        const b=[root[0]-16*t,root[1]-9*t,z*(8+7*t)*wingScale];
+        o.k(a,b,1.0,.42);
+        o.k(root,a,1.05,.48);
+      }
+    }
+    /* Paired swept horns, with small bases and curved pointed ends. */
+    for(let i=0;i<hornCount;i++) {
+      const z=(i%2===0?1:-1)*Math.ceil((i+1)/2)*4;
+      const base=[22,40,z], mid=[17,49*hornScale,z*1.25], tip=[13,54*hornScale,z*1.5];
+      o.e(base[0],base[1],base[2],2.3,2.0,2.0);
+      o.k(base,mid,2.0,.55);
+      o.k(mid,tip,1.15,.18);
+    }
+    /* Raised dorsal spines, overlapping scales and plated belly. */
+    for(let i=0;i<7;i++) o.n(10-i*7,35,0,2.3,7);
+    for(const z of [-1,1]) {
+      for(let row=0;row<2;row++) for(let col=0;col<5;col++) {
+        const x=-14+col*7, y=17+row*7;
+        o.e(x,y,z*13.2,2.45,1.8,.85);
+      }
+      for(let i=0;i<3;i++) {
+        const x=17-i*4;
+        o.e(x,25,z*10.7,2.0,2.1,1.0);
+      }
+      o.e(28,36,z*7,1.8,1.5,1.2);
+    }
+    for(let i=0;i<6;i++) {
+      const x=-13+i*5.2;
+      o.e(x,9.2,0,4.1,1.25,8.0);
+    }
+    /* Defined jaw, nostrils and small visible teeth complete the face. */
+    o.e(31,27.2,0,6.0,3.2,7.0);
+    for(const z of [-1,1]) {
+      o.e(33,31,z*5.4,1.1,.9,.8);
+      o.n(35,27.2,z*3.7,.75,2.3);
+    }
+    A={head:[24,34,0],hr:10,headTop:[24,44,0],mouth:[36,28,0],back:[0,35,0],top:57,front:39,rx:32,rz:27,side:28,hand:[12,20,28],radius:44,backX:-28,backY:27};
   } else if (species === 'dog' || species === 'wolf') {
     body(-2,19,0,25*len,13*bulk,12*bulk);head(21,31,0,9,9,8);head(30,27,0,7,4.5,5.5);
     for(const z of [-1,1]){head(16,35,z*6,4,6,2.3);if(species==='wolf')o.n(16,40,z*6,2.8,7);}
