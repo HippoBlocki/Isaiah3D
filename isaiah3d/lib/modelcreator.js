@@ -240,7 +240,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
       if (part === 'tail') return strength + ' curved tail';
       if (part === 'neck') return strength + ' long neck';
       if (part === 'head') return strength + ' head';
-      if (part === 'body') return attemptNo === 2 ? 'elongated broad body' : 'stretched broad body';
+      if (part === 'body') return strength + (attemptNo === 2 ? ' elongated broad body' : ' stretched broad body');
       return strength + ' ' + d;
     }).filter(Boolean);
     const extraReason = 'This is a stronger revision than the previous attempt (' + attemptNo + ').';
