@@ -342,10 +342,10 @@ const wizardScar = scratch.generate('Create Harry Potter with his forehead scar'
 assert.equal(wizardScar.unknown.length, 0, 'A requested scar must be treated as a feature, not an unknown object');
 assert.equal(wizardScar.blueprint.features.scar, true, 'The prompt feature manifest must retain the forehead scar');
 assert.ok(wizardScar.blueprint.builtFeatures.includes('forehead scar'), 'The model builder must add actual scar geometry');
-const spiralWand = scratch.generate('Create a wizard holding a wand with twisting spirals to the top and a place to grip it', []);
-assert.equal(spiralWand.unknown.length, 0, 'Wand spiral and grip wording must be recognized');
-assert.ok(spiralWand.blueprint.builtFeatures.includes('raised spiral wand detail'), 'A spiral wand must receive raised helical geometry');
-assert.ok(spiralWand.blueprint.builtFeatures.includes('textured wand grip'), 'A wand with a grip must receive grip geometry');
+const spiralWandDetails = scratch.generate('Create a wizard holding a wand with twisting spirals to the top and a place to grip it', []);
+assert.equal(spiralWandDetails.unknown.length, 0, 'Wand spiral and grip wording must be recognized');
+assert.ok(spiralWandDetails.blueprint.builtFeatures.includes('raised spiral wand detail'), 'A spiral wand must receive raised helical geometry');
+assert.ok(spiralWandDetails.blueprint.builtFeatures.includes('textured wand grip'), 'A wand with a grip must receive grip geometry');
 const forkTongueDragon = scratch.generate('Create a komodo dragon with four legs, a long tail, and a forked tongue', []);
 assert.equal(forkTongueDragon.unknown.length, 0, 'Tongue anatomy must be recognized as a feature');
 assert.equal(forkTongueDragon.blueprint.features.forkedTongue, true, 'Forked tongue must be retained in the feature manifest');
