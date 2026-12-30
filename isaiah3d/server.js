@@ -580,7 +580,9 @@ app.put('/api/admin/partners/:id', adminRoute('owner', (req, res) => {
   const code = b.codename !== undefined ? codeClean(b.codename) : a.codename; if (!code) throw bad('A secret name is required.'); if (q.get('SELECT id FROM admins WHERE lower(codename)=lower(?) AND id<>?', code, a.id)) throw bad('That secret name is already used.');
   const active = b.active === false ? 0 : 1;
   q.run('UPDATE admins SET name=?,codename=?,business=?,perms=?,active=?,auto_publish=?,vacation=?,vacation_message=? WHERE id=?', str(b.name, 60) || a.name, code, b.business !== undefined ? str(b.business, 80) : a.business, JSON.stringify((b.perms || J(a.perms)).filter((x) => PARTNER_PERMS.includes(x))), active, b.auto_publish === undefined ? a.auto_publish : (b.auto_publish ? 1 : 0), b.vacation === undefined ? (a.vacation || 0) : (b.vacation ? 1 : 0), b.vacation_message === undefined ? (a.vacation_message || '') : str(b.vacation_message, 240), a.id);
-  if (!active) { q.run("UPDATE products SET status='hidden' WHERE vendor_id=? AND status='published'", a.id); q.run('DELETE FROM sessions WHERE admin_id=?', a.id); core.bust(); }
+  if (!active) { q.run("UPDATE products SET status='hidden' WHERE vendor_id=? AND status='published'", a.id); q.run('DELETE FROM sessions WHERE admin_id=?', a.id); }
+  // Refresh public product/catalog caches whenever publisher availability changes.
+  if (b.vacation !== undefined || b.active !== undefined) { core.bust(); invalidateCatalog(); }
   if (b.password) { if (String(b.password).length < 4) throw bad('Password needs at least 4 characters.'); q.run('UPDATE admins SET pass=? WHERE id=?', hashPw(b.password), a.id); q.run('DELETE FROM sessions WHERE admin_id=?', a.id); }
   if (!active && customVendor() === 0 && +getSetting('custom_vendor_id') === a.id) setSetting('custom_vendor_id', '0');
   logActivity(req.admin.email, 'Partner updated', code); res.json({ ok: true });
