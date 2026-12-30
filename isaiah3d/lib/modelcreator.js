@@ -209,7 +209,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
     if (/\bwing(?:s)?\b/.test(source)) add(directives.includes(emphasis + ' wings') ? 'wide wings' : emphasis + ' wings', 'Feature-emphasis attempt: made the wings more visually distinct while preserving the requested wing count.');
     else if (/\btail(?:s)?\b/.test(source)) add(emphasis + ' tail', 'Feature-emphasis attempt: made the tail easier to recognize.');
     else if (/\bhorn(?:s)?\b/.test(source)) add(emphasis + ' horns', 'Feature-emphasis attempt: made the horns easier to see.');
-    else if (/\bhead(?:s)?\b/.test(source)) add(emphasis + ' head', 'Feature-emphasis attempt: emphasized the head shape.');
+    else if (/\bhead(?:s)?\b/.test(source)) add(directives.includes(emphasis + ' head') ? 'wide head' : emphasis + ' head', 'Feature-emphasis attempt: emphasized the head shape.');
     else if (/\b(?:leg|legs|feet)\b/.test(source)) add(emphasis + ' legs', 'Feature-emphasis attempt: made the legs more distinct.');
     else if (/\b(?:arm|arms|hand|hands)\b/.test(source)) add(emphasis + ' arms', 'Feature-emphasis attempt: made the arms more distinct.');
     else if (/\b(?:eye|eyes)\b/.test(source)) add(emphasis + ' eyes', 'Feature-emphasis attempt: emphasized the eyes.');
@@ -217,10 +217,11 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
     else if (/\b(?:spiral|twist|wand|grip|handle)\b/.test(source)) add('clear spiral detail and textured handle grip', 'Feature-emphasis attempt: reinforced the requested spiral and grip details.');
     else add('clear defined head and recognizable details', 'Feature-emphasis attempt: strengthened the main recognizable features.');
   } else if (variant === 2) {
-    const silhouette = arch === 'upright' ? 'tall body' :
+    const preferred = arch === 'upright' ? 'tall body' :
       ['quad', 'bird', 'fish', 'serpent', 'insect'].includes(arch) ? 'long slender body' :
       ['vehicle', 'craft', 'vessel'].includes(arch) ? 'long body' :
       ['building', 'plant'].includes(arch) ? 'tall body' : 'broad body';
+    const silhouette = directives.includes(preferred) ? (preferred === 'long slender body' ? 'tall body' : 'long slender body') : preferred;
     add(silhouette, 'Silhouette-balance attempt: adjusted the overall proportions while preserving the original subject and requested parts.');
   }
   // Repeated reports must create a stronger variation while retaining earlier corrections.
