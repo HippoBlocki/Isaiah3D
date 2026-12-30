@@ -301,7 +301,23 @@ function understand(text, lessons = []) {
   const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
   let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
   const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
-  const addSubject = (e, adj, cnt) => { const key = String(e.word || e.name || '').toLowerCase(); const existing = bp.subjects.find(x => String(x.word || x.name || '').toLowerCase() === key); if (existing) { existing.adj = [...new Set([...(existing.adj || []), ...adj])]; existing.cnt = Math.max(existing.cnt || 1, cnt || 1); return; } const s = { ...e, adj: adj.slice(), cnt: cnt || 1 }; bp.subjects.push(s); if (!bp.subject) { bp.subject = s; bp.arch = e.arch; bp.preset = { ...e.preset }; } };
+  const addSubject = (e, adj, cnt) => {
+    const identity = String(e.word || e.name || '').toLowerCase();
+    // Later descriptive clauses repeat a character's name without adding
+    // another character ("A fighting B, with A having long arms").
+    const repeated = identity && connector !== 'fighting'
+      ? bp.subjects.find((subject) => String(subject.word || subject.name || '').toLowerCase() === identity)
+      : null;
+    if (repeated) {
+      repeated.adj = [...new Set([...(repeated.adj || []), ...adj])];
+      repeated.cnt = Math.max(+repeated.cnt || 1, cnt || 1);
+      return repeated;
+    }
+    const s = { ...e, adj: adj.slice(), cnt: cnt || 1 };
+    bp.subjects.push(s);
+    if (!bp.subject) { bp.subject = s; bp.arch = e.arch; bp.preset = { ...e.preset }; }
+    return s;
+  };
   for (let i = 0; i < tok.length; i++) {
     const w = tok[i];
     if (featureWords.has(w)) continue;
