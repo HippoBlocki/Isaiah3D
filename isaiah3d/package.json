@@ -10,7 +10,8 @@
     "deploy": "wrangler deploy",
     "build:gen": "node scripts/build-gen.js",
     "test:multilingual": "node --test test/multilingual-generator.test.js",
-    "test:language": "node --test test/text-normalization.test.js"
+    "test:language": "node --test test/text-normalization.test.js",
+    "test:model-reports": "node --test test/model-report-attempts.test.js"
   },
   "engines": {
     "node": ">=22.13"
