@@ -62,6 +62,8 @@ test('repeat flags still create three distinct candidate prompts', () => {
     correctionPlan(prompt, note, 2, baseline, variant)
   );
   assert.equal(new Set(plans.map((plan) => plan.prompt)).size, 3, JSON.stringify(plans.map((plan) => ({ prompt: plan.prompt, directives: plan.directives }))));
+  assert.ok(!plans[0].directives.some((directive) => /body/.test(directive)), 'A wing-only size complaint must not resize the whole body');
+  assert.ok(plans[2].directives.some((directive) => /body/.test(directive)), 'The silhouette candidate must still adjust overall proportions');
 });
 
 test('the candidates stay different even when the direct correction already changes the silhouette', () => {
