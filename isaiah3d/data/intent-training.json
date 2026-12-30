@@ -641,6 +641,86 @@
       "intent": "general_question",
       "split": "test",
       "text": "Why do seasons change"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "Thank you for your support"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "I really appreciate your help"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "Many thanks for answering"
+    },
+    {
+      "intent": "greeting",
+      "split": "train",
+      "text": "Thanks for the explanation"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Search the store listings for flexible reptiles"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Browse the catalog to find lizard prints"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Show me the reptile figures available to buy"
+    },
+    {
+      "intent": "product_search",
+      "split": "train",
+      "text": "Which flexible animal models are listed"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The generated creature is missing its feet"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The dragon's legs did not appear in the preview"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "This preview has an incorrect head shape"
+    },
+    {
+      "intent": "design_feedback",
+      "split": "train",
+      "text": "The model left out several parts I asked for"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "How do rechargeable batteries work"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "What happens inside a battery when it is used"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "Why does the moon orbit Earth"
+    },
+    {
+      "intent": "general_question",
+      "split": "train",
+      "text": "How do magnets attract some metals"
     }
   ]
 }
