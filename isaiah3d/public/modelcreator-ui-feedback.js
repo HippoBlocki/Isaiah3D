@@ -49,43 +49,33 @@ const PROPS = [['len', 'Length'], ['hgt', 'Height'], ['bulk', 'Thickness'], ['le
 
 export async function adminPanel(el, { mountViewer }) {
   let d = await api('/admin/modelcreator');
-  let rv = null, f = blank(), vw = null, report = null, selectedAttemptId = 0, analysis = null, timer = 0, liveSeq = 0;
+  let rv = null, f = blank(), vw = null, report = null, analysis = null, timer = 0, liveSeq = 0;
   const reportViewers = new Map();
   function blank() { return { id: 0, phrase: '', prompt: '', fix_text: '', arch: 'auto', traits: {}, p: {}, image: '', notes: '' }; }
   const draftOf = () => ({ phrase: f.phrase || f.prompt, fix_text: f.fix_text, arch: f.arch, traits: f.traits, p: f.p, image: '', notes: '' });
-  const reportCard = (r) => {
-    const attempts = (r.attempt_history || []).slice().sort((a, b) => a.attempt_no - b.attempt_no);
-    if (!attempts.length && r.attempt_prompt) attempts.push({ id: 0, attempt_no: r.attempt_count || 1, customer_note: r.note, attempt_prompt: r.attempt_prompt, attempt_reason: r.attempt_reason, attempt_directives: r.attempt_directives || [], attempt_how: r.attempt_how || [], attempt_arch: r.attempt_arch, attempt_parts: r.attempt_parts, attempt_error: r.attempt_error, attempt_strategy: 'Saved revision' });
-    const cards = attempts.map((a) => {
-      const key = r.id + '-' + (a.id || 'latest');
-      const features = a.attempt_blueprint?.builtFeatures || a.attempt_blueprint?.acc || [];
-      return "<div class='panel' style='margin:8px 0;padding:10px'>" +
-        "<div class='head'><b>Attempt #" + esc(a.attempt_no) + ' · ' + esc(a.attempt_strategy || 'Saved revision') + "</b><span class='small muted'>" + esc(a.attempt_arch || '—') + ' · ' + (a.attempt_parts || 0) + " parts</span></div>" +
-        (a.customer_note ? "<p class='small'><b>Customer correction:</b> " + esc(a.customer_note) + "</p>" : '') +
-        "<p class='small muted'>" + esc(a.attempt_reason || 'No strategy note was saved.') + "</p>" +
-        (a.attempt_how?.length ? "<ul class='small muted' style='margin:6px 0;padding-left:18px'>" + a.attempt_how.map((h) => '<li>' + esc(h) + '</li>').join('') + '</ul>' : '') +
-        "<details class='small' style='margin:8px 0'><summary>What it tried</summary><p>" + esc(a.attempt_prompt || 'No revised prompt was saved.') + "</p><p class='muted'>" + (a.attempt_directives || []).map(esc).join(' · ') + "</p><p class='muted'>Features: " + esc(features.join(', ') || 'No extra feature metadata') + "</p></details>" +
-        (a.attempt_error ? "<p class='small err'>" + esc(a.attempt_error) + "</p>" : '') +
-        "<div class='viewer' data-report-viewer='" + key + "' hidden style='min-height:220px;margin:8px 0' role='img' aria-label='Improvement attempt preview'></div>" +
-        "<div class='row' style='margin-top:8px'><button class='btn sm' data-attempt-view='" + a.id + "' data-report-id='" + r.id + "' data-view-key='" + key + "' " + (a.attempt_prompt ? '' : 'disabled') + ">Show 3D preview</button> <button class='btn sm primary' data-fix='" + r.id + "' data-fix-attempt='" + a.id + "'>Teach this attempt</button></div></div>";
-    }).join('');
-    return "<div class='panel' style='margin:8px 0'><div><span class='small muted'>Original customer request · reported " + (r.n || 1) + "×</span><b style='display:block'>" + esc(r.prompt) + "</b></div>" +
-      (r.ref_image ? "<a href='" + esc(r.ref_image) + "' target='_blank' rel='noopener'><img src='" + esc(r.ref_image) + "' alt='Customer reference' style='height:48px;border-radius:6px'></a>" : '') +
-      "<p class='small muted' style='margin:8px 0'>Each flag creates three distinct drafts. Preview each one and teach only the attempt you approve.</p>" +
-      (cards || "<p class='small muted'>No saved improvement attempts yet.</p>") +
-      "<div class='row' style='margin-top:8px'><button class='btn sm' data-dis='" + r.id + "'>Dismiss report</button></div></div>";
-  };
   const paint = () => {
-    const rep = d.reports;
-    const selectedAttempt = report?.attempt_history?.find((a) => a.id === selectedAttemptId) || report;
-    if (vw) { vw.destroy(); vw = null; } if (rv) { rv.destroy(); rv = null; }
+    const rep = d.reports; if (vw) { vw.destroy(); vw = null; } if (rv) { rv.destroy(); rv = null; }
     for (const v of reportViewers.values()) v.destroy(); reportViewers.clear();
     el.innerHTML = `<div class="panel" style="margin-top:16px" id="mcp"><div class="head"><h3>Model creator — builds every model from scratch</h3><span class="small muted">${d.lessons.length} lesson${d.lessons.length === 1 ? '' : 's'} taught · knows ${d.words} words</span></div>
-      <p class="small muted">Each customer flag generates three different saved improvement drafts: a direct correction, a feature-emphasis attempt and a silhouette-balance attempt. Preview each one and inspect its exact instructions. Nothing changes the shared generator until you choose a draft, edit the lesson if needed, and save it.</p>
+      <p class="small muted">Customers’ descriptions are turned into 3D shapes part by part. Every flag now creates a separate automatic revision using the customer’s explanation. You can inspect what it changed and preview that model here. The attempt does not change the shared generator until you choose Teach it and save your own lesson.</p>
       <h4>Customers said “not what I wanted” (${rep.length})</h4>
-      ${rep.length ? "<div class='grid two'>" + rep.map(reportCard).join('') + "</div>" : '<p class="small muted">Nothing reported yet.</p>'}
+      ${rep.length ? `<div class="grid two">${rep.map((r) => `<div class="panel" style="margin:8px 0">
+        <div><span class="small muted">Original customer request · reported ${r.n}×</span><b style="display:block">${esc(r.prompt)}</b></div>
+        <p class="small" style="margin:8px 0"><b>What the customer said:</b> ${esc(r.note || 'No written explanation was supplied.')}</p>
+        ${r.ref_image ? `<a href="${esc(r.ref_image)}" target="_blank" rel="noopener"><img src="${esc(r.ref_image)}" alt="Customer reference" style="height:48px;border-radius:6px"></a>` : ''}
+        <div class="check ok" style="margin-top:8px"><div class="ic">↻</div><div><b>Automatic attempt #${r.attempt_count || 1}</b>
+          <span>${esc(r.attempt_reason || (r.attempt_error ? 'The automatic attempt could not be built.' : 'A revised attempt was saved.'))}</span>
+          <span class="small muted">${esc(r.attempt_arch || '—')} · ${r.attempt_parts || 0} model parts</span>
+        </div></div>
+        ${r.attempt_how?.length ? `<ul class="small muted" style="margin:8px 0;padding-left:18px">${r.attempt_how.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+        ${r.attempt_error ? `<p class="small err">${esc(r.attempt_error)}</p>` : ''}
+        <details class="small" style="margin:8px 0"><summary>See the revised instructions</summary><p>${esc(r.attempt_prompt || 'No revised prompt was saved.')}</p><p class="muted">${(r.attempt_directives || []).map(esc).join(' · ')}</p></details>
+        ${r.attempt_history?.length > 1 ? `<details class="small" style="margin:8px 0"><summary>Earlier automatic attempts (${r.attempt_history.length - 1})</summary>${r.attempt_history.slice(1).map((a) => `<div style="border-top:1px solid var(--line);padding:6px 0"><b>Attempt #${a.attempt_no}</b> · ${esc(a.attempt_arch || '—')} · ${a.attempt_parts || 0} parts<br>${esc(a.customer_note || 'No correction note')}<p class="muted">${esc(a.attempt_reason || '')}</p><span class="muted">${esc(a.attempt_directives.join(' · '))}</span></div>`).join('')}` : ''}
+        <div class="viewer" data-report-viewer="${r.id}" hidden style="min-height:230px;margin:8px 0" role="img" aria-label="Automatic improvement attempt preview"></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-attempt-view="${r.id}" ${r.attempt_prompt ? '' : 'disabled'}>Show 3D attempt</button> <button class="btn sm primary" data-fix="${r.id}">Teach it</button> <button class="btn sm" data-dis="${r.id}">Dismiss</button></div>
+      </div>`).join('')}</div>` : '<p class="small muted">Nothing reported yet.</p>'}
       <form id="mcf" style="margin-top:14px"><h4>${f.id ? 'Edit lesson' : report ? 'Teach it: ' + esc(report.prompt) : 'Teach it a new thing'}</h4>
-        ${report ? `<div class="check ok"><div class="ic">i</div><div><b>Selected draft: ${esc(selectedAttempt?.attempt_strategy || 'Improvement attempt')}</b><span>${esc(selectedAttempt?.customer_note || report.note || 'No written explanation was supplied.')}</span><span class="small muted">Reason: ${esc(selectedAttempt?.attempt_reason || report.attempt_reason || '')}</span><span class="small muted">Only this draft will be marked as taught when you save.</span></div></div>` : ''}
+        ${report ? `<div class="check ok"><div class="ic">i</div><div><b>Customer feedback</b><span>${esc(report.note || 'No written explanation was supplied.')}</span><span class="small muted">Automatic attempt: ${esc(report.attempt_reason || '')}</span></div></div>` : ''}
         <div class="grid two"><div>
           <label for="mc_p">Customer description to test</label><input id="mc_p" maxlength="300" value="${esc(f.prompt)}" placeholder="a pikachu holding a lightning bolt">
           <label for="mc_ph">Words that trigger this lesson</label><input id="mc_ph" maxlength="80" value="${esc(f.phrase)}" placeholder="pikachu">
@@ -144,7 +134,7 @@ export async function adminPanel(el, { mountViewer }) {
   function wire() {
     $('#mcf').addEventListener('input', () => { read(); live(); });
     $('#mc_use')?.addEventListener('click', () => { const s = analysis.suggest; f.arch = s.arch || f.arch; Object.assign(f.traits, s.traits || {}); Object.assign(f.p, s.p || {}); paint(); });
-    $('#mc_cancel')?.addEventListener('click', () => { f = blank(); report = null; selectedAttemptId = 0; analysis = null; paint(); });
+    $('#mc_cancel')?.addEventListener('click', () => { f = blank(); report = null; analysis = null; paint(); });
     $('#mc_img').addEventListener('change', async (e) => {
       const file = e.target.files[0]; if (!file) return; read();
       try { const isStl = /\.stl$/i.test(file.name); f.image = (await api('/admin/modelcreator/upload', { body: isStl ? { data: await fileToB64(file), kind: 'model' } : { data: await shrinkImage(file, 900) } })).url; analysis = await api('/admin/modelcreator/analyze', { body: { url: f.image } }); paint(); }
@@ -153,32 +143,28 @@ export async function adminPanel(el, { mountViewer }) {
     $('#mcf').onsubmit = async (e) => {
       e.preventDefault(); read(); $('#mc_err').textContent = '';
       try {
-        const b = { ...draftOf(), phrase: f.phrase, image: f.image, report_id: report?.id, report_attempt_id: selectedAttemptId || 0 };
+        const b = { ...draftOf(), phrase: f.phrase, image: f.image, report_id: report?.id };
         d = f.id ? await api('/admin/modelcreator/lessons/' + f.id, { method: 'PUT', body: { ...b, active: 1 } }) : await api('/admin/modelcreator/lessons', { body: b });
-        toast('Lesson saved — it will be used for new models'); f = blank(); report = null; selectedAttemptId = 0; analysis = null; paint();
+        toast('Lesson saved — it will be used for new models'); f = blank(); report = null; analysis = null; paint();
       } catch (er) { $('#mc_err').textContent = er.message; }
     };
     el.onclick = async (e) => {
       const b = e.target.closest('button[data-attempt-view],button[data-fix],button[data-dis],button[data-edit],button[data-tog],button[data-del]'); if (!b) return; const D = b.dataset;
       try {
-        if (D.attemptView !== undefined) {
-          const attemptId = +D.attemptView, reportId = +D.reportId, mapKey = attemptId || reportId;
-          const host = el.querySelector(`[data-report-viewer="${D.viewKey}"]`);
-          const existing = reportViewers.get(mapKey);
-          if (existing) { existing.destroy(); reportViewers.delete(mapKey); if (host) host.hidden = true; b.textContent = 'Show 3D preview'; }
+        if (D.attemptView) {
+          const host = el.querySelector(`[data-report-viewer="${D.attemptView}"]`);
+          const existing = reportViewers.get(+D.attemptView);
+          if (existing) { existing.destroy(); reportViewers.delete(+D.attemptView); host.hidden = true; b.textContent = 'Show 3D attempt'; }
           else if (host) {
             host.hidden = false; b.disabled = true; b.textContent = 'Loading preview…';
-            const previewUrl = attemptId
-              ? '/admin/modelcreator/reports/' + reportId + '/attempts/' + attemptId + '/preview'
-              : '/admin/modelcreator/reports/' + reportId + '/preview';
-            const v = await mountViewer(host, [], { meshSpec: () => ({ url: previewUrl }) });
-            if (host.isConnected) reportViewers.set(mapKey, v); else v.destroy();
-            b.disabled = false; b.textContent = 'Hide 3D preview';
+            const v = await mountViewer(host, [], { meshSpec: () => ({ url: '/admin/modelcreator/reports/' + D.attemptView + '/preview' }) });
+            if (host.isConnected) reportViewers.set(+D.attemptView, v); else v.destroy();
+            b.disabled = false; b.textContent = 'Hide 3D attempt';
           }
         }
-        if (D.fix) { report = d.reports.find((r) => r.id === +D.fix); selectedAttemptId = +D.fixAttempt || 0; const a = report?.attempt_history?.find((x) => x.id === selectedAttemptId) || report; f = { ...blank(), prompt: report.prompt, phrase: '', fix_text: (a?.attempt_directives || report.attempt_directives || []).join(', '), arch: a?.attempt_arch || report.attempt_arch || 'auto', traits: { ...(a?.attempt_blueprint?.traits || report.attempt_blueprint?.traits || {}) }, p: { ...(a?.attempt_blueprint?.p || report.attempt_blueprint?.p || {}) }, image: report.ref_image || '' }; analysis = null; if (f.image) { try { analysis = await api('/admin/modelcreator/analyze', { body: { url: f.image } }); } catch { /* picture could not be read */ } } paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
+        if (D.fix) { report = d.reports.find((r) => r.id === +D.fix); f = { ...blank(), prompt: report.prompt, phrase: '', fix_text: (report.attempt_directives || []).join(', '), image: report.ref_image || '' }; analysis = null; if (f.image) { try { analysis = await api('/admin/modelcreator/analyze', { body: { url: f.image } }); } catch { /* picture could not be read */ } } paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
         if (D.dis) { d = await api('/admin/modelcreator/reports/' + D.dis, { method: 'DELETE' }); paint(); }
-        if (D.edit) { const l = d.lessons.find((x) => x.id === +D.edit); f = { id: l.id, phrase: l.phrase, prompt: l.phrase, fix_text: l.fix_text, arch: l.arch, traits: { ...l.traits }, p: { ...l.p }, image: l.image, notes: l.notes }; report = null; selectedAttemptId = 0; analysis = null; paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
+        if (D.edit) { const l = d.lessons.find((x) => x.id === +D.edit); f = { id: l.id, phrase: l.phrase, prompt: l.phrase, fix_text: l.fix_text, arch: l.arch, traits: { ...l.traits }, p: { ...l.p }, image: l.image, notes: l.notes }; report = null; analysis = null; paint(); $('#mcf').scrollIntoView({ behavior: 'smooth' }); }
         if (D.tog) { const l = d.lessons.find((x) => x.id === +D.tog); d = await api('/admin/modelcreator/lessons/' + l.id, { method: 'PUT', body: { ...l, active: l.active ? 0 : 1 } }); paint(); }
         if (D.del && confirm('Delete this lesson?')) { d = await api('/admin/modelcreator/lessons/' + D.del, { method: 'DELETE' }); paint(); }
       } catch (er) { toast(er.message, 'bad'); }
