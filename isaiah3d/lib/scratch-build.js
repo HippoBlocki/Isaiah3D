@@ -50,7 +50,7 @@ function crownTop(o, x, y, z, r, nPts = 6, h = 8) { o.c(x, y + 2, z, r, 5); for 
 
 /* ---------- animals on four (or any number of) legs ---------- */
 function speciesQuad(o, bp, M, species) {
-  const { pr } = M, bulk = pr('bulk'), len = pr('len');
+  const { pr, cnt } = M, bulk = pr('bulk'), len = pr('len');
   const body = (x,y,z,a,b,d) => o.s(x,y,z,a,b,d), head=(x,y,z,a,b,d)=>o.e(x,y,z,a,b,d);
   const limb=(a,b,r1,r2)=>o.limb(a,b,r1,r2), tail=(pts)=>o.chain(pts);
   let A;
