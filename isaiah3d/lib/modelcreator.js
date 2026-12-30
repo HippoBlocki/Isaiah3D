@@ -470,12 +470,11 @@ function install(app, d) {
   })));
   app.post('/api/admin/modelcreator/lessons', adminRoute('aiteach', (req, res) => {
     const c = clean(req.body); if (c.phrase.length < 2) throw bad('Write the words that should trigger this (for example: "pikachu").');
+    const reportId = +req.body?.report_id || 0, attemptId = +req.body?.report_attempt_id || 0;
+    if (reportId && !Q.get("SELECT id FROM model_reports WHERE id=? AND status='open'", reportId)) throw bad('That report is no longer open.', 404);
+    if (attemptId && (!reportId || !Q.get('SELECT id FROM model_report_attempts WHERE id=? AND report_id=?', attemptId, reportId))) throw bad('That improvement attempt does not belong to this report.', 400);
     const r = Q.run('INSERT INTO model_lessons(phrase,fix_text,arch,traits,p,image,notes,created,created_by) VALUES(?,?,?,?,?,?,?,?,?)', c.phrase, c.fix_text, c.arch, JSON.stringify(c.traits), JSON.stringify(c.p), c.image, c.notes, nowIso(), req.admin.email);
-    if (req.body?.report_id) {
-      const reportId = +req.body.report_id, attemptId = +req.body.report_attempt_id || 0;
-      if (attemptId && !Q.get('SELECT id FROM model_report_attempts WHERE id=? AND report_id=?', attemptId, reportId)) throw bad('That improvement attempt does not belong to this report.', 400);
-      Q.run("UPDATE model_reports SET status='taught', lesson_id=?, taught_attempt_id=? WHERE id=?", r.lastInsertRowid, attemptId, reportId);
-    }
+    if (reportId) Q.run("UPDATE model_reports SET status='taught', lesson_id=?, taught_attempt_id=? WHERE id=?", r.lastInsertRowid, attemptId, reportId);
     reset(); logActivity(req.admin.email, 'Taught the model creator', c.phrase); res.json(state());
   }));
   app.put('/api/admin/modelcreator/lessons/:id', adminRoute('aiteach', (req, res) => { const c = clean(req.body); Q.run('UPDATE model_lessons SET phrase=?, fix_text=?, arch=?, traits=?, p=?, image=?, notes=?, active=? WHERE id=?', c.phrase, c.fix_text, c.arch, JSON.stringify(c.traits), JSON.stringify(c.p), c.image, c.notes, req.body?.active === 0 || req.body?.active === false ? 0 : 1, +req.params.id); reset(); res.json(state()); }));
