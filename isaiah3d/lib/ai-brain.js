@@ -6,7 +6,7 @@ const multilingual = require('./multilingual');
 const aikb = require('./aikb');
 const learn = require('./learn');
 const { normalizeText, normalizeDesignText } = require('./text-normalization');
-const { classifyIntent } = require('./intent-classifier');
+const { classifyIntent: classifyNormalizedIntent } = require('./intent-classifier');
 
 function normalizeInput(value) {
   const original = normalizeText(value);
@@ -21,6 +21,9 @@ function matchKnowledge(value) {
   return learn.aliasMatch(text) || aikb.match(text);
 }
 
+function classifyIntent(value) {
+  return classifyNormalizedIntent(normalizeInput(value));
+}
 function designPrompt(value) {
   // Keep all numbers, names, dimensions, negation and relationship words intact;
   // only apply the shared offline phrase/dialect normalization.
