@@ -16,7 +16,8 @@
     "test:ai": "node --test test/intent-classifier.test.js && npm run ai:evaluate",
     "ai:train:lm": "python scripts/train_small_language_model.py",
     "ai:generate:lm": "python scripts/generate_small_language_model.py",
-    "test:ai:lm": "python -m unittest test.test_small_language_model"
+    "test:ai:lm": "python -m unittest discover -s test -p test_small_language_model.py",
+    "ai:evaluate:lm": "python scripts/evaluate_small_language_model.py"
   },
   "engines": {
     "node": ">=22.13"
