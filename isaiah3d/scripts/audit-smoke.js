@@ -212,6 +212,8 @@ async function waitForServer() {
 
     const selectedAttempt = updatedReport.attempt_history.find(x => x.attempt_strategy === 'Feature emphasis');
     assert.ok(selectedAttempt?.id, 'The owner could not select a specific saved improvement attempt');
+    const selectedAttemptPreview = await request('/api/admin/modelcreator/reports/' + reportRow.id + '/attempts/' + selectedAttempt.id + '/preview', { token, body: { lod: 'low' } });
+    assert.ok(selectedAttemptPreview.body instanceof ArrayBuffer && selectedAttemptPreview.body.byteLength > 32, 'Owner could not preview the selected improvement attempt');
     const taughtFeedback = await request('/api/admin/modelcreator/lessons', { token, body: {
       phrase: 'audit dragon feedback', fix_text: selectedAttempt.attempt_directives.join(' '),
       arch: selectedAttempt.attempt_arch || 'quad', traits: selectedAttempt.attempt_blueprint?.traits || {},
