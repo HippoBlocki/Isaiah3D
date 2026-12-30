@@ -296,7 +296,7 @@ function understand(text, lessons = []) {
     spiral: /\b(?:spiral|spirals|twisting|twisted)\b/.test(featureText),
     grip: /\b(?:grip|place to grip|handle)\b/.test(featureText),
   };
-  const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place']);
+  const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place', 'separate']);
   const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null, features: requestedFeatures };
   const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
   let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
