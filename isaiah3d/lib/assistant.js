@@ -113,6 +113,7 @@ const onlineLinks = (query) => {
     { label: 'Google: free STL models', url: `https://www.google.com/search?q=${encodeURIComponent(query + ' STL 3d model free')}`, external: true },
   ];
 };
+  if (isExternalModelSearch(t)) {
 const cleanQuery = (t) => String(t || '')
   .replace(/\b(?:do you have|have you got|have you|is there|are there|can i get|can i buy|looking for|i am looking for|i'm looking for)\b/gi, ' ')
   .replace(/\b(?:in stock|available|out|left|currently|right now|any|some|please|find|search|look|for|me|a|an|the|online|on|thingiverse|creality|printables|google|stl|model|models|product|products|item|items|do|does|you|have|got|is|are|there|can|i|get|buy|want|need|show|tell|whether|if|we|sell|stocked|that|good|cool|to|my|of)\b/gi, ' ')
@@ -170,7 +171,7 @@ async function assistCore(message, ctx, cfg) {
   if (original && (ACTION_ATTEMPT.test(original) || ACTION_ATTEMPT.test(text))) { res.reply = "I can't do that. I'm a read-only helper: I can't change prices, discounts, orders, products, settings or accounts, and I don't learn anything that would. I can show you what we sell, answer questions, and help you design a model."; res.noLearn = true; return res; }
   if (original) { const definition = await language.answerDefinitionQuestion(original); if (definition) { Object.assign(res, definition); return res; } }
   if (original && !ctx.product_slug && extra.faq(text.toLowerCase(), res)) return res;
-  if (original && !ctx.product_slug) { const hit = aiBrain.matchKnowledge(text); if (hit) { if (!ctx.noLog) aikb.bump(hit.id); res.reply = hit.answer; if (hit.link_url) res.links.push({ label: hit.link_label || 'Learn more', url: hit.link_url }); if (hit.model_file) res.model = { id: hit.id, name: hit.model_name || hit.title }; res.source = 'knowledge'; res.kb_id = hit.id; return res; } }
+  if (original && !ctx.product_slug && !isExternalModelSearch(normalized)) { const hit = aiBrain.matchKnowledge(text); if (hit) { if (!ctx.noLog) aikb.bump(hit.id); res.reply = hit.answer; if (hit.link_url) res.links.push({ label: hit.link_label || 'Learn more', url: hit.link_url }); if (hit.model_file) res.model = { id: hit.id, name: hit.model_name || hit.title }; res.source = 'knowledge'; res.kb_id = hit.id; return res; } }
   const out = await assistInner(text, t, res, { ...ctx, original: normalized }, cfg);
   if (fx.changed && out.reply && !out.scratch) out.reply = `(I read that as “${text}”.) ${out.reply}`;
   return out;
