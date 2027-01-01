@@ -374,7 +374,7 @@ function understand(text, lessons = []) {
         (connector === '' && last && last.word && exactEnt)
       )) {
         if (connector === 'under') bp.relation = bp.relation || 'under';
-        else if (RELATION_WORDS[connector]) bp.relation = RELATION_WORDS[connector];
+        else if (RELATION_WORDS[connector]) bp.relation = bp.relation || RELATION_WORDS[connector];
         else if (connector === '' || connector === 'with' || connector === 'beside' || connector === 'alongside') bp.relation = bp.relation || 'with';
         else if (connector === 'on') bp.relation = bp.relation || 'on';
         addSubject(ent, adj, cnt);
