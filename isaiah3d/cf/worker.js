@@ -185,6 +185,24 @@ export default {
       if (assetResponse.status !== 404) return assetResponse;
     }
 
-    return env.STORE.get(env.STORE.idFromName('main')).fetch(request);
+    const storeResponse = await env.STORE.get(env.STORE.idFromName('main')).fetch(request);
+    if (path === '/' && (request.method === 'GET' || request.method === 'HEAD') && storeResponse.status >= 500 && env.ASSETS) {
+      try {
+        const fallbackRequest = new Request(new URL('/index.html', request.url), {
+          method: request.method,
+          headers: request.headers,
+        });
+        const fallback = await env.ASSETS.fetch(fallbackRequest);
+        if (fallback.ok) {
+          const headers = new Headers(fallback.headers);
+          headers.set('Cache-Control', 'no-store');
+          headers.set('X-Isaiah3D-Static-Fallback', '1');
+          return new Response(fallback.body, { status: 503, statusText: 'Store temporarily unavailable', headers });
+        }
+      } catch (error) {
+        console.error('Isaiah 3D static homepage fallback failed:', error?.message || error);
+      }
+    }
+    return storeResponse;
   },
 };
