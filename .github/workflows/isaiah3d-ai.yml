@@ -10,6 +10,7 @@ on:
       - 'isaiah3d/lib/intent-model.json'
       - 'isaiah3d/scripts/*intent-model.js'
       - 'isaiah3d/scripts/*small_language_model.py'
+      - 'isaiah3d/scripts/generate_training_benchmark.py'
       - 'isaiah3d/scripts/byte_pair_tokenizer.py'
       - 'isaiah3d/test/intent-classifier.test.js'
       - 'isaiah3d/test/test_small_language_model.py'
@@ -28,6 +29,7 @@ on:
       - 'isaiah3d/lib/intent-model.json'
       - 'isaiah3d/scripts/*intent-model.js'
       - 'isaiah3d/scripts/*small_language_model.py'
+      - 'isaiah3d/scripts/generate_training_benchmark.py'
       - 'isaiah3d/scripts/byte_pair_tokenizer.py'
       - 'isaiah3d/test/intent-classifier.test.js'
       - 'isaiah3d/test/test_small_language_model.py'
@@ -87,9 +89,9 @@ jobs:
       - name: Re-evaluate the selected checkpoint
         working-directory: isaiah3d
         run: npm run ai:evaluate:lm
-      - name: Check generated sample
+      - name: Generate held-out coding, science, reasoning, and general-knowledge samples
         working-directory: isaiah3d
-        run: python scripts/generate_small_language_model.py --prompt "Explain correlation and causation" --tokens 100
+        run: npm run ai:evaluate:lm:benchmark
       - name: Upload experimental checkpoint
         uses: actions/upload-artifact@v4
         with:
