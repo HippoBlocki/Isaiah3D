@@ -65,11 +65,12 @@ test('negative feedback saves the full failed question and answer for owner revi
 });
 
 test('repeat reports are consolidated and reopened after a previous approval', () => {
+  calls.length = 0;
+  learn.recordFeedback({ question: 'Why does this print look different?', answer: 'The same failed answer.', helpful: false, kb_id: 0 });
   const sql = calls.find((x) => x.sql.includes('INSERT INTO ai_corrections'))?.sql || '';
-  assert.match(sql, /occurrences=MIN\(ai_corrections\.occurrences\+1,1000\)/);
-  assert.match(sql, /status=CASE WHEN ai_corrections\.status='approved' THEN 'needs_review'/);
+  assert.match(sql, /occurrences=MIN\\(ai_corrections\\.occurrences\\+1,1000\\)/);
+  assert.match(sql, /status=CASE WHEN ai_corrections\\.status='approved' THEN 'needs_review'/);
 });
-
 test('review-text sanitization removes private contact details', () => {
   const safe = learn.reviewText('Email me at person@example.com, call 555-867-5309, or visit 12 Oak Street. token: abc123');
   assert.doesNotMatch(safe, /person@example\.com|555-867-5309|12 Oak Street/i);
