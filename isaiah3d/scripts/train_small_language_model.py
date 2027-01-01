@@ -234,8 +234,8 @@ def evaluate_responses(model, rows, split, tokenizer, block_size, device):
             target_start = first_response_target
 
             while target_start < len(sequence):
-                context_start = max(0, target_start - block_size)
-                target_end = min(len(sequence) - 1, target_start + block_size - 1)
+                context_start = max(0, target_start - block_size // 2)
+                target_end = min(len(sequence) - 1, context_start + block_size)
                 x = sequence[context_start:target_end]
                 y = sequence[context_start + 1:target_end + 1]
                 if x.numel() == 0:
