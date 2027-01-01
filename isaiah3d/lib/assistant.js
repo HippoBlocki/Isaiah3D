@@ -23,6 +23,7 @@ const PRIVATE = [
 const STOP = new Set('everything anything dollars dollar bucks buck items item products product models model stuff things cheap cheapest a an the me my i you we for of to in on with and or is are do does can could would please find show get want need looking look something some any that this it its under below less than over above cheaper about make create design generate print printed printing model models small medium large tiny big little cool nice good best new'.split(' '));
 
 const colorList = () => [...new Set([...Object.keys(COLOR_HEX), ...q.all('SELECT DISTINCT color FROM spools').map((r) => r.color)])];
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const money = (c) => `$${(c / 100).toFixed(2)}`;
 const PUB = "status IN ('published','coming_soon')";
 // Only fetch plausible candidates from the database (never the whole catalog), so this stays fast with huge catalogs.
@@ -44,7 +45,7 @@ function parseNumbers(text) {
   m = t.match(/(\d+(?:\.\d+)?)\s*(mm|cm|inches|inch|in)\b/);
   if (m) { const v = Number(m[1]); out.sizeMm = m[2] === 'mm' ? v : m[2] === 'cm' ? v * 10 : v * 25.4; }
   else if (/\btiny\b/.test(t)) out.sizeMm = 40; else if (/\bsmall|mini\b/.test(t)) out.sizeMm = 60; else if (/\bmedium\b/.test(t)) out.sizeMm = 90; else if (/\blarge|big\b/.test(t)) out.sizeMm = 140;
-  const colors = colorList().filter((c) => new RegExp(`\\b${c.toLowerCase()}\\b`).test(t)); if (colors.length) out.color = colors[0];
+  const colors = colorList().filter((c) => new RegExp(`(?:^|[^a-z0-9])${escapeRegex(c.toLowerCase())}(?:$|[^a-z0-9])`).test(t)).sort((a, b) => b.length - a.length); if (colors.length) out.color = colors[0];
   const mat = ['PLA', 'PETG', 'ABS', 'TPU'].find((x) => new RegExp(`\\b${x}\\b`, 'i').test(text)); if (mat) out.material = mat;
   if (/articulat|moving|flexi|joint/.test(t)) out.articulated = true;
   if (/high (detail|quality)|detailed|fine/.test(t)) out.detail = 'high'; else if (/low detail|rough|quick|fast/.test(t)) out.detail = 'low';
@@ -186,7 +187,7 @@ async function assistInner(text, t, res, ctx, cfg = aikb.DEFAULT_CFG) {
   }
   if (/order status|track|where('?s| is) my order|check (on )?my order/.test(t)) { res.reply = 'You can check an order without an account: enter your order number (like ISA-2026-00427) and the email you used.'; res.links.push({ label: 'Check order status', url: '#/order-status' }); return res; }
   if (/\bpick(ing)? (it |them |this |that )?up\b.*\b(sun|mon|tue|wed|thu|fri|sat|today|tomorrow|weekend|night|morning|evening)|\b(sun|mon|tue|wed|thu|fri|sat)\w*\b.*\bpick(ing)? (it |them )?up\b/.test(t)) { res.reply = 'Pickup day and time are agreed with you by email once your print is ready, so you can ask for a day that suits you, including a weekend, by writing it in the order notes. I cannot promise a specific day here, but we will do our best. Sunday is closed only for placing new orders, not for browsing.'; res.links.push({ label: 'Payment & pickup info', url: '#/info/payment' }); return res; }
-  if (/\b(pickup|pick up|pick (it|them|this|that) up|meet|payment|pay|paid|cost to use|free|ai fee|charge)\b/.test(t) && !/under|cheaper/.test(t)) {
+  if (/\b(pickup|pick up|pick (it|them|this|that) up|meet|payment|pay|paid|cost to use|ai fee|charge)\b/.test(t) && !/under|cheaper/.test(t)) {
     res.reply = `${getSetting('payment_info')} ${getSetting('pickup_info')}`; res.links.push({ label: 'Payment & pickup info', url: '#/info/payment' }); return res;
   }
   if (/\b(open|hours|sunday|closed|when can i order|business day|how long (will|does) (my|an) order|turnaround|delivery time)\b/.test(t)) {
