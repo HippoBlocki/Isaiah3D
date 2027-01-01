@@ -136,7 +136,27 @@ export class Store extends DurableObject {
 }
 
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    // The Express server builds the homepage dynamically (site settings, SEO,
+    // product routes, and API responses), so those requests must reach the
+    // Durable Object. Static frontend files are stored in the Workers Assets
+    // binding and must be served directly by the Worker.
+    const dynamicRoute =
+      path === '/' ||
+      path === '/sitemap.xml' ||
+      path === '/robots.txt' ||
+      path.startsWith('/api/') ||
+      path.startsWith('/uploads/') ||
+      path.startsWith('/p/');
+
+    if (!dynamicRoute && env.ASSETS) {
+      const assetResponse = await env.ASSETS.fetch(request);
+      if (assetResponse.status !== 404) return assetResponse;
+    }
+
     return env.STORE.get(env.STORE.idFromName('main')).fetch(request);
   },
 };
