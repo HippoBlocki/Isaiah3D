@@ -567,7 +567,17 @@ function accessory(o, bp, a, i) {
     }
   }
   else if (a.kind === 'scarf') { const nk = A.neck || [0, hy - hr, 0]; o.ring(nk[0], nk[1], 0, hr * .8, 1.9, 10, 'xz', 1.9); o.k([nk[0] + 1, nk[1] - 1, hr * .8], [nk[0] + 2, nk[1] - 10, hr * .9], 1.9, 1.4); }
-  else if (a.kind === 'pack') { const bx = A.backX || -8, by = A.backY || 20; o.b(bx - 4, by + 1, 0, 8, 16 * S, 14 * S); }
+  else if (a.kind === 'pack') {
+    if (bp.arch === 'quad') {
+      // Quadrupeds' upper-back anchor is distinct from the tail-side backX coordinate.
+      const back = A.back || [0, A.backY || 24, 0];
+      const rz = Math.max(8, Math.abs(A.rz || 12));
+      o.b(back[0] - 2, back[1] + 7, back[2] || 0, 14, 14 * S, Math.max(12, rz * 1.3));
+    } else {
+      const bx = A.backX || -8, by = A.backY || 20;
+      o.b(bx - 4, by + 1, 0, 8, 16 * S, 14 * S);
+    }
+  }
   else if (a.kind === 'sword' || a.kind === 'staff' || a.kind === 'wand' || a.kind === 'book' || a.kind === 'axe' || a.kind === 'hammer' || a.kind === 'umbrella' || a.kind === 'flag' || a.kind === 'balloon' || a.kind === 'flower' || a.kind === 'heart' || a.kind === 'star' || a.kind === 'guitar' || a.kind === 'mug' || a.kind === 'shield' || a.kind === 'bone' || a.kind === 'held') {
     const hnd = (a.at === 'hand2' ? A.hand2 : null) || A.hand || [0, 10, 14];
     const gripSide = handSlot ? (handSlot % 2 ? 1 : -1) * Math.ceil(handSlot / 2) * 3.5 : 0;
