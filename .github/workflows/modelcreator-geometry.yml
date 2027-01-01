@@ -48,6 +48,9 @@ jobs:
       - name: Smoke test storefront frontend and Cloudflare routing
         working-directory: isaiah3d
         run: npm run test:frontend
+      - name: Validate the actual Wrangler production bundle without publishing
+        working-directory: isaiah3d
+        run: npx wrangler deploy --dry-run
       - name: Check generator syntax
         run: |
           node --check isaiah3d/lib/scratch-build.js
