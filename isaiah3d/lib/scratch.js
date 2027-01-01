@@ -335,7 +335,7 @@ function understand(text, lessons = []) {
   };
   for (let i = 0; i < tok.length; i++) {
     const w = tok[i];
-    if (featureWords.has(w) && !(w === 'head' && pendNum > 0)) continue;
+    if (featureWords.has(w) && !(['head', 'leg'].includes(w) && pendNum > 0)) continue;
     if (/^\d+$/.test(w)) { pendNum = clamp(+w, 0, 99); globalPend.push(...pendAdj); pendAdj = []; continue; }
     if (NUMW[w] && !(w === 'one' && ACC.has(tok[i + 1]))) { pendNum = NUMW[w]; globalPend.push(...pendAdj); pendAdj = []; continue; }
     if (CONNECT.has(w)) {
