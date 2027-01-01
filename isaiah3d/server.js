@@ -161,10 +161,11 @@ app.get('/api/home', wrap((req, res) => {
   const printing = pv(q.all("SELECT * FROM products WHERE status='published' ORDER BY featured DESC, sales DESC LIMIT 4")).map((v) => ({ name: v.name, shape: v.shape, preview: v.preview }));
   // Select a short indexed ID window, then shuffle only that small sample.
   // Avoid ORDER BY RANDOM(), which sorts the entire published catalog on every homepage request.
-  const recommendationBounds = q.get("SELECT MIN(id) AS min_id, MAX(id) AS max_id FROM products WHERE status='published'");
+  const firstRecommendation = q.get("SELECT id FROM products WHERE status='published' ORDER BY id LIMIT 1");
+  const lastRecommendation = q.get("SELECT id FROM products WHERE status='published' ORDER BY id DESC LIMIT 1");
   let recommendationRows = [];
-  if (recommendationBounds?.min_id != null && recommendationBounds?.max_id != null) {
-    const pivot = recommendationBounds.min_id + Math.floor(Math.random() * (recommendationBounds.max_id - recommendationBounds.min_id + 1));
+  if (firstRecommendation && lastRecommendation) {
+    const pivot = firstRecommendation.id + Math.floor(Math.random() * (lastRecommendation.id - firstRecommendation.id + 1));
     recommendationRows = q.all("SELECT * FROM products WHERE status='published' AND id >= ? ORDER BY id LIMIT 12", pivot);
     if (recommendationRows.length < 12) {
       recommendationRows = recommendationRows.concat(q.all("SELECT * FROM products WHERE status='published' AND id < ? ORDER BY id LIMIT ?", pivot, 12 - recommendationRows.length));
