@@ -98,7 +98,11 @@ async function waitForServer() {
     const login = await request('/api/admin/login', { body: { email: 'audit@example.invalid', password: 'Temporary-Audit-Password-123!' } });
     const token = login.body.token;
     assert.match(token, /^[a-f0-9]{64}$/);
+    assert.match(login.response.headers.get('set-cookie') || '', /Max-Age=31536000(?:;|$)/, 'Normal admin session cookie should match the one-year server session');
+    const sharedLogin = await request('/api/admin/login', { body: { email: 'audit@example.invalid', password: 'Temporary-Audit-Password-123!', shared: true } });
+    assert.match(sharedLogin.response.headers.get('set-cookie') || '', /Max-Age=43200(?:;|$)/, 'Shared-computer cookie should expire after 12 hours');
     const state = await request('/api/admin/modelcreator', { token });
+    assert.ok(!output.includes('Model creator tables:'), 'Model Creator startup hit a circular-import initialization warning: ' + output.slice(-1000));
     assert.ok(Array.isArray(state.body.lessons) && Array.isArray(state.body.reports));
     passed.push('temporary admin setup, login and Model Creator state');
     for (const route of ['/api/admin/dashboard', '/api/admin/health', '/api/admin/ai', '/api/admin/products', '/api/admin/orders', '/api/admin/queue', '/api/admin/settings', '/api/admin/designs', '/api/admin/reviews', '/api/admin/requests']) {
@@ -106,6 +110,34 @@ async function waitForServer() {
       assert.ok(checked.body !== undefined, 'Admin route returned no data: ' + route);
     }
     passed.push('admin dashboard, health, catalog, orders and operations APIs');
+
+    // Exercise the vacation and printer-outage controls only in this disposable CI database.
+    const adminUiSource = fs.readFileSync(path.join(root, 'public', 'admin.js'), 'utf8');
+    assert.ok(adminUiSource.includes('id="pz"'), 'Vacation/pause control is missing from the admin panel');
+    assert.ok(adminUiSource.includes('id="printer-broken"'), 'Printer-broken control is missing from the admin panel');
+    assert.ok(adminUiSource.includes("api('/admin/pause'"), 'Pause buttons are not wired to the pause API');
+    assert.ok(adminUiSource.includes('allow_orders: false'), 'Printer-broken mode must explicitly disable new orders');
+    const printerPause = await request('/api/admin/pause', { token, body: {
+      active: true, message: 'CI-only temporary printer pause', allow_orders: false
+    }});
+    assert.equal(printerPause.body.state.paused, true, 'Pause API did not enable pause mode');
+    assert.equal(printerPause.body.state.canOrder, false, 'Printer-broken mode must stop new orders');
+    const publicStorePaused = await request('/api/store');
+    assert.equal(publicStorePaused.body.state.paused, true, 'Public store state did not reflect pause mode');
+    const settingsPaused = await request('/api/admin/settings', { token });
+    assert.equal(settingsPaused.body.pause_active, '1', 'Pause state was not saved to settings');
+    assert.equal(settingsPaused.body.allow_orders_when_paused, '0', 'Printer-broken mode should not allow ordering');
+    const deniedOrder = await request('/api/orders', { method: 'POST', body: {}, allowError: true });
+    assert.equal(deniedOrder.response.status, 403, 'Orders API should reject new orders while the printer is paused');
+    const browsePaused = await request('/api/home');
+    assert.ok(browsePaused.body && typeof browsePaused.body === 'object', 'Store browsing should stay available during a pause');
+    const resume = await request('/api/admin/pause', { token, body: {
+      active: false, message: 'CI-only temporary printer pause', allow_orders: false
+    }});
+    assert.equal(resume.body.state.paused, false, 'Resume action did not clear pause mode');
+    const settingsResumed = await request('/api/admin/settings', { token });
+    assert.equal(settingsResumed.body.pause_active, '0', 'Pause state remained active after resume');
+    passed.push('vacation and printer-broken pause controls, blocked orders, browsing and resume');
 
     const product = await request('/api/admin/products', { token, body: {
       name: 'Automated Audit Product', description: 'Disposable test product',
@@ -127,18 +159,49 @@ async function waitForServer() {
     assert.ok(!homeAfterDelete.body.prints.some(p => p.name === 'Automated Audit Product'), 'Deleted product still appears in the public recent-prints section');
     passed.push('admin product create, public catalog, recent-print cleanup and permanent deletion');
 
-    // LIKE fallback must preserve every non-search filter from the original FTS query.
-    // "UltraDragon" is one FTS token, so searching "dragon" reaches the LIKE fallback.
-    const fallbackProduct = await request('/api/admin/products', { token, body: {
-      name: 'xxfallbackneedlexx Filter Test', description: 'Disposable search fallback test', tags: 'fallback-test',
-      status: 'published', material: 'PLA', shape: 'figurine', size_mm: 40, detail: 'low',
-      colors: ['Blue'], qualities: ['standard'], stock: 1, price: 12, price_override: true
-    }});
-    const filteredFallback = await request('/api/products?q=fallbackneedle&max=5');
-    assert.ok(!filteredFallback.body.items.some(p => p.id === fallbackProduct.body.id),
-      'FTS-to-LIKE fallback must preserve the maximum-price filter');
-    await request('/api/admin/products/' + fallbackProduct.body.id, { token, method: 'DELETE' });
-    passed.push('catalog FTS fallback preserves category, status, price, color and stock filters');
+
+    // A query substring that is not a token prefix triggers the LIKE fallback when FTS5 is enabled.
+    // The same assertions continue to cover search filters on SQLite builds without FTS5.
+    const ftsAvailable = core.FTS_ON();
+    const catA = await request('/api/admin/categories', { token, body: { name: 'CI Fallback A' }});
+    const catB = await request('/api/admin/categories', { token, body: { name: 'CI Fallback B' }});
+    const catC = await request('/api/admin/categories', { token, body: { name: 'CI Fallback C' }});
+    const cats = await request('/api/admin/categories', { token });
+    const slugA = cats.body.find(c => c.id === catA.body.id)?.slug;
+    const slugC = cats.body.find(c => c.id === catC.body.id)?.slug;
+    assert.ok(slugA && slugC, 'Could not create catalog fallback categories');
+    const fallbackIds = [];
+    async function createFallback(label, opts = {}) {
+      const made = await request('/api/admin/products', { token, body: {
+        name: 'xxfallbackneedlexx ' + label, description: 'CI fallback fixture',
+        status: 'published', material: 'PLA', shape: 'figurine', size_mm: 40, detail: 'low',
+        colors: [opts.color || 'Blue'], qualities: ['standard'],
+        stock: opts.stock ?? 2, limited: opts.limited ?? true, made_to_order: false,
+        category_id: opts.categoryId, price: opts.price ?? 12, price_override: true
+      }});
+      assert.ok(made.body.id > 0, 'Could not create fallback fixture ' + label);
+      fallbackIds.push(made.body.id);
+      return made.body.id;
+    }
+    const targetId = await createFallback('Target', { categoryId: catA.body.id });
+    assert.ok((await request('/api/products?q=fallbackneedle')).body.items.some(p => p.id === targetId),
+      'Substring search should find the fallback fixture');
+    await createFallback('Wrong category', { categoryId: catB.body.id });
+    await createFallback('Not limited', { categoryId: catA.body.id, limited: false });
+    await createFallback('Too expensive', { categoryId: catA.body.id, price: 30 });
+    await createFallback('Wrong color', { categoryId: catA.body.id, color: 'Red' });
+    const filtered = await request('/api/products?q=fallbackneedle&category=' + encodeURIComponent(slugA) + '&status=limited&min=10&max=15&color=Blue');
+    assert.deepEqual(filtered.body.items.map(p => p.id), [targetId],
+      'Search fallback must keep category, limited status, price and color filters');
+    const stockId = await createFallback('Available stock', { categoryId: catC.body.id, limited: false, stock: 2 });
+    await createFallback('No stock', { categoryId: catC.body.id, limited: false, stock: 0 });
+    const inStock = await request('/api/products?q=fallbackneedle&category=' + encodeURIComponent(slugC) + '&min=10&max=15&color=Blue&availability=in_stock');
+    assert.deepEqual(inStock.body.items.map(p => p.id), [stockId], 'Search fallback must keep the in-stock filter');
+    for (const id of fallbackIds) await request('/api/admin/products/' + id, { token, method: 'DELETE' });
+    for (const id of [catA.body.id, catB.body.id, catC.body.id]) await request('/api/admin/categories/' + id, { token, method: 'DELETE' });
+    passed.push(ftsAvailable
+      ? 'FTS fallback preserves category, status, price, color and stock filters'
+      : 'LIKE search preserves category, status, price, color and stock filters (FTS5 unavailable)');
 
     // A cart must be validated as a whole: two separate lines for the same
     // one-unit product cannot each pass the stock check independently.
