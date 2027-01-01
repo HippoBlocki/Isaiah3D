@@ -212,6 +212,48 @@ def evaluate(model, stream, block_size, device):
         raise ValueError("No tokens were available for evaluation.")
     return total_loss / total_tokens
 
+def evaluate_responses(model, rows, split, tokenizer, block_size, device):
+    """Score only assistant-response tokens, never user-prompt tokens."""
+    if split not in ("validation", "test"):
+        raise ValueError("Response evaluation is restricted to validation and test splits.")
+    selected = [row for row in rows if row["split"] == split]
+    if not selected:
+        raise ValueError(f"The {split} response evaluation split is empty.")
+
+    model.eval()
+    total_loss, total_tokens = 0.0, 0
+    with torch.no_grad():
+        for row in selected:
+            prefix = f"User: {row['prompt']}\\nAssistant:"
+            prefix_ids = tokenizer.encode(prefix)
+            response_ids = tokenizer.encode(" " + row["response"])
+            if not response_ids:
+                continue
+            sequence = torch.tensor(prefix_ids + response_ids, dtype=torch.long, device=device)
+            first_response_target = len(prefix_ids)
+            target_start = first_response_target
+
+            while target_start < len(sequence):
+                context_start = max(0, target_start - block_size)
+                target_end = min(len(sequence) - 1, target_start + block_size - 1)
+                x = sequence[context_start:target_end]
+                y = sequence[context_start + 1:target_end + 1]
+                if x.numel() == 0:
+                    break
+                logits, _ = model(x.unsqueeze(0))
+                token_losses = F.cross_entropy(
+                    logits[0], y, reduction="none"
+                )
+                first_scored_position = target_start - (context_start + 1)
+                scored = token_losses[first_scored_position:]
+                total_loss += scored.sum().item()
+                total_tokens += scored.numel()
+                target_start = target_end + 1
+
+    if total_tokens == 0:
+        raise ValueError(f"No assistant-response tokens were available in {split}.")
+    return total_loss / total_tokens, total_tokens
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -289,12 +331,17 @@ def main():
 
         if step == 1 or step % eval_every == 0 or step == args.steps:
             validation_loss = evaluate(model, streams["validation"], args.block_size, device)
+            response_validation_loss, response_validation_tokens = evaluate_responses(
+                model, rows, "validation", tokenizer, args.block_size, device
+            )
             print(
                 f"step {step:4d}/{args.steps} train_loss={loss.item():.3f} "
-                f"validation_loss={validation_loss:.3f}", flush=True
+                f"validation_loss={validation_loss:.3f} "
+                f"assistant_validation_loss={response_validation_loss:.3f} "
+                f"assistant_validation_tokens={response_validation_tokens}", flush=True
             )
-            if validation_loss < best_validation_loss:
-                best_validation_loss = validation_loss
+            if response_validation_loss < best_validation_loss:
+                best_validation_loss = response_validation_loss
                 best_step = step
                 best_state = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
 
@@ -303,6 +350,9 @@ def main():
     model.load_state_dict(best_state)
     model.to(device)
     test_loss = evaluate(model, streams["test"], args.block_size, device)
+    response_test_loss, response_test_tokens = evaluate_responses(
+        model, rows, "test", tokenizer, args.block_size, device
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     checkpoint = {
         "format": "isaiah3d-small-byte-bpe-transformer-v3",
@@ -312,7 +362,10 @@ def main():
             "layers": args.layers, "block_size": args.block_size, "dropout": args.dropout,
         },
         "tokenizer": tokenizer.to_dict(),
-        "validation_loss": best_validation_loss,
+        "validation_loss": evaluate(model, streams["validation"], args.block_size, device),
+        "assistant_response_validation_loss": best_validation_loss,
+        "assistant_response_test_loss": response_test_loss,
+        "assistant_response_test_tokens": response_test_tokens,
         "test_loss": test_loss,
         "training_examples": sum(row["split"] == "train" for row in rows),
         "training_tokens": len(train),
@@ -335,8 +388,12 @@ def main():
         "training_tokens": len(train),
         "tokenizer_vocab_size": tokenizer.vocab_size,
         "tokenizer_merges": len(tokenizer.merges),
-        "best_validation_loss": best_validation_loss,
-        "validation_perplexity": math.exp(min(20, best_validation_loss)),
+        "validation_loss": checkpoint["validation_loss"],
+        "assistant_response_validation_loss": best_validation_loss,
+        "assistant_response_validation_perplexity": math.exp(min(20, best_validation_loss)),
+        "assistant_response_test_loss": response_test_loss,
+        "assistant_response_test_perplexity": math.exp(min(20, response_test_loss)),
+        "assistant_response_test_tokens": response_test_tokens,
         "held_out_test_loss": test_loss,
         "held_out_test_perplexity": math.exp(min(20, test_loss)),
         "corpus_sha256": checkpoint["corpus_sha256"],
