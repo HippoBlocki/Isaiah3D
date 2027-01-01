@@ -1072,7 +1072,11 @@ app.post('/api/admin/ai/model-upload', adminRoute('aiteach', (req, res) => {
   res.json({ url });
 }));
 app.put('/api/admin/ai/kb/:id', adminRoute('aiteach', (req, res) => { validateAiModelAttachment(req.body || {}); aikb.update(+req.params.id, req.body || {}); res.json({ kb: aikb.list() }); }));
-try { require('./lib/modelcreator').install(app, { adminRoute, wrap, bad, str, limited, logActivity, files, previewBin, shapeJob, cleanSpec, sendPrev, saveUpload, db, q }); } catch (e) { console.error('modelcreator:', e.message); }
+try {
+  const modelcreator = require('./lib/modelcreator');
+  modelcreator.init(db, q);
+  modelcreator.install(app, { adminRoute, wrap, bad, str, limited, logActivity, files, previewBin, shapeJob, cleanSpec, sendPrev, saveUpload, db, q });
+} catch (e) { console.error('modelcreator:', e.message); }
 app.delete('/api/admin/ai/kb/:id', adminRoute('ai', (req, res) => { aikb.remove(+req.params.id); res.json({ kb: aikb.list() }); }));
 app.delete('/api/admin/ai/unanswered/:id', adminRoute('aiteach', (req, res) => { if (req.params.id === 'all') q.run('DELETE FROM ai_unanswered'); else q.run('DELETE FROM ai_unanswered WHERE id=?', +req.params.id); res.json({ unanswered: aikb.unanswered() }); }));
 app.post('/api/admin/ai/test', adminRoute('aiteach', async (req, res) => res.json(await assist(str(req.body?.message, 600), { noLog: true }))));
