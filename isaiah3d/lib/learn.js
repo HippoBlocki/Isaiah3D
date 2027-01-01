@@ -4,7 +4,7 @@
 //  2. thumbs up/down: helpful answers teach new ways to phrase a question; unhelpful ones go on the owner's review list
 //  3. the conversation: preferences a visitor states (color, budget, size) and follow-ups like "cheaper" or "in green"
 //  4. the owner: answers taught in the admin panel (aikb) and the unanswered list
-// Only anonymous, scrubbed words are stored (no emails, numbers, links). Nothing identifies a visitor.
+// Visitor feedback is sanitized before storage; failed question/answer pairs stay private for owner review.
 const { db, q, nowIso } = require('./core');
 db.exec(`CREATE TABLE IF NOT EXISTS ai_learn(term TEXT, product_id INTEGER, n INTEGER DEFAULT 1, PRIMARY KEY(term, product_id));
 CREATE TABLE IF NOT EXISTS ai_alias(kb_id INTEGER, phrase TEXT, up INTEGER DEFAULT 0, PRIMARY KEY(kb_id, phrase));
@@ -53,7 +53,7 @@ function reviewText(value, max = 1500) {
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email removed]')
     .replace(/\+?\d[\d\s().-]{7,}\d/g, '[number removed]')
     .replace(/\b\d{1,5}\s+(?:[a-z'-]+\s+){0,3}(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct)\b/gi, '[address removed]')
-    .replace(/\b(password|passcode|api key|access token|secret key)\s*(?:is|=|:)\s*\S+/gi, '$1 [redacted]')
+    .replace(/\b(password|passcode|api key|access token|token|secret key)\s*(?:is|=|:)\s*\S+/gi, '$1 [redacted]')
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -81,6 +81,7 @@ function recordFeedback({ question, answer, helpful, kb_id }) {
         last_seen=excluded.last_seen,
         status=CASE WHEN ai_corrections.status='approved' THEN 'needs_review' ELSE ai_corrections.status END`,
       qs, failedAnswer, stamp, stamp);
+    q.run('DELETE FROM ai_corrections WHERE id NOT IN (SELECT id FROM ai_corrections ORDER BY last_seen DESC LIMIT 500)');
     if (learnable) {
       const t = ('Not helpful: ' + qs).slice(0, 200);
       const r = q.get('SELECT id FROM ai_unanswered WHERE lower(text)=lower(?)', t);
@@ -102,6 +103,7 @@ function markCorrectionTaught(id, kbId) {
 function stats() {
   const f = q.get('SELECT SUM(helpful=1) up, SUM(helpful=0) down, COUNT(*) total FROM ai_feedback');
   return { up: f.up || 0, down: f.down || 0, total: f.total || 0, tags: q.get('SELECT COUNT(*) c FROM ai_learn WHERE n>=2').c, aliases: q.get('SELECT COUNT(*) c FROM ai_alias WHERE up>=3').c,
+    pendingCorrections: q.get("SELECT COUNT(*) c FROM ai_corrections WHERE status='needs_review'").c,
     top: q.all('SELECT l.term, p.name, l.n FROM ai_learn l JOIN products p ON p.id=l.product_id WHERE l.n>=2 ORDER BY l.n DESC LIMIT 12') };
 }
 const reset = () => { q.run('DELETE FROM ai_learn'); q.run('DELETE FROM ai_alias'); q.run('DELETE FROM ai_feedback'); q.run('DELETE FROM ai_corrections'); };
