@@ -96,7 +96,8 @@ for (const prompt of [
 }
 check('Create Yoshi is eating an apple', { relation: 'eating', subjects: ['yoshi', 'apple'] });
 check('Create a Yoshi that is munching on an apple', { relation: 'eating', subjects: ['yoshi', 'apple'] });
-\n// More conversational verb forms and paraphrases should preserve the same scene plan.
+
+// More conversational verb forms and paraphrases should preserve the same scene plan.
 for (const prompt of [
   'Create a dragon that is battling a robot',
   'Create a dragon that fights with a robot',
