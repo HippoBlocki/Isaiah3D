@@ -497,12 +497,7 @@ const dogPackParts = dogPack.parts.filter((part) => {
   return true;
 });
 const dogPackBounds = boundsForModel({ parts: dogPackParts });
-console.log('Dog backpack geometry diagnostic', {
-  blueprint: dogPack.blueprint,
-  bounds: dogPackBounds,
-  addedKinds: dogPackParts.reduce((out, p) => (out[p[0]] = (out[p[0]] || 0) + 1, out), {}),
-  addedParts: dogPackParts,
-});
+
 assert.ok(dogPackBounds[1] >= 30, "The backpack must sit on the dog's upper back rather than near the tail or underneath the body");
 assert.ok(dogPackBounds[0] > -26, 'The backpack must not be placed at the tail tip');
 const dogPackMesh = buildMesh({ parts: dogPack.parts, cuts: dogPack.cuts, shape: 'scratch', tier: 'low', profile: dogPack.blueprint });
