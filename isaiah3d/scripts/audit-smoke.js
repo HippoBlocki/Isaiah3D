@@ -130,11 +130,11 @@ async function waitForServer() {
     // LIKE fallback must preserve every non-search filter from the original FTS query.
     // "UltraDragon" is one FTS token, so searching "dragon" reaches the LIKE fallback.
     const fallbackProduct = await request('/api/admin/products', { token, body: {
-      name: 'UltraDragon Filter Test', description: 'Disposable search fallback test', tags: 'fallback-test',
+      name: 'xxfallbackneedlexx Filter Test', description: 'Disposable search fallback test', tags: 'fallback-test',
       status: 'published', material: 'PLA', shape: 'figurine', size_mm: 40, detail: 'low',
       colors: ['Blue'], qualities: ['standard'], stock: 1, price: 12, price_override: true
     }});
-    const filteredFallback = await request('/api/products?q=dragon&max=5');
+    const filteredFallback = await request('/api/products?q=fallbackneedle&max=5');
     assert.ok(!filteredFallback.body.items.some(p => p.id === fallbackProduct.body.id),
       'FTS-to-LIKE fallback must preserve the maximum-price filter');
     await request('/api/admin/products/' + fallbackProduct.body.id, { token, method: 'DELETE' });
