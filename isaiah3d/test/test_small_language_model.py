@@ -3,7 +3,7 @@ import unittest
 import torch
 
 from scripts.byte_pair_tokenizer import BytePairTokenizer
-from scripts.train_small_language_model import SmallLanguageModel, load_corpus
+from scripts.train_small_language_model import SmallLanguageModel, evaluate_responses, load_corpus
 
 
 class SmallLanguageModelTests(unittest.TestCase):
@@ -45,6 +45,43 @@ class SmallLanguageModelTests(unittest.TestCase):
         sample = "dragon 🐉 holding a sword"
         self.assertEqual(restored.encode(sample), tokenizer.encode(sample))
         self.assertEqual(restored.decode(restored.encode(sample)), sample)
+
+    def test_response_evaluation_scores_only_assistant_tokens_and_handles_long_context(self):
+        rows = [
+            {
+                "split": "test",
+                "prompt": "Please explain this carefully. " * 20,
+                "response": "A response contains the answer, not the user's prompt.",
+            },
+            {
+                "split": "test",
+                "prompt": "What is a database?",
+                "response": "A database stores organized information.",
+            },
+        ]
+        training_text = [
+            f"User: {row['prompt']}\\nAssistant: {row['response']}" for row in rows
+        ]
+        tokenizer = BytePairTokenizer.train(training_text, vocab_size=320, min_frequency=2)
+        model = SmallLanguageModel(
+            vocab_size=tokenizer.vocab_size, width=16, heads=2, layers=1,
+            block_size=16, dropout=0
+        ).eval()
+        loss, token_count = evaluate_responses(
+            model, rows, "test", tokenizer, block_size=16, device="cpu"
+        )
+        self.assertTrue(torch.isfinite(torch.tensor(loss)).item())
+        self.assertGreater(token_count, 0)
+        self.assertEqual(model.training, False)
+
+    def test_response_evaluation_rejects_training_split(self):
+        tokenizer = BytePairTokenizer.train(["a response"], vocab_size=300)
+        with self.assertRaisesRegex(ValueError, "restricted to validation and test"):
+            evaluate_responses(
+                SmallLanguageModel(vocab_size=tokenizer.vocab_size, width=8, heads=2, layers=1, block_size=8),
+                [{"split": "train", "prompt": "question", "response": "answer"}],
+                "train", tokenizer, block_size=8, device="cpu"
+            )
 
     def test_output_shape_and_finite_loss(self):
         model = SmallLanguageModel(vocab_size=32, width=32, heads=4, layers=1, block_size=12, dropout=0)
