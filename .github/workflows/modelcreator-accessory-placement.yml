@@ -1,0 +1,34 @@
+name: Model Creator accessory placement regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/modelcreator-accessory-placement.yml"
+      - "isaiah3d/lib/scratch.js"
+      - "isaiah3d/lib/scratch-build.js"
+      - "isaiah3d/lib/scratch-build2.js"
+      - "isaiah3d/scripts/modelcreator-accessory-placement-test.js"
+      - "isaiah3d/package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  accessory-placement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.1"
+          cache: npm
+          cache-dependency-path: isaiah3d/package-lock.json
+      - name: Install locked dependencies
+        working-directory: isaiah3d
+        run: npm ci
+      - name: Test cape and emblem placement on a dog
+        working-directory: isaiah3d
+        run: node scripts/modelcreator-accessory-placement-test.js
