@@ -7,7 +7,7 @@
     "start": "node server.js",
     "postinstall": "node scripts/postinstall.js",
     "cf:dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "deploy": "npm run build:gen && npm run test:frontend && wrangler deploy",
     "build:gen": "node scripts/build-gen.js && node scripts/build-feedback-assets.js",
     "test:multilingual": "node --test test/multilingual-generator.test.js",
     "test:language": "node --test test/text-normalization.test.js",
