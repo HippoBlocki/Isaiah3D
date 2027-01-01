@@ -12,6 +12,7 @@ const { orderMail, notifyAdmin, sendMail, BASE_URL, configured: mailConfigured, 
 const { assist, invalidateCatalog } = require('./lib/assistant');
 const { seedIfEmpty } = require('./lib/seed');
 const { toStl } = require('./lib/stl');
+const { decodeStlData } = require('./lib/model-file');
 const autofill = require('./lib/autofill');
 const aikb = require('./lib/aikb');
 const siteconfig = require('./lib/siteconfig');
@@ -43,7 +44,7 @@ app.use((req, res, next) => {
   next();
 });
 const smallJson = express.json({ limit: '200kb' }), bigJson = express.json({ limit: '45mb' });
-app.use((req, res, next) => (req.path.includes('/upload') || req.path.includes('/model-upload') || req.path.endsWith('/ai-finish') ? bigJson : smallJson)(req, res, (err) => (err ? res.status(400).json({ error: 'Invalid or too large request.' }) : next())));
+app.use((req, res, next) => (req.path.includes('/upload') || req.path.includes('/model-upload') || req.path.endsWith('/ai-finish') || req.path === '/api/requests' ? bigJson : smallJson)(req, res, (err) => (err ? res.status(400).json({ error: 'Invalid or too large request.' }) : next())));
 app.use('/api', (req, res, next) => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !(req.headers['content-type'] || '').includes('application/json')) return res.status(415).json({ error: 'JSON required' });
   res.set('Cache-Control', 'no-store'); next();
@@ -461,9 +462,35 @@ app.post('/api/reviews', wrap((req, res) => {
   res.json({ ok: true, verified: !!verified });
 }));
 const addRequest = (kind) => wrap((req, res) => {
-  if (limited(req, res, 'req', 10, 3600000)) return; const b = req.body || {};
-  const title = str(b.title || b.text, 100), body = str(b.body || b.text, 1000); if (title.length < 3) throw bad('Please describe your idea.');
-  q.run('INSERT INTO requests(kind,title,body,link,contact,created) VALUES(?,?,?,?,?,?)', kind, title, body, /^https?:\/\//.test(b.link || '') ? str(b.link, 300) : '', str(b.contact, 120), nowIso());
+  if (limited(req, res, 'req', 10, 3600000)) return;
+  const b = req.body || {};
+  const fileData = typeof b.fileData === 'string' ? b.fileData : '';
+  const fileName = str(b.fileName, 120).replace(/[\/\\]/g, '_').replace(/[\u0000-\u001f]/g, '_');
+  if (fileData && kind !== 'request') throw bad('File attachments are only available for product requests.');
+  if (fileData && !/\.stl$/i.test(fileName)) throw bad('Please choose an STL (.stl) file.');
+  const fallbackTitle = fileData ? (fileName.replace(/\.stl$/i, '').replace(/[_-]+/g, ' ').trim() || 'Uploaded STL model') : '';
+  const title = str(b.title || b.text, 100) || fallbackTitle;
+  const body = str(b.body || b.text, 1000);
+  if (title.length < 3) throw bad(fileData ? 'Please add a name for the uploaded model.' : 'Please describe your idea.');
+  let attachment = '';
+  let attachmentName = '';
+  if (fileData) {
+    let contents;
+    try { contents = decodeStlData(fileData); }
+    catch (error) { throw bad(error.message || 'Please upload a valid STL file.'); }
+    const storedName = crypto.randomBytes(12).toString('hex') + '.stl';
+    files.put(storedName, contents);
+    attachment = '/uploads/' + storedName;
+    attachmentName = fileName;
+  }
+  try {
+    q.run('INSERT INTO requests(kind,title,body,link,contact,attachment,attachment_name,created) VALUES(?,?,?,?,?,?,?,?)',
+      kind, title, body, /^https?:\/\//.test(b.link || '') ? str(b.link, 300) : '',
+      str(b.contact, 120), attachment, attachmentName, nowIso());
+  } catch (error) {
+    if (attachment) files.del(path.basename(attachment));
+    throw error;
+  }
   res.json({ ok: true });
 });
 app.post('/api/requests', addRequest('request')); app.post('/api/suggestions', addRequest('suggestion'));
@@ -860,7 +887,7 @@ app.put('/api/admin/reviews/:id', adminRoute('reviews', (req, res) => { ownR(req
 app.delete('/api/admin/reviews/:id', adminRoute('reviews', (req, res) => { ownR(req, +req.params.id); q.run('DELETE FROM reviews WHERE id=?', +req.params.id); res.json({ ok: true }); }));
 app.get('/api/admin/requests', adminRoute('requests', (req, res) => res.json(q.all('SELECT * FROM requests ORDER BY (status=\'new\') DESC, id DESC LIMIT 300'))));
 app.put('/api/admin/requests/:id', adminRoute('requests', (req, res) => { q.run('UPDATE requests SET status=? WHERE id=?', ['new', 'reviewed', 'planned', 'done', 'declined'].includes(req.body.status) ? req.body.status : 'reviewed', +req.params.id); res.json({ ok: true }); }));
-app.delete('/api/admin/requests/:id', adminRoute('requests', (req, res) => { q.run('DELETE FROM requests WHERE id=?', +req.params.id); res.json({ ok: true }); }));
+app.delete('/api/admin/requests/:id', adminRoute('requests', (req, res) => { const id = +req.params.id; const row = q.get('SELECT attachment FROM requests WHERE id=?', id); if (row?.attachment && /^\/uploads\/[a-f0-9]{24}\.stl$/i.test(row.attachment)) files.del(path.basename(row.attachment)); q.run('DELETE FROM requests WHERE id=?', id); res.json({ ok: true }); }));
 
 /* ---------- admin: orders ---------- */
 const adminOrder = (o, periods) => ({ ...o, maker: core.makerName(o.vendor_id), items: J(o.items), timer: core.orderTimer(o, periods), designs: q.all('SELECT id,prompt,spec,est,price_cents,status FROM designs WHERE order_id=?', o.id).map((d) => ({ ...d, spec: J(d.spec, {}), est: J(d.est, {}) })) });
