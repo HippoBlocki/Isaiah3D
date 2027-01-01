@@ -184,6 +184,9 @@ app.get('/api/products', wrap((req, res) => {
   const inStock = availability === 'in_stock'; if (inStock) where.push("status='published' AND (made_to_order=1 OR stock>0 OR limited=1)");
   if (sort === 'rating') join = ' LEFT JOIN (SELECT product_id pid, AVG(rating) ra FROM reviews WHERE status=\'approved\' GROUP BY product_id) rr ON rr.pid=products.id';
   const order = { popular: 'sales DESC, id DESC', new: 'created DESC, id DESC', price_asc: 'price_cents ASC, id', price_desc: 'price_cents DESC, id', name: 'name COLLATE NOCASE ASC', rating: 'COALESCE(ra,0) DESC, id' }[sort] || 'sales DESC, id DESC';
+  // Keep every non-search predicate when switching from FTS to LIKE.
+  const fallbackWhere = where.slice(base + 1);
+  const fallbackArgs = args.slice(baseArgs + 1);
   const run = () => {
     const W = where.join(' AND ');
     if (!inStock) { const total = q.get(`SELECT COUNT(*) c FROM products WHERE ${W}`, ...args).c; return { total, items: pvl(q.all(`SELECT products.* FROM products${join} WHERE ${W} ORDER BY ${order} LIMIT ? OFFSET ?`, ...args, limit, offset)) }; }
@@ -193,7 +196,12 @@ app.get('/api/products', wrap((req, res) => {
     const exact = off < 3000 && !capped; return { total: exact ? out.length : Math.max(out.length, need + 1), more: !exact, items: out.slice(offset, offset + limit) };
   };
   let r = run();
-  if (!r.total && toks.length && core.FTS_ON()) { where.length = base; args.length = baseArgs; searchSql('like'); if (category) { const c = q.get('SELECT id FROM categories WHERE slug=?', str(category)); where.push('category_id=?'); args.push(c ? c.id : -1); } r = run(); }
+  if (!r.total && toks.length && core.FTS_ON()) {
+    where.length = base; args.length = baseArgs;
+    searchSql('like');
+    where.push(...fallbackWhere); args.push(...fallbackArgs);
+    r = run();
+  }
   res.set('Cache-Control', 'no-store');
   res.json({ total: r.total, page, pages: pagesOf(r.total, limit), more: !!r.more, items: r.items.map(brief) });
 }));
