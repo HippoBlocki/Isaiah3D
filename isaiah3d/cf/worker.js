@@ -100,6 +100,25 @@ export class Store extends DurableObject {
     if (!this.isPrimary) {
       return Response.json({ error: 'Not found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
+    // A transient startup failure must not permanently strand this Durable Object
+    // in a 503 state. startServerOnce clears its shared promise on failure, so a
+    // later request can safely retry initialization in this same object.
+    if (this.startupError) {
+      this.startupError = null;
+      this.ready = startServerOnce(this.ctx).then(async (app) => {
+        this.app = app;
+        try {
+          if (await this.ctx.storage.getAlarm() === null) {
+            await this.ctx.storage.setAlarm(Date.now() + 10 * 60 * 1000);
+          }
+        } catch (alarmError) {
+          console.error('Isaiah 3D alarm scheduling after startup retry failed:', alarmError?.stack || alarmError);
+        }
+      }).catch((error) => {
+        this.startupError = error;
+        console.error('Isaiah 3D startup retry failed:', error?.stack || error);
+      });
+    }
     await this.ready;
     if (this.startupError) {
       return Response.json({
