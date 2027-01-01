@@ -80,43 +80,177 @@ const DESIGN_TERMS = {
  ja:[["ドラゴンが剣を持って","dragon holding a sword"],["猫","cat"],["犬","dog"],["馬","horse"],["蛇","snake"],["りんご","apple"],["城","castle"],["人","person"],["ロボット","robot"],["家","house"],["木","tree"],["花","flower"],["盾","shield"],['ドラゴン','dragon'],['持って','holding'],['飛んでいる','flying'],['が',' '],['を',' '],['剣','sword'],['の上に','on top of'],['の隣に','next to'],['の前に','in front of'],['の後ろに','behind'],['の下に','under'],['持っている','holding'],['運ぶ','carrying'],['乗っている','riding'],['食べる','eating'],['追いかける','chasing'],['戦う','fighting'],['飛んでいる','flying'],['座っている','sitting'],['翼','wings'],['角','horns'],['尻尾','tail'],['脚','legs'],['腕','arms'],['手','hands'],['目','eyes'],['口','mouth'],['車輪','wheels'],['平ら','flat'],['関節式','articulated'],['柔軟','flexible'],['精密','detailed'],['リアル','realistic'],['小さい','small'],['大きい','large'],['幅広い','wide']],
  zh:[["一个逼真的龙拿着剑","a realistic dragon holding a sword"],["带有翅膀","with wings"],["猫","cat"],["狗","dog"],["马","horse"],["蛇","snake"],["苹果","apple"],["城堡","castle"],["人","person"],["机器人","robot"],["房子","house"],["树","tree"],["花","flower"],["盾牌","shield"],['一个','a'],['逼真的','realistic'],['拿着','holding'],['带有','with'],['龙','dragon'],['龍','dragon'],['剑','sword'],['旁边','next to'],['前面','in front of'],['后面','behind'],['下面','under'],['拿着','holding'],['携带','carrying'],['骑着','riding'],['吃着','eating'],['追逐','chasing'],['打斗','fighting'],['飞行','flying'],['坐着','sitting'],['翅膀','wings'],['角','horns'],['尾巴','tail'],['腿','legs'],['手臂','arms'],['手','hands'],['眼睛','eyes'],['嘴','mouth'],['轮子','wheels'],['扁平','flat'],['关节式','articulated'],['柔韧','flexible'],['精细','detailed'],['逼真','realistic'],['小型','small'],['大型','large'],['宽','wide'],['没有','without'],['和','and']]
 };
+
+const DESIGN_EXTRA_TERMS = {
+  es: [
+    ['alas grandes','large wings'],['patas largas','long legs'],['cola larga','long tail'],['cuernos grandes','large horns'],['de altura','tall'],['de largo','long'],['de ancho','wide'],['vista frontal','front view'],['vista lateral','side view'],['cuerpo completo','full body'],['boca abierta','open mouth'],['alas extendidas','spread wings'],['sin piezas adicionales','without extra parts'],['no agregues','do not add'],['de frente','facing forward'],['de perfil','side view'],
+    ['lobo','wolf'],['zorro','fox'],['león','lion'],['tigre','tiger'],['oso','bear'],['conejo','rabbit'],['rana','frog'],['tortuga','turtle'],['dinosaurio','dinosaur'],['tiburón','shark'],['pulpo','octopus'],['mariposa','butterfly'],['araña','spider'],['caballero','knight'],['princesa','princess'],['pirata','pirate'],['monstruo','monster'],['fantasma','ghost'],['astronauta','astronaut'],
+    ['hocico','muzzle'],['colmillos','fangs'],['escamas','scales'],['espinas','spikes'],['plumas','feathers'],['garras','claws'],['aletas','fins'],['branquias','gills'],['pico','beak'],['caparazón','shell'],['tentáculos','tentacles'],['cuello','neck'],['pecho','chest'],['vientre','belly'],['espalda','back'],['dedos','fingers'],['pulgar','thumb'],['orejas','ears'],['nariz','nose'],['lengua','tongue'],['bigotes','whiskers'],['mandíbula','jaw'],['dientes','teeth'],
+    ['corona','crown'],['casco','helmet'],['capa','cape'],['mochila','backpack'],['gafas','glasses'],['botas','boots'],['armadura','armor'],['lanza','spear'],['arco','bow'],['flecha','arrow'],['martillo','hammer'],['cetro','scepter'],['anillo','ring'],['cinturón','belt'],['ropa','clothes'],['sombrero','hat'],['máscara','mask'],['bastón','staff'],['escudo','shield'],
+    ['de pie','standing'],['arrodillado','kneeling'],['gateando','crawling'],['corriendo','running'],['caminando','walking'],['saltando','jumping'],['nadando','swimming'],['flotando','hovering'],['agachado','crouching'],['mordiendo','biting'],['atacando','attacking'],['apuntando','pointing'],['levantando','raising'],['agarrando','gripping'],['vistiendo','wearing'],['mirando','looking'],['entre','between'],['alrededor de','around'],['a través de','through'],['unido a','connected to'],['pegado a','attached to'],['izquierda','left'],['derecha','right'],['arriba','above'],['abajo','below'],['exactamente','exactly'],['solo','only'],['simétrico','symmetrical'],['centrado','centered'],['hueco','hollow'],['macizo','solid'],['grosor','thickness'],['delgado','thin'],['grueso','thick'],['milímetros','mm'],['milímetro','mm'],['centímetros','cm'],['centímetro','cm'],['extra','extra'],['adicionales','extra']
+  ],
+  fr: [
+    ['des',''],['supplémentaire','extra'],['grandes ailes','large wings'],['longue queue','long tail'],['agenouillé','kneeling'],['agenouillée','kneeling'],['portant une couronne','wearing a crown'],['portant une cape','wearing a cape'],['vue de face','front view'],['vue de côté','side view'],['corps entier','full body'],['bouche ouverte','open mouth'],['ailes déployées','spread wings'],['sans pièces supplémentaires','without extra parts'],['de face','facing forward'],['de profil','side view'],['de long','long'],
+    ['loup','wolf'],['renard','fox'],['lion','lion'],['tigre','tiger'],['ours','bear'],['lapin','rabbit'],['grenouille','frog'],['tortue','turtle'],['dinosaure','dinosaur'],['requin','shark'],['pieuvre','octopus'],['papillon','butterfly'],['araignée','spider'],['chevalier','knight'],['princesse','princess'],['pirate','pirate'],['monstre','monster'],['fantôme','ghost'],['astronaute','astronaut'],
+    ['museau','muzzle'],['crocs','fangs'],['écailles','scales'],['piquants','spikes'],['plumes','feathers'],['griffes','claws'],['nageoires','fins'],['branchies','gills'],['bec','beak'],['carapace','shell'],['tentacules','tentacles'],['cou','neck'],['poitrine','chest'],['ventre','belly'],['dos','back'],['doigts','fingers'],['pouce','thumb'],['oreilles','ears'],['nez','nose'],['langue','tongue'],['moustaches','whiskers'],['mâchoire','jaw'],['dents','teeth'],
+    ['couronne','crown'],['casque','helmet'],['sac à dos','backpack'],['lunettes','glasses'],['bottes','boots'],['armure','armor'],['lance','spear'],['arc','bow'],['flèche','arrow'],['marteau','hammer'],['sceptre','scepter'],['bague','ring'],['ceinture','belt'],['vêtements','clothes'],['chapeau','hat'],['masque','mask'],['bouclier','shield'],
+    ['debout','standing'],['à genoux','kneeling'],['rampant','crawling'],['en courant','running'],['en marchant','walking'],['en sautant','jumping'],['en nageant','swimming'],['accroupi','crouching'],['mordant','biting'],['attaquant','attacking'],['pointant','pointing'],['levant','raising'],['agrippant','gripping'],['regardant','looking'],['entre','between'],['autour de','around'],['à travers','through'],['relié à','connected to'],['attaché à','attached to'],['à gauche','left'],['à droite','right'],['au-dessus','above'],['en dessous','below'],['exactement','exactly'],['seulement','only'],['symétrique','symmetrical'],['centré','centered'],['creux','hollow'],['solide','solid'],['épaisseur','thickness'],['mince','thin'],['épais','thick'],['millimètres','mm'],['millimètre','mm'],['centimètres','cm'],['centimètre','cm'],['supplémentaires','extra']
+  ],
+  de: [
+    ['große flügel','large wings'],['lange schwanz','long tail'],['der ein schild hält','holding a shield'],['flügeln','wings'],['vier','four'],['von vorne','front view'],['seitenansicht','side view'],['ganzer körper','full body'],['offenes maul','open mouth'],['ausgebreitete flügel','spread wings'],['ohne zusätzliche teile','without extra parts'],['nach vorne gerichtet','facing forward'],['im profil','side view'],
+    ['wolf','wolf'],['fuchs','fox'],['löwe','lion'],['loewe','lion'],['tiger','tiger'],['bär','bear'],['baer','bear'],['hase','rabbit'],['frosch','frog'],['schildkröte','turtle'],['schildkroete','turtle'],['dinosaurier','dinosaur'],['hai','shark'],['oktopus','octopus'],['schmetterling','butterfly'],['spinne','spider'],['ritter','knight'],['prinzessin','princess'],['pirat','pirate'],['monster','monster'],['geist','ghost'],['astronaut','astronaut'],
+    ['schnauze','muzzle'],['reißzähne','fangs'],['reisszaehne','fangs'],['schuppen','scales'],['stacheln','spikes'],['federn','feathers'],['krallen','claws'],['flossen','fins'],['kiemen','gills'],['schnabel','beak'],['panzer','shell'],['tentakel','tentacles'],['hals','neck'],['brust','chest'],['bauch','belly'],['rücken','back'],['ruecken','back'],['finger','fingers'],['daumen','thumb'],['ohren','ears'],['nase','nose'],['zunge','tongue'],['schnurrhaare','whiskers'],['kiefer','jaw'],['zähne','teeth'],['zaehne','teeth'],
+    ['krone','crown'],['helm','helmet'],['umhang','cape'],['rucksack','backpack'],['brille','glasses'],['stiefel','boots'],['rüstung','armor'],['ruestung','armor'],['speer','spear'],['bogen','bow'],['pfeil','arrow'],['hammer','hammer'],['zepter','scepter'],['ring','ring'],['gürtel','belt'],['guertel','belt'],['kleidung','clothes'],['hut','hat'],['maske','mask'],['schild','shield'],
+    ['stehend','standing'],['knieend','kneeling'],['kriechend','crawling'],['laufend','running'],['gehend','walking'],['springend','jumping'],['schwimmend','swimming'],['schwebend','hovering'],['geduckt','crouching'],['beißend','biting'],['beissend','biting'],['angreifend','attacking'],['zeigend','pointing'],['anhebend','raising'],['greifend','gripping'],['tragend','wearing'],['schauend','looking'],['zwischen','between'],['rund um','around'],['durch','through'],['verbunden mit','connected to'],['befestigt an','attached to'],['links','left'],['rechts','right'],['oberhalb','above'],['unterhalb','below'],['genau','exactly'],['nur','only'],['symmetrisch','symmetrical'],['zentriert','centered'],['hohl','hollow'],['massiv','solid'],['dicke','thickness'],['dünn','thin'],['duenn','thin'],['dick','thick'],['millimeter','mm'],['zentimeter','cm'],['zusätzlich','extra'],['zusaetzlich','extra']
+  ],
+  it: [
+    ['ali grandi','large wings'],['coda lunga','long tail'],['quattro','four'],['vista frontale','front view'],['vista laterale','side view'],['corpo intero','full body'],['bocca aperta','open mouth'],['ali spiegate','spread wings'],['senza parti aggiuntive','without extra parts'],['rivolto in avanti','facing forward'],['di profilo','side view'],
+    ['lupo','wolf'],['volpe','fox'],['leone','lion'],['tigre','tiger'],['orso','bear'],['coniglio','rabbit'],['rana','frog'],['tartaruga','turtle'],['dinosauro','dinosaur'],['squalo','shark'],['polpo','octopus'],['farfalla','butterfly'],['ragno','spider'],['cavaliere','knight'],['principessa','princess'],['pirata','pirate'],['mostro','monster'],['fantasma','ghost'],['astronauta','astronaut'],
+    ['muso','muzzle'],['zanne','fangs'],['squame','scales'],['aculei','spikes'],['piume','feathers'],['artigli','claws'],['pinne','fins'],['branchie','gills'],['becco','beak'],['guscio','shell'],['tentacoli','tentacles'],['collo','neck'],['petto','chest'],['pancia','belly'],['schiena','back'],['dita','fingers'],['pollice','thumb'],['orecchie','ears'],['naso','nose'],['lingua','tongue'],['baffi','whiskers'],['mascella','jaw'],['denti','teeth'],
+    ['corona','crown'],['elmo','helmet'],['mantello','cape'],['zaino','backpack'],['occhiali','glasses'],['stivali','boots'],['armatura','armor'],['lancia','spear'],['arco','bow'],['freccia','arrow'],['martello','hammer'],['scettro','scepter'],['anello','ring'],['cintura','belt'],['vestiti','clothes'],['cappello','hat'],['maschera','mask'],['scudo','shield'],
+    ['in piedi','standing'],['in ginocchio','kneeling'],['strisciando','crawling'],['correndo','running'],['camminando','walking'],['saltando','jumping'],['nuotando','swimming'],['fluttuando','hovering'],['accovacciato','crouching'],['mordendo','biting'],['attaccando','attacking'],['indicando','pointing'],['sollevando','raising'],['afferrando','gripping'],['indossando','wearing'],['guardando','looking'],['tra','between'],['intorno a','around'],['attraverso','through'],['collegato a','connected to'],['attaccato a','attached to'],['sinistra','left'],['destra','right'],['sopra','above'],['sotto','below'],['esattamente','exactly'],['soltanto','only'],['simmetrico','symmetrical'],['centrato','centered'],['cavo','hollow'],['pieno','solid'],['spessore','thickness'],['sottile','thin'],['spesso','thick'],['millimetri','mm'],['millimetro','mm'],['centimetri','cm'],['centimetro','cm'],['aggiuntivi','extra']
+  ],
+  pt: [
+    ['asas grandes','large wings'],['cauda longa','long tail'],['segurando um escudo','holding a shield'],['montado em','riding'],['pernas','legs'],['extras','extra'],['vista frontal','front view'],['vista lateral','side view'],['corpo inteiro','full body'],['boca aberta','open mouth'],['asas abertas','spread wings'],['sem peças extras','without extra parts'],['voltado para frente','facing forward'],['de perfil','side view'],
+    ['lobo','wolf'],['raposa','fox'],['leão','lion'],['leao','lion'],['tigre','tiger'],['urso','bear'],['coelho','rabbit'],['sapo','frog'],['tartaruga','turtle'],['dinossauro','dinosaur'],['tubarão','shark'],['polvo','octopus'],['borboleta','butterfly'],['aranha','spider'],['cavaleiro','knight'],['princesa','princess'],['pirata','pirate'],['monstro','monster'],['fantasma','ghost'],['astronauta','astronaut'],
+    ['focinho','muzzle'],['presas','fangs'],['escamas','scales'],['espinhos','spikes'],['penas','feathers'],['garras','claws'],['barbatanas','fins'],['guelras','gills'],['bico','beak'],['casco','shell'],['tentáculos','tentacles'],['pescoço','neck'],['peito','chest'],['barriga','belly'],['costas','back'],['dedos','fingers'],['polegar','thumb'],['orelhas','ears'],['nariz','nose'],['língua','tongue'],['bigodes','whiskers'],['mandíbula','jaw'],['dentes','teeth'],
+    ['coroa','crown'],['capacete','helmet'],['mochila','backpack'],['óculos','glasses'],['botas','boots'],['armadura','armor'],['lança','spear'],['arco','bow'],['flecha','arrow'],['martelo','hammer'],['cetro','scepter'],['anel','ring'],['cinto','belt'],['roupas','clothes'],['chapéu','hat'],['máscara','mask'],['escudo','shield'],
+    ['em pé','standing'],['ajoelhado','kneeling'],['rastejando','crawling'],['correndo','running'],['caminhando','walking'],['pulando','jumping'],['nadando','swimming'],['pairando','hovering'],['agachado','crouching'],['mordendo','biting'],['atacando','attacking'],['apontando','pointing'],['levantando','raising'],['agarrando','gripping'],['vestindo','wearing'],['olhando','looking'],['entre','between'],['ao redor de','around'],['através de','through'],['conectado a','connected to'],['preso a','attached to'],['esquerda','left'],['direita','right'],['acima','above'],['abaixo','below'],['exatamente','exactly'],['somente','only'],['simétrico','symmetrical'],['centralizado','centered'],['oco','hollow'],['sólido','solid'],['espessura','thickness'],['fino','thin'],['grosso','thick'],['milímetros','mm'],['milímetro','mm'],['centímetros','cm'],['centímetro','cm'],['adicional','extra']
+  ],
+  nl: [
+    ['grote vleugels','large wings'],['lange staart','long tail'],['lange poten','long legs'],['segmenten','segments'],['vooraanzicht','front view'],['zijaanzicht','side view'],['hele lichaam','full body'],['open mond','open mouth'],['gespreide vleugels','spread wings'],['zonder extra onderdelen','without extra parts'],['van voren','front view'],['van opzij','side view'],['naar voren gericht','facing forward'],
+    ['wolf','wolf'],['vos','fox'],['leeuw','lion'],['tijger','tiger'],['beer','bear'],['konijn','rabbit'],['kikker','frog'],['schildpad','turtle'],['dinosaurus','dinosaur'],['haai','shark'],['octopus','octopus'],['vlinder','butterfly'],['spin','spider'],['ridder','knight'],['prinses','princess'],['piraat','pirate'],['monster','monster'],['spook','ghost'],['astronaut','astronaut'],
+    ['snuit','muzzle'],['hoektanden','fangs'],['schubben','scales'],['stekels','spikes'],['veren','feathers'],['klauwen','claws'],['vinnen','fins'],['kieuwen','gills'],['snavel','beak'],['schild','shell'],['tentakels','tentacles'],['nek','neck'],['borst','chest'],['buik','belly'],['rug','back'],['vingers','fingers'],['duim','thumb'],['oren','ears'],['neus','nose'],['tong','tongue'],['snorharen','whiskers'],['kaak','jaw'],['tanden','teeth'],
+    ['kroon','crown'],['helm','helmet'],['mantel','cape'],['rugzak','backpack'],['bril','glasses'],['laarzen','boots'],['harnas','armor'],['speer','spear'],['boog','bow'],['pijl','arrow'],['hamer','hammer'],['scepter','scepter'],['ring','ring'],['riem','belt'],['kleding','clothes'],['hoed','hat'],['masker','mask'],
+    ['rechtop','standing'],['knielend','kneeling'],['kruipend','crawling'],['rennend','running'],['lopend','walking'],['springend','jumping'],['zwemmend','swimming'],['zwevend','hovering'],['gehurkt','crouching'],['bijtend','biting'],['aanvallend','attacking'],['wijzend','pointing'],['opheffend','raising'],['grijpend','gripping'],['dragend','wearing'],['kijkend','looking'],['tussen','between'],['rondom','around'],['doorheen','through'],['verbonden met','connected to'],['vastgemaakt aan','attached to'],['poten','legs'],['extra','extra'],['links','left'],['rechts','right'],['boven','above'],['beneden','below'],['precies','exactly'],['alleen','only'],['symmetrisch','symmetrical'],['gecentreerd','centered'],['hol','hollow'],['massief','solid'],['dikte','thickness'],['dun','thin'],['dik','thick'],['millimeter','mm'],['centimeter','cm'],['aanvullende','extra']
+  ],
+  hi: [
+    ['बड़े पंख','large wings'],['लंबी पूंछ','long tail'],['चार पैर','four legs'],['सामने का दृश्य','front view'],['बगल का दृश्य','side view'],['पूरा शरीर','full body'],['खुला मुंह','open mouth'],['बिना अतिरिक्त भागों के','without extra parts'],['ठीक उतने ही','exactly'],['सामने की ओर','facing forward'],
+    ['भेड़िया','wolf'],['लोमड़ी','fox'],['शेर','lion'],['बाघ','tiger'],['भालू','bear'],['खरगोश','rabbit'],['मेंढक','frog'],['कछुआ','turtle'],['डायनासोर','dinosaur'],['शार्क','shark'],['ऑक्टोपस','octopus'],['तितली','butterfly'],['मकड़ी','spider'],['शूरवीर','knight'],['राजकुमारी','princess'],['समुद्री डाकू','pirate'],['राक्षस','monster'],['भूत','ghost'],['अंतरिक्ष यात्री','astronaut'],
+    ['थूथन','muzzle'],['नुकीले दांत','fangs'],['शल्क','scales'],['कांटे','spikes'],['पंख','wings'],['पंजे','claws'],['गलफड़े','gills'],['चोंच','beak'],['खोल','shell'],['स्पर्शक','tentacles'],['गर्दन','neck'],['छाती','chest'],['पेट','belly'],['पीठ','back'],['उंगलियां','fingers'],['अंगूठा','thumb'],['कान','ears'],['नाक','nose'],['जीभ','tongue'],['मूंछें','whiskers'],['जबड़ा','jaw'],['दांत','teeth'],
+    ['मुकुट','crown'],['हेलमेट','helmet'],['चोगा','cape'],['बैग','backpack'],['चश्मा','glasses'],['जूते','boots'],['कवच','armor'],['भाला','spear'],['धनुष','bow'],['तीर','arrow'],['हथौड़ा','hammer'],['अंगूठी','ring'],['बेल्ट','belt'],['कपड़े','clothes'],['टोपी','hat'],['मुखौटा','mask'],['ढाल','shield'],
+    ['खड़ा','standing'],['घुटने टेककर','kneeling'],['रेंगता','crawling'],['दौड़ता','running'],['चलता','walking'],['कूदता','jumping'],['तैरता','swimming'],['मंडराता','hovering'],['झुका हुआ','crouching'],['काटता','biting'],['हमला करता','attacking'],['इशारा करता','pointing'],['उठाता','raising'],['पकड़ता','gripping'],['पहने हुए','wearing'],['देखता','looking'],['बीच में','between'],['चारों ओर','around'],['के माध्यम से','through'],['जुड़ा हुआ','connected to'],['बाईं ओर','left'],['दाईं ओर','right'],['ऊपर','above'],['नीचे','below'],['बिल्कुल','exactly'],['केवल','only'],['सममित','symmetrical'],['केंद्रित','centered'],['खोखला','hollow'],['ठोस','solid'],['मोटाई','thickness'],['पतला','thin'],['मोटा','thick'],['मिलीमीटर','mm'],['सेंटीमीटर','cm'],['अतिरिक्त','extra'],['बिना','without'],['नहीं','not']
+  ],
+  ar: [
+    ['أجنحة كبيرة','large wings'],['ذيل طويل','long tail'],['وأربع أرجل','and four legs'],['أربع أرجل','four legs'],['أربع','four'],['سيف','sword'],['يحمل','holding'],['كبيرة','large'],['إضافي','extra'],['منظر أمامي','front view'],['منظر جانبي','side view'],['الجسم كامل','full body'],['فم مفتوح','open mouth'],['بدون أجزاء إضافية','without extra parts'],['متجه إلى الأمام','facing forward'],['بالضبط','exactly'],
+    ['ذئب','wolf'],['ثعلب','fox'],['أسد','lion'],['نمر','tiger'],['دب','bear'],['أرنب','rabbit'],['ضفدع','frog'],['سلحفاة','turtle'],['ديناصور','dinosaur'],['قرش','shark'],['أخطبوط','octopus'],['فراشة','butterfly'],['عنكبوت','spider'],['فارس','knight'],['أميرة','princess'],['قرصان','pirate'],['وحش','monster'],['شبح','ghost'],['رائد فضاء','astronaut'],
+    ['خطم','muzzle'],['أنياب','fangs'],['حراشف','scales'],['أشواك','spikes'],['ريش','feathers'],['مخالب','claws'],['زعانف','fins'],['خياشيم','gills'],['منقار','beak'],['صدفة','shell'],['مجسات','tentacles'],['رقبة','neck'],['صدر','chest'],['بطن','belly'],['ظهر','back'],['أصابع','fingers'],['إبهام','thumb'],['أذنان','ears'],['أنف','nose'],['لسان','tongue'],['شوارب','whiskers'],['فك','jaw'],['أسنان','teeth'],
+    ['تاج','crown'],['خوذة','helmet'],['عباءة','cape'],['حقيبة ظهر','backpack'],['نظارات','glasses'],['حذاء','boots'],['درع','armor'],['رمح','spear'],['قوس','bow'],['سهم','arrow'],['مطرقة','hammer'],['صولجان','scepter'],['خاتم','ring'],['حزام','belt'],['ملابس','clothes'],['قبعة','hat'],['قناع','mask'],['ترس','shield'],
+    ['واقف','standing'],['راكع','kneeling'],['يزحف','crawling'],['يجري','running'],['يمشي','walking'],['يقفز','jumping'],['يسبح','swimming'],['يحوم','hovering'],['منحني','crouching'],['يعض','biting'],['يهاجم','attacking'],['يشير','pointing'],['يرفع','raising'],['يمسك بقوة','gripping'],['يرتدي','wearing'],['ينظر','looking'],['بين','between'],['حول','around'],['عبر','through'],['متصل','connected to'],['مثبت','attached to'],['يسار','left'],['يمين','right'],['أعلى','above'],['أسفل','below'],['فقط','only'],['متماثل','symmetrical'],['في المنتصف','centered'],['مجوف','hollow'],['صلب','solid'],['سماكة','thickness'],['رفيع','thin'],['سميك','thick'],['مليمتر','mm'],['سنتيمتر','cm'],['إضافي','extra'],['بدون','without'],['لا','not']
+  ],
+  ko: [
+    ['날개가 큰','large wings'],['용이','dragon'],['칼을 들고','holding a sword'],['서 있는','standing'],['꼬리 없이','without tail'],['정면 보기','front view'],['측면 보기','side view'],['전신','full body'],['입을 벌린','open mouth'],['날개를 펼친','spread wings'],['추가 부품 없이','without extra parts'],['정확히','exactly'],['앞을 향한','facing forward'],
+    ['늑대','wolf'],['여우','fox'],['사자','lion'],['호랑이','tiger'],['곰','bear'],['토끼','rabbit'],['개구리','frog'],['거북이','turtle'],['공룡','dinosaur'],['상어','shark'],['문어','octopus'],['나비','butterfly'],['거미','spider'],['기사','knight'],['공주','princess'],['해적','pirate'],['괴물','monster'],['유령','ghost'],['우주비행사','astronaut'],
+    ['주둥이','muzzle'],['송곳니','fangs'],['비늘','scales'],['가시','spikes'],['깃털','feathers'],['발톱','claws'],['지느러미','fins'],['아가미','gills'],['부리','beak'],['등껍질','shell'],['촉수','tentacles'],['목','neck'],['가슴','chest'],['배','belly'],['등','back'],['손가락','fingers'],['엄지','thumb'],['귀','ears'],['코','nose'],['혀','tongue'],['수염','whiskers'],['턱','jaw'],['이빨','teeth'],
+    ['왕관','crown'],['헬멧','helmet'],['망토','cape'],['배낭','backpack'],['안경','glasses'],['부츠','boots'],['갑옷','armor'],['창','spear'],['활','bow'],['화살','arrow'],['망치','hammer'],['반지','ring'],['벨트','belt'],['옷','clothes'],['모자','hat'],['가면','mask'],['방패','shield'],
+    ['서 있는','standing'],['무릎 꿇은','kneeling'],['기어가는','crawling'],['달리는','running'],['걷는','walking'],['점프하는','jumping'],['수영하는','swimming'],['공중에 떠 있는','hovering'],['웅크린','crouching'],['물고 있는','biting'],['공격하는','attacking'],['가리키는','pointing'],['들어 올리는','raising'],['꽉 잡는','gripping'],['착용한','wearing'],['바라보는','looking'],['사이에','between'],['주변에','around'],['통과하여','through'],['연결된','connected to'],['부착된','attached to'],['왼쪽','left'],['오른쪽','right'],['위쪽','above'],['아래쪽','below'],['오직','only'],['대칭인','symmetrical'],['중앙에','centered'],['속이 빈','hollow'],['단단한','solid'],['두께','thickness'],['얇은','thin'],['두꺼운','thick'],['밀리미터','mm'],['센티미터','cm'],['추가','extra'],['없이','without'],['아닌','not']
+  ],
+  ja: [
+    ['尻尾なしで','without tail'],['大きな翼を持つ','with large wings'],['ドラゴンが剣を持って','dragon holding a sword'],['剣を持っている','holding a sword'],['剣を持ち','holding a sword'],['盾を持っている','holding a shield'],['冠をかぶった','wearing a crown'],['鎧を着た','wearing armor'],['尻尾なし','without tail'],['角なし','without horns'],['正面を向いて','facing forward'],['正面図','front view'],['側面図','side view'],['全身','full body'],['口を開けて','open mouth'],['翼を広げて','spread wings'],['追加パーツなし','without extra parts'],
+    ['狼','wolf'],['狐','fox'],['ライオン','lion'],['虎','tiger'],['熊','bear'],['兎','rabbit'],['カエル','frog'],['亀','turtle'],['恐竜','dinosaur'],['サメ','shark'],['タコ','octopus'],['蝶','butterfly'],['蜘蛛','spider'],['騎士','knight'],['王女','princess'],['海賊','pirate'],['怪物','monster'],['幽霊','ghost'],['宇宙飛行士','astronaut'],
+    ['鼻先','muzzle'],['牙','fangs'],['鱗','scales'],['棘','spikes'],['羽毛','feathers'],['爪','claws'],['ひれ','fins'],['えら','gills'],['くちばし','beak'],['甲羅','shell'],['触手','tentacles'],['首','neck'],['胸','chest'],['腹','belly'],['背中','back'],['指','fingers'],['親指','thumb'],['耳','ears'],['鼻','nose'],['舌','tongue'],['ひげ','whiskers'],['顎','jaw'],['歯','teeth'],
+    ['王冠','crown'],['ヘルメット','helmet'],['マント','cape'],['リュック','backpack'],['眼鏡','glasses'],['ブーツ','boots'],['鎧','armor'],['槍','spear'],['弓','bow'],['矢','arrow'],['ハンマー','hammer'],['指輪','ring'],['ベルト','belt'],['服','clothes'],['帽子','hat'],['仮面','mask'],['盾','shield'],
+    ['立っている','standing'],['膝をついている','kneeling'],['這っている','crawling'],['走っている','running'],['歩いている','walking'],['跳んでいる','jumping'],['泳いでいる','swimming'],['浮いている','hovering'],['かがんでいる','crouching'],['噛んでいる','biting'],['攻撃している','attacking'],['指さしている','pointing'],['持ち上げている','raising'],['握っている','gripping'],['着ている','wearing'],['見ている','looking'],['の間','between'],['周りに','around'],['通して','through'],['接続された','connected to'],['取り付けられた','attached to'],['左側','left'],['右側','right'],['上','above'],['下','below'],['正確に','exactly'],['のみ','only'],['対称','symmetrical'],['中央','centered'],['中空','hollow'],['中実','solid'],['厚さ','thickness'],['薄い','thin'],['厚い','thick'],['ミリメートル','mm'],['センチメートル','cm'],['追加','extra'],['なし','without']
+  ],
+  zh: [
+    ['一个戴着皇冠','wearing a crown'],['穿着盔甲','wearing armor'],['正面视图','front view'],['一个逼真的龙拿着剑','a realistic dragon holding a sword'],['带有翅膀','with wings'],['戴着皇冠','wearing a crown'],['拿着盾牌','holding a shield'],['穿着盔甲','wearing armor'],['没有尾巴','without tail'],['没有角','without horns'],['正面视图','front view'],['侧面视图','side view'],['全身','full body'],['张开嘴','open mouth'],['展开翅膀','spread wings'],['没有额外部件','without extra parts'],['面向前方','facing forward'],
+    ['狼','wolf'],['狐狸','fox'],['狮子','lion'],['老虎','tiger'],['熊','bear'],['兔子','rabbit'],['青蛙','frog'],['乌龟','turtle'],['恐龙','dinosaur'],['鲨鱼','shark'],['章鱼','octopus'],['蝴蝶','butterfly'],['蜘蛛','spider'],['骑士','knight'],['公主','princess'],['海盗','pirate'],['怪物','monster'],['幽灵','ghost'],['宇航员','astronaut'],
+    ['口鼻','muzzle'],['尖牙','fangs'],['鳞片','scales'],['尖刺','spikes'],['羽毛','feathers'],['爪子','claws'],['鳍','fins'],['鳃','gills'],['喙','beak'],['龟壳','shell'],['触手','tentacles'],['脖子','neck'],['胸部','chest'],['腹部','belly'],['背部','back'],['手指','fingers'],['拇指','thumb'],['耳朵','ears'],['鼻子','nose'],['舌头','tongue'],['胡须','whiskers'],['下巴','jaw'],['牙齿','teeth'],
+    ['皇冠','crown'],['头盔','helmet'],['斗篷','cape'],['背包','backpack'],['眼镜','glasses'],['靴子','boots'],['盔甲','armor'],['长矛','spear'],['弓','bow'],['箭','arrow'],['锤子','hammer'],['戒指','ring'],['腰带','belt'],['衣服','clothes'],['帽子','hat'],['面具','mask'],['盾牌','shield'],
+    ['站立','standing'],['跪着','kneeling'],['爬行','crawling'],['奔跑','running'],['行走','walking'],['跳跃','jumping'],['游泳','swimming'],['悬停','hovering'],['蹲着','crouching'],['咬着','biting'],['攻击','attacking'],['指向','pointing'],['举起','raising'],['紧握','gripping'],['穿着','wearing'],['看着','looking'],['之间','between'],['周围','around'],['穿过','through'],['连接','connected to'],['附着','attached to'],['左边','left'],['右边','right'],['上方','above'],['下方','below'],['准确地','exactly'],['仅仅','only'],['对称','symmetrical'],['居中','centered'],['中空','hollow'],['实心','solid'],['厚度','thickness'],['薄','thin'],['厚','thick'],['毫米','mm'],['厘米','cm'],['额外','extra'],['没有','without']
+  ]
+};
+
+function normalizeDesignTerm(value) {
+  return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+}
+function escapeDesignRegExp(value) {
+  return String(value).replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/[{}]/g, '\\$&');
+}
+function designTermPattern(term) {
+  const plain = String(term).normalize('NFD').replace(/\p{M}/gu, '');
+  const source = Array.from(plain).map((ch) => /\s/u.test(ch) ? '\\s+' : escapeDesignRegExp(ch) + '\\p{M}*').join('');
+  return new RegExp('(^|[^\\p{L}\\p{N}\\p{M}])' + source + '(?=$|[^\\p{L}\\p{N}\\p{M}])', 'giu');
+}
+
+const DESIGN_PAIRS = Object.fromEntries(Object.keys(DESIGN_TERMS).map((code) => {
+  const byTerm = new Map();
+  for (const [from, to] of [...DESIGN_TERMS[code], ...(DESIGN_EXTRA_TERMS[code] || [])]) {
+    byTerm.set(normalizeDesignTerm(from), [from, to]);
+  }
+  return [code, [...byTerm.values()].sort((a, b) => b[0].length - a[0].length)];
+}));
+const DESIGN_TERM_OWNERS = new Map();
+for (const [code, pairs] of Object.entries(DESIGN_PAIRS)) {
+  for (const [from] of pairs) {
+    const key = normalizeDesignTerm(from);
+    if (!DESIGN_TERM_OWNERS.has(key)) DESIGN_TERM_OWNERS.set(key, new Set());
+    DESIGN_TERM_OWNERS.get(key).add(code);
+  }
+}
+const DESIGN_COMMON_TERMS = new Set([
+  'a','an','the','of','on','in','with','and','or','not','no','to','for','from','by',
+  'un','una','une','uno','um','de','des','du','la','le','les','el','los','las','y','et','und','mit','en','con','e','il','lo','o',
+  'der','die','das','ein','eine','ist','hat','large','small','flat','wide','thin','thick','tall','realistic','flexible',
+  'dragon','robot','chat','model','color','blue','red','green','black','white'
+]);
+const DESIGN_SCRIPT_LANGUAGES = [
+  ['ja', /[ぁ-ヿ]/u],
+  ['ko', /[가-힣ㄱ-ㅎㅏ-ㅣ]/u],
+  ['zh', /[一-鿿]/u],
+  ['hi', /[ऀ-ॿ]/u],
+  ['ar', /[ء-ۿ]/u]
+];
+
+function detectDesignLanguage(input) {
+  const scriptText = String(input || '').normalize('NFKC');
+  for (const [code, pattern] of DESIGN_SCRIPT_LANGUAGES) if (pattern.test(scriptText)) return code;
+  const original = scriptText.normalize('NFD');
+  const candidates = [];
+  for (const [code, pairs] of Object.entries(DESIGN_PAIRS)) {
+    if (['ja','zh','ko','hi','ar'].includes(code)) continue;
+    const hits = new Set();
+    let uniqueSignal = false;
+    for (const [from] of pairs) {
+      const key = normalizeDesignTerm(from);
+      if (key.length < 2 || DESIGN_COMMON_TERMS.has(key) || hits.has(key)) continue;
+      if (!designTermPattern(from).test(original)) continue;
+      hits.add(key);
+      if ((DESIGN_TERM_OWNERS.get(key)?.size || 0) === 1) uniqueSignal = true;
+    }
+    candidates.push({ code, score: hits.size, uniqueSignal });
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  const best = candidates[0], second = candidates[1];
+  if (!best || best.score === 0) return '';
+  if (best.uniqueSignal) return best.code;
+  if (best.score >= 2 && (!second || best.score > second.score)) return best.code;
+  return '';
+}
+
 function toEnglishDesignPrompt(input) {
   const original = String(input || '').normalize('NFKC').slice(0, 900);
-  let text = original;
-  const scriptLanguage = /[ぁ-ヿ]/u.test(original) ? 'ja'
-    : /[가-힣]/u.test(original) ? 'ko'
-    : /[一-鿿]/u.test(original) ? 'zh'
-    : /[ऀ-ॿ]/u.test(original) ? 'hi'
-    : /[ء-ۿ]/u.test(original) ? 'ar' : '';
-  let selected = scriptLanguage;
-  if (!selected) {
-    const common = new Set(['a','e','y','o','no','et','de','con','avec','und','mit','en','in','on','an','la','le','un','una','une','der','die','das','il','lo','el','the','large','small','flat','wide','thin','thick','tall','realistic','flexible']);
-    let best = { code: '', score: 0 };
-    for (const [code,pairs] of Object.entries(DESIGN_TERMS)) {
-      if (['ja','zh','ko','hi','ar'].includes(code)) continue;
-      let score = 0;
-      for (const [from] of pairs) {
-        if (common.has(from.toLowerCase())) continue;
-        const re = new RegExp('(^|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])' + from + '(?=$|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])', 'iu');
-        if (re.test(original)) score++;
-      }
-      if (score > best.score) best = { code, score };
-    }
-    if (best.score >= 2) selected = best.code;
-  }
-  if (selected && DESIGN_TERMS[selected]) {
-    const cjk = ['ja','zh','ko'].includes(selected);
-    const pairs = DESIGN_TERMS[selected].slice().sort((x,y)=>y[0].length-x[0].length);
-    for (const [from,to] of pairs) {
-      if (cjk) text = text.split(from).join(' ' + to + ' ');
-      else {
-        const re = new RegExp('(^|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])' + from + '(?=$|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])', 'giu');
-        text = text.replace(re, (_,prefix)=>prefix+to);
-      }
+  const selected = detectDesignLanguage(original);
+  if (!selected) return original.trim().replace(/\s+/gu, ' ');
+  const pairs = DESIGN_PAIRS[selected] || [];
+  const scriptBased = ['ja','zh','ko'].includes(selected);
+  let text = original.normalize('NFD');
+  for (const [from, to] of pairs) {
+    if (scriptBased) {
+      text = text.split(from.normalize('NFD')).join(to ? ' ' + to + ' ' : ' ');
+    } else {
+      const re = designTermPattern(from);
+      text = text.replace(re, (_, prefix) => prefix + to);
     }
   }
-  return text.split(' ').filter(Boolean).join(' ').trim().slice(0,900);
+  return text
+    .replace(/\s+/gu, ' ')
+    .replace(/\s+([,.;:!?])/gu, '$1')
+    .normalize('NFC')
+    .trim()
+    .slice(0, 900);
 }
+
 
 
 const OUTPUT = {
@@ -162,6 +296,7 @@ async function understandInput(input) { return toEnglish(String(input || '').nor
 async function translateAssistantFields(fields, locale) { return (fields || []).map((v) => toLanguage(v, locale)); }
 
 module.exports = {
-  toEnglish, toEnglishDesignPrompt, toLanguage, understandInput, translateAssistantFields,
-  supportedLanguages: Object.keys(LANGUAGE_NAMES)
+  toEnglish, toEnglishDesignPrompt, detectDesignLanguage, toLanguage, understandInput, translateAssistantFields,
+  supportedLanguages: Object.keys(LANGUAGE_NAMES),
+  supportedDesignLanguages: Object.keys(DESIGN_PAIRS)
 };
