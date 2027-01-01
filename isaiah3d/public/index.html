@@ -13,8 +13,22 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div id="app"><noscript><!--NOSCRIPT--><p>Isaiah 3D needs JavaScript to run the store.</p></noscript></div>
-<script>/*ROUTE*/</script>
+<div id="app">
+  <div class="wrap pad" data-boot-loading="1" role="status">
+    <h1>Isaiah 3D</h1>
+    <p>Loading the storefront…</p>
+  </div>
+  <noscript><!--NOSCRIPT--><p>Isaiah 3D needs JavaScript to run the store.</p></noscript>
+</div>
+<script>
+/*ROUTE*/
+window.__BOOT_FALLBACK_TIMER = window.setTimeout(() => {
+  const app = document.getElementById('app');
+  if (!app?.querySelector('[data-boot-loading]')) return;
+  app.innerHTML = '<div class="wrap pad"><h1>Isaiah 3D</h1><p>The storefront files did not finish loading. Please try again.</p><button class="btn primary" type="button" id="boot-static-retry">Retry loading Isaiah 3D</button></div>';
+  document.getElementById('boot-static-retry')?.addEventListener('click', () => window.location.reload());
+}, 20000);
+</script>
 <script src="/theme-css.js"></script>
 <script src="/compute.js"></script>
 <script type="module" src="/app-feedback.js"></script>
