@@ -427,5 +427,3 @@ module.exports = { roundUpPrice, makerName, files, platform,
   QUALITY, DENS, bust, FTS_ON: () => FTS, estimateCached, publicSale, discountActive, discountApplies, discountOff, slugify, uniqueSlug, productView, logActivity, runBackup, runBackupAsync, memo, activeDaysSlow, crypto,
 };
 
-// Model Creator's AI modules import core; initialize only after core exports are ready.
-try { require('./modelcreator').init(db, q); } catch (e) { console.error('Model creator tables:', e.message); }
