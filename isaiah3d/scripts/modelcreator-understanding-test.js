@@ -58,6 +58,23 @@ assert.ok(accessories.acc.some((item) => item.kind === 'cape' || item.name === '
 const unknown = parse('Create a blorpt');
 assert.ok(unknown.unknown.includes('blorpt'), 'Unknown concepts should be reported, not silently guessed');
 
+// Species metadata must survive aliases that already exist in the older base lexicon.
+for (const [alias, species] of [
+  ['panda', 'bear'],
+  ['bunny', 'rabbit'],
+  ['donkey', 'donkey'],
+  ['mammoth', 'elephant'],
+  ['eevee', 'fox'],
+  ['charizard', 'dragon'],
+]) {
+  const generated = scratch.generate('Create a ' + alias);
+  assert.equal(
+    generated.blueprint.subjectProfiles[0]?.species,
+    species,
+    'Species alias "' + alias + '" should retain canonical species metadata',
+  );
+}
+
 // Test generated scene plans as well as parser labels.
 const onTop = scratch.generate('Create a star on top of a tree');
 assert.equal(onTop.blueprint.relation, 'on');
