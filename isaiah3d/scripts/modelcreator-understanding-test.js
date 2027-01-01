@@ -67,7 +67,12 @@ assert.equal(chasing.blueprint.relation, 'chasing');
 assert.deepEqual(chasing.blueprint.subjects, ['fox', 'rabbit']);
 assert.ok(chasing.how.some((line) => /chasing/i.test(line)));
 
-const eating = scratch.generate('Create Yoshi munched on an apple');
+const munching = scratch.generate('Create Yoshi munching on an apple');
+assert.equal(munching.blueprint.relation, 'eating', 'The eating action must take precedence over the word on');
+assert.deepEqual(munching.blueprint.subjects, ['yoshi', 'apple']);
+assert.equal(munching.unknown.length, 0);
+
+const eating = scratch.generate('Create Yoshi munched an apple');
 assert.equal(eating.blueprint.relation, 'eating');
 assert.deepEqual(eating.blueprint.subjects, ['yoshi', 'apple']);
 assert.equal(eating.unknown.length, 0);
