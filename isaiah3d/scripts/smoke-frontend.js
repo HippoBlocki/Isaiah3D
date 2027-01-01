@@ -98,8 +98,15 @@ for (const [file, expected] of [
 
 const worker = fs.readFileSync(path.join(root, 'cf', 'worker.js'), 'utf8');
 const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
-if (!worker.includes("path === '/'") || !worker.includes("path.startsWith('/api/')") || !worker.includes("env.STORE.get(env.STORE.idFromName('main'))")) {
+if (!worker.includes("path === '/'")
+    || !worker.includes("path.startsWith('/api/')")
+    || !worker.includes("env.STORE.get(env.STORE.idFromName('main'))")) {
   throw new Error('Cloudflare routing smoke test failed: API requests must reach the primary Store Durable Object.');
+}
+if (!worker.includes('retrying once')
+    || !worker.includes('Retry-After')
+    || !worker.includes('status: 503')) {
+  throw new Error('Cloudflare asset recovery check failed: transient static-asset errors need a bounded retry and a clear 503 response.');
 }
 for (const route of ["app.get('/api/store'", "app.get('/api/home'"]) {
   if (!server.includes(route)) throw new Error('Store API route is missing: ' + route);
