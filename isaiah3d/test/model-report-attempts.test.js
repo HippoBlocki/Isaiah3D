@@ -23,7 +23,7 @@ test('one flag creates three distinct, reviewable improvement strategies', () =>
   assert.match(plans[2].reason, /Silhouette-balance attempt/i);
   assert.ok(plans[0].directives.some((directive) => /tail|wing/i.test(directive)));
   assert.ok(plans[1].directives.some((directive) => /wing/i.test(directive)));
-  assert.ok(plans[2].directives.some((directive) => /body/i.test(directive)));
+  assert.ok(plans[2].directives.some((directive) => /balanced placement/i.test(directive)));
 });
 
 test('repeat feedback strengthens the reported feature without inflating the whole model', () => {
