@@ -273,6 +273,9 @@ function understand(text, lessons = []) {
     [/\b(?:in front of|in the back of|at the side of)\b/g, ' with '],
   ];
   for (const [pattern, replacement] of bridgeAliases) raw = raw.replace(pattern, replacement);
+  // Keep decorative markings as features rather than misreading their words as separate objects.
+  raw = raw.replace(/\blightning[\s-]+bolt\b/g, ' lightningbolt ');
+  raw = raw.replace(/\b(?:on|onto)\s+(?:the|his|her|its)\s+cape\b/g, ' ');
   raw = raw.replace(/\bprint[- ]in[- ]place\b/g, 'articulated');
   const applied = [];
   for (const L of lessons) { if (!L || L.active === 0) continue; const toks = String(L.phrase || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !STOP.has(x)).map(stem); if (!toks.length) continue; const have = new Set(raw.split(/[^a-z0-9]+/).map(stem)); if (toks.every((t) => have.has(t) || [...have].some((h) => h.length > 4 && t.length > 4 && lev(h, t, 1) <= 1))) applied.push(L); }
@@ -302,8 +305,10 @@ function understand(text, lessons = []) {
     forkedTongue: /\bforked\s+tongue\b/.test(featureText),
     spiral: /\b(?:spiral|spirals|twisting|twisted)\b/.test(featureText),
     grip: /\b(?:grip|place to grip|handle)\b/.test(featureText),
+    capeOnBack: /\bcape\b[^.!?]{0,80}\b(?:on|across|over|draped over)\b[^.!?]{0,28}\b(?:his|her|its|the)?\s*(?:upper\s+)?back\b|\b(?:on|across|over)\s+(?:(?:his|her|its|the)\s+)?(?:upper\s+)?back\b[^.!?]{0,60}\bcape\b/.test(featureText),
+    lightningBolt: /\blightning[\s-]*bolt\b/.test(featureText),
   };
-  const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place', 'separate']);
+  const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place', 'separate', 'lightningbolt']);
   const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null, features: requestedFeatures };
   const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
   let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
@@ -583,6 +588,11 @@ function generate(text, lessons = []) {
     try { require('./scratch-build2').accessory(first.o, bp, { ...a, headSlot, handSlot }, i); accNotes.push(a.kind); }
     catch (error) { notes.push(`Could not build accessory "${a.name || a.kind}": ${error.message}`); }
   }
+  const hasCape = first.acc.some((item) => item.kind === 'cape');
+  if (bp.features.capeOnBack && hasCape) featureNotes.push('cape anchored across the upper back behind the shoulders, clear of the tail');
+  if (bp.features.lightningBolt && hasCape) featureNotes.push('raised lightning bolt emblem attached to the cape surface');
+  else if (bp.features.lightningBolt) notes.push('I recognized the lightning bolt, but it was not attached because no cape was requested.');
+
   /* Multiple subjects normally stand side by side. For "A under B", B is
      built first and A is placed in front of its lower section as one scene. */
   const underLayout = bp.relation === 'under' && built.length === 2;
