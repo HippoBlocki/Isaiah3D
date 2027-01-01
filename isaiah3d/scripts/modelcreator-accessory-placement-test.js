@@ -101,7 +101,7 @@ assert.deepEqual(sideShield.blueprint.acc, ['shield'], 'Side shield must remain 
 assert.deepEqual(sideShield.blueprint.accPositions, ['side'], 'Shield must use the side anchor');
 assertOnePrintableMesh(sideShield, 'Dog with side-mounted shield');
 
-const chestBadge = scratch.generate('Create a dog with a badge on its chest', []);
+const chestBadge = scratch.generate('Create a dog with a shield on its chest', []);
 assert.equal(chestBadge.unknown.length, 0, 'Chest placement wording must not create unknown tokens');
 assert.deepEqual(chestBadge.blueprint.accPositions, ['front'], 'Chest/front placement must resolve to the front anchor');
 
