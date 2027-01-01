@@ -1155,7 +1155,7 @@ app.get('/uploads/:name', (req, res) => {
 if (!CF) { app.use('/fonts', express.static(path.join(PUBLIC, 'fonts'), { maxAge: '365d', immutable: true, index: false })); app.use(express.static(PUBLIC, { maxAge: '1h', index: false })); }
 app.get('/', (req, res) => {
   const name = getSetting('store_name') || 'Isaiah 3D';
-  const url = BASE_URL().replace(/\\/$/, '');
+  const url = String(BASE_URL()).replace(/\/+$/, '');
   const description = 'Shop 3D-printed models, request custom prints, and explore the AI Design Studio at Isaiah 3D. Browse the catalog and order without creating an account.';
   const structured = {
     '@context': 'https://schema.org',
@@ -1165,7 +1165,7 @@ app.get('/', (req, res) => {
     description,
     publisher: { '@type': 'Organization', name, url: url + '/' }
   };
-  const head = `<title>${esc(name)} | 3D-printed models, custom designs and AI Design Studio</title><meta name="description" content="${esc(description)}"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${esc(url)}/"><meta property="og:type" content="website"><meta property="og:site_name" content="${esc(name)}"><meta property="og:title" content="${esc(name)} | 3D-printed models and AI Design Studio"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}/"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${esc(name)}"><meta name="twitter:description" content="${esc(description)}"><script type="application/ld+json">${JSON.stringify(structured).replace(/</g, '\\\\u003c')}</script>`;
+  const head = `<title>${esc(name)} | 3D-printed models, custom designs and AI Design Studio</title><meta name="description" content="${esc(description)}"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${esc(url)}/"><meta property="og:type" content="website"><meta property="og:site_name" content="${esc(name)}"><meta property="og:title" content="${esc(name)} | 3D-printed models and AI Design Studio"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}/"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${esc(name)}"><meta name="twitter:description" content="${esc(description)}"><script type="application/ld+json">${JSON.stringify(structured).replace(/</g, '\\u003c')}</script>`;
   sendIndex(res, { head, body: `<h1>${esc(name)}</h1><p>${esc(description)}</p>` });
 });
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
