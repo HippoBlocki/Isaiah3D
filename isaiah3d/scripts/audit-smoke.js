@@ -98,6 +98,34 @@ async function waitForServer() {
     const login = await request('/api/admin/login', { body: { email: 'audit@example.invalid', password: 'Temporary-Audit-Password-123!' } });
     const token = login.body.token;
     assert.match(token, /^[a-f0-9]{64}$/);
+
+    // Verify the admin panel controls really pause and resume store ordering.
+    const adminUiSource = fs.readFileSync(path.join(root, 'public', 'admin.js'), 'utf8');
+    assert.ok(adminUiSource.includes('id="pz"'), 'Vacation/system-pause control is missing from the admin panel');
+    assert.ok(adminUiSource.includes('id="printer-broken"'), 'Printer-broken control is missing from the admin panel');
+    assert.ok(adminUiSource.includes("api('/admin/pause'"), 'Pause controls are not connected to the pause API');
+    assert.ok(adminUiSource.includes('allow_orders: false'), 'Printer-broken control must explicitly stop new orders');
+    const printerPause = await request('/api/admin/pause', { token, body: {
+      active: true, message: 'Audit-only temporary printer pause', allow_orders: false
+    }});
+    assert.equal(printerPause.body.state.paused, true, 'Admin pause API did not activate the pause state');
+    assert.equal(printerPause.body.state.canOrder, false, 'New orders must be disabled during a printer pause');
+    const pausedStore = await request('/api/store');
+    assert.equal(pausedStore.body.state.paused, true, 'Public store state did not reflect the admin pause');
+    const pausedSettings = await request('/api/admin/settings', { token });
+    assert.equal(pausedSettings.body.pause_active, '1', 'Admin settings did not save the pause state');
+    assert.equal(pausedSettings.body.allow_orders_when_paused, '0', 'Printer-broken mode must disable orders while paused');
+    const blockedOrder = await request('/api/orders', { method: 'POST', body: {}, allowError: true });
+    assert.equal(blockedOrder.response.status, 403, 'Order API must reject new orders while the printer is paused');
+    const browseDuringPause = await request('/api/home');
+    assert.ok(browseDuringPause.body && typeof browseDuringPause.body === 'object', 'Customers must still be able to browse during a pause');
+    const resumedPause = await request('/api/admin/pause', { token, body: {
+      active: false, message: 'Audit-only temporary printer pause', allow_orders: false
+    }});
+    assert.equal(resumedPause.body.state.paused, false, 'Resume store control did not turn pause mode off');
+    const resumedSettings = await request('/api/admin/settings', { token });
+    assert.equal(resumedSettings.body.pause_active, '0', 'Admin settings retained pause mode after resume');
+    passed.push('admin vacation/pause and printer-broken controls, new-order blocking, browsing and resume');
     assert.match(login.response.headers.get('set-cookie') || '', /Max-Age=31536000(?:;|$)/, 'Normal admin login cookie should match its one-year server session');
     const sharedLogin = await request('/api/admin/login', { body: { email: 'audit@example.invalid', password: 'Temporary-Audit-Password-123!', shared: true } });
     assert.match(sharedLogin.response.headers.get('set-cookie') || '', /Max-Age=43200(?:;|$)/, 'Shared-computer login cookie must expire after 12 hours');
