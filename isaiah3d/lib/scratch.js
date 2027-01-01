@@ -15,7 +15,7 @@ const NUMW = { one: 1, single: 1, two: 2, double: 2, twin: 2, pair: 2, three: 3,
 /* name list | body plan | starting traits.  Traits: legs ears snout tail neck horns wings mane trunk tusks hump shell spikes heads eyes ...  Proportions: len hgt leg bulk head neck tail ear wing horn arm snout */
 const LEX_SRC = `
 dog puppy pup hound wolf coyote|quad|ears=floppy snout=1.1 tail=long
-cat kitten kitty lynx|quad|ears=pointy snout=.5 tail=long leg=.9
+cat kitten kitty housecat lynx|quad|ears=pointy snout=.5 tail=long leg=.9
 fox|quad|ears=pointy snout=1.2 tail=fluffy
 bear panda grizzly|quad|ears=round snout=.8 tail=short bulk=1.4 leg=.8 len=.9
 teddy teddybear|upright|ears=round snout=.6 tail=none bulk=1.3 head=1.3 arm=.8 leg=.7
