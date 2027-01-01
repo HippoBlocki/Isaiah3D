@@ -14,7 +14,7 @@ The current hand-authored benchmark has 116 training examples, 16 validation exa
 
 ## 2. Experimental neural text model trained from scratch
 
-scripts/train_small_language_model.py implements a small decoder-only character Transformer using PyTorch. It does not call an external language-model API.
+scripts/train_small_language_model.py implements a small decoder-only Transformer using PyTorch and a project-owned UTF-8 byte-pair tokenizer. The tokenizer learns merges from training examples only and retains all 256 base byte values, so unseen characters can still be represented. It does not call an external language-model API.
 
 - Reviewed starter corpus: data/language-model-corpus.jsonl (32 train, 8 validation, 8 held-out test examples).
 - Install the optional dependency: python -m pip install -r requirements-training.txt.
@@ -23,9 +23,9 @@ scripts/train_small_language_model.py implements a small decoder-only character 
 - Re-evaluate a saved checkpoint: npm run ai:evaluate:lm.
 - Run architecture and corpus tests: npm run test:ai:lm.
 
-The training script checks the corpus schema and rejects duplicate prompts across data splits, retains the checkpoint with the best validation loss, records a SHA-256 corpus fingerprint, and evaluates the held-out test split only after selecting the validation checkpoint. The evaluator refuses to score a checkpoint against a changed corpus. Generation now rejects an input longer than the model's configured context instead of silently discarding the beginning of the prompt.
+The training script fits the byte-pair tokenizer on training examples only, checks the corpus schema and rejects duplicate prompts across data splits, retains the checkpoint with the best validation loss, records a SHA-256 corpus fingerprint, and evaluates the held-out test split only after selecting the validation checkpoint. The evaluator refuses to score a checkpoint against a changed corpus. Generation now rejects an input longer than the model's configured context instead of silently discarding the beginning of the prompt.
 
-A previous 600-step CPU experiment on the 32-example starter corpus reached character-level loss near 3.0 on validation and test, but its generated samples were incoherent. The newer pipeline improves reproducibility and catches invalid experiments; it does not magically make the tiny model fluent. It remains experimental and is deliberately not connected to customer-facing replies or deployed.
+A previous 600-step CPU experiment on the 32-example starter corpus reached character-level loss near 3.0 in the earlier character-tokenized prototype on validation and test, but its generated samples were incoherent. The newer pipeline improves reproducibility and catches invalid experiments; it does not magically make the tiny model fluent. It remains experimental and is deliberately not connected to customer-facing replies or deployed.
 
 ## 3. Automated checks
 

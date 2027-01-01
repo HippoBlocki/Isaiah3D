@@ -7,6 +7,11 @@ from pathlib import Path
 
 import torch
 
+try:
+    from .byte_pair_tokenizer import BytePairTokenizer
+except ImportError:  # Support running this file directly as a CLI script.
+    from byte_pair_tokenizer import BytePairTokenizer
+
 from train_small_language_model import SmallLanguageModel, corpus_sha256, evaluate, load_corpus, make_stream
 
 
@@ -23,10 +28,9 @@ def main():
             "The corpus changed after this checkpoint was trained. Retrain before evaluating "
             "so the validation and test result is reproducible."
         )
-    vocab = checkpoint["vocab"]
-    stoi = {char: index for index, char in enumerate(vocab)}
+    tokenizer = BytePairTokenizer.from_dict(checkpoint["tokenizer"])
     rows = load_corpus()
-    streams = {split: make_stream(rows, split, stoi) for split in ("validation", "test")}
+    streams = {split: make_stream(rows, split, tokenizer) for split in ("validation", "test")}
     model = SmallLanguageModel(**checkpoint["config"]).to(device)
     model.load_state_dict(checkpoint["state_dict"])
     model.eval()
@@ -37,6 +41,8 @@ def main():
         "format": checkpoint.get("format", "legacy-checkpoint"),
         "training_examples": checkpoint.get("training_examples"),
         "training_steps": checkpoint.get("training_steps"),
+        "tokenizer_vocab_size": tokenizer.vocab_size,
+        "tokenizer_merges": len(tokenizer.merges),
         "validation_loss": validation_loss,
         "validation_perplexity": math.exp(min(20, validation_loss)),
         "held_out_test_loss": test_loss,

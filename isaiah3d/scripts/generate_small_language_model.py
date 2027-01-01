@@ -5,6 +5,11 @@ from pathlib import Path
 
 import torch
 
+try:
+    from .byte_pair_tokenizer import BytePairTokenizer
+except ImportError:  # Support running this file directly as a CLI script.
+    from byte_pair_tokenizer import BytePairTokenizer
+
 from train_small_language_model import SmallLanguageModel
 
 
@@ -29,14 +34,11 @@ def main():
     model = SmallLanguageModel(**checkpoint["config"]).to(device)
     model.load_state_dict(checkpoint["state_dict"])
     model.eval()
-    vocab = checkpoint["vocab"]
-    stoi = {char: index for index, char in enumerate(vocab)}
+    tokenizer = BytePairTokenizer.from_dict(checkpoint["tokenizer"])
     prefix = "User: " + args.prompt + "\nAssistant:"
-    ids = torch.tensor(
-        [[stoi.get(char, stoi["<unk>"]) for char in prefix]], dtype=torch.long, device=device
-    )
+    ids = torch.tensor([tokenizer.encode(prefix)], dtype=torch.long, device=device)
     output = model.generate(ids, args.tokens, temperature=args.temperature)[0].tolist()
-    print("".join(vocab[index] for index in output[len(ids[0]):]).split("\n\n")[0].strip())
+    print(tokenizer.decode(output[len(ids[0]):]).split("\n\n")[0].strip())
 
 
 if __name__ == "__main__":

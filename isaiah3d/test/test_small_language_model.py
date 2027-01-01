@@ -2,6 +2,7 @@ import unittest
 
 import torch
 
+from scripts.byte_pair_tokenizer import BytePairTokenizer
 from scripts.train_small_language_model import SmallLanguageModel, load_corpus
 
 
@@ -17,6 +18,25 @@ class SmallLanguageModelTests(unittest.TestCase):
         self.assertFalse(prompts["train"] & prompts["validation"])
         self.assertFalse(prompts["train"] & prompts["test"])
         self.assertFalse(prompts["validation"] & prompts["test"])
+
+    def test_byte_pair_tokenizer_round_trips_unicode_and_compresses_repetition(self):
+        texts = ["Assistant: hello there", "Assistant: hello again", "Assistant: hello there"]
+        tokenizer = BytePairTokenizer.train(texts, vocab_size=300, min_frequency=2)
+        for text in texts:
+            self.assertEqual(tokenizer.decode(tokenizer.encode(text)), text)
+        self.assertLess(
+            len(tokenizer.encode("Assistant: hello there")),
+            len("Assistant: hello there".encode("utf-8")),
+        )
+
+    def test_byte_pair_tokenizer_serialization_is_stable(self):
+        tokenizer = BytePairTokenizer.train(
+            ["dragon holding a sword", "dragon holding a wand"], vocab_size=300
+        )
+        restored = BytePairTokenizer.from_dict(tokenizer.to_dict())
+        sample = "dragon 🐉 holding a sword"
+        self.assertEqual(restored.encode(sample), tokenizer.encode(sample))
+        self.assertEqual(restored.decode(restored.encode(sample)), sample)
 
     def test_output_shape_and_finite_loss(self):
         model = SmallLanguageModel(vocab_size=32, width=32, heads=4, layers=1, block_size=12, dropout=0)

@@ -15,6 +15,11 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+try:
+    from .byte_pair_tokenizer import BytePairTokenizer
+except ImportError:  # Support running this file directly as a CLI script.
+    from byte_pair_tokenizer import BytePairTokenizer
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "language-model-corpus.jsonl"
 DEFAULT_OUT = ROOT / "artifacts" / "isaiah3d-small-lm.pt"
@@ -72,14 +77,14 @@ def load_corpus(path=DATA):
     return rows
 
 
-def make_stream(rows, split, stoi):
+def make_stream(rows, split, tokenizer):
     if split not in VALID_SPLITS:
         raise ValueError(f"Unknown split: {split}")
     selected = [row for row in rows if row["split"] == split]
     if not selected:
         raise ValueError(f"The {split} corpus split is empty.")
     text = "\n\n".join(f"User: {row['prompt']}\nAssistant: {row['response']}" for row in selected)
-    ids = [stoi.get(char, stoi["<unk>"]) for char in text]
+    ids = tokenizer.encode(text)
     if len(ids) < 2:
         raise ValueError(f"The {split} corpus split is too short to evaluate.")
     return torch.tensor(ids, dtype=torch.long)
@@ -184,7 +189,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--steps", type=int, default=600)
     parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--block-size", type=int, default=64)
+    parser.add_argument("--block-size", type=int, default=128)
+    parser.add_argument("--vocab-size", type=int, default=384)
+    parser.add_argument("--min-token-frequency", type=int, default=2)
     parser.add_argument("--width", type=int, default=32)
     parser.add_argument("--layers", type=int, default=1)
     parser.add_argument("--heads", type=int, default=4)
@@ -203,18 +210,19 @@ def main():
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     rows = load_corpus()
-    train_text = "\n\n".join(
+    train_documents = [
         f"User: {row['prompt']}\nAssistant: {row['response']}" for row in rows if row["split"] == "train"
+    ]
+    tokenizer = BytePairTokenizer.train(
+        train_documents, vocab_size=args.vocab_size, min_frequency=args.min_token_frequency
     )
-    vocab = ["<unk>"] + sorted(set(train_text))
-    stoi = {char: index for index, char in enumerate(vocab)}
-    streams = {split: make_stream(rows, split, stoi) for split in VALID_SPLITS}
+    streams = {split: make_stream(rows, split, tokenizer) for split in VALID_SPLITS}
     if len(streams["train"]) < args.block_size + 2:
         parser.error("Training corpus is too small for the selected context length.")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = SmallLanguageModel(
-        len(vocab), args.width, args.heads, args.layers, args.block_size, args.dropout
+        tokenizer.vocab_size, args.width, args.heads, args.layers, args.block_size, args.dropout
     ).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.01)
     train = streams["train"]
@@ -250,17 +258,19 @@ def main():
     test_loss = evaluate(model, streams["test"], args.block_size, device)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     checkpoint = {
-        "format": "isaiah3d-small-char-transformer-v2",
+        "format": "isaiah3d-small-byte-bpe-transformer-v3",
         "state_dict": best_state,
         "config": {
-            "vocab_size": len(vocab), "width": args.width, "heads": args.heads,
+            "vocab_size": tokenizer.vocab_size, "width": args.width, "heads": args.heads,
             "layers": args.layers, "block_size": args.block_size, "dropout": args.dropout,
         },
-        "vocab": vocab,
+        "tokenizer": tokenizer.to_dict(),
         "validation_loss": best_validation_loss,
         "test_loss": test_loss,
         "training_examples": sum(row["split"] == "train" for row in rows),
         "training_steps": args.steps,
+        "tokenizer_vocab_size": tokenizer.vocab_size,
+        "tokenizer_merges": len(tokenizer.merges),
         "seed": args.seed,
         "corpus_sha256": corpus_sha256(),
     }
@@ -270,6 +280,8 @@ def main():
         "device": device,
         "training_examples": checkpoint["training_examples"],
         "training_steps": args.steps,
+        "tokenizer_vocab_size": tokenizer.vocab_size,
+        "tokenizer_merges": len(tokenizer.merges),
         "best_validation_loss": best_validation_loss,
         "validation_perplexity": math.exp(min(20, best_validation_loss)),
         "held_out_test_loss": test_loss,
