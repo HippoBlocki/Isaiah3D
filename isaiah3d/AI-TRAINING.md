@@ -16,16 +16,16 @@ The current hand-authored benchmark has 116 training examples, 16 validation exa
 
 scripts/train_small_language_model.py implements a small decoder-only Transformer using PyTorch and a project-owned UTF-8 byte-pair tokenizer. The tokenizer learns merges from training examples only and retains all 256 base byte values, so unseen characters can still be represented. It does not call an external language-model API.
 
-- Reviewed starter corpus: data/language-model-corpus.jsonl (32 train, 8 validation, 8 held-out test examples).
+- Reviewed starter corpus: data/language-model-corpus.jsonl (81 train, 15 validation, 16 held-out test examples in the expanded starter corpus).
 - Install the optional dependency: python -m pip install -r requirements-training.txt.
 - Train locally: npm run ai:train:lm.
 - Generate a local sample: npm run ai:generate:lm -- --prompt "What is an STL file?".
 - Re-evaluate a saved checkpoint: npm run ai:evaluate:lm.
 - Run architecture and corpus tests: npm run test:ai:lm.
 
-The training script fits the byte-pair tokenizer on training examples only, checks the corpus schema and rejects duplicate prompts across data splits, retains the checkpoint with the best validation loss, records a SHA-256 corpus fingerprint, and evaluates the held-out test split only after selecting the validation checkpoint. The evaluator refuses to score a checkpoint against a changed corpus. Generation now rejects an input longer than the model's configured context instead of silently discarding the beginning of the prompt.
+The training script fits the byte-pair tokenizer on training examples only, checks the corpus schema and rejects duplicate prompts across data splits, uses a larger three-layer model by default, applies learning-rate warmup and cosine decay, retains the checkpoint with the best validation loss, records a SHA-256 corpus fingerprint and training metadata, and evaluates the held-out test split only after selecting the validation checkpoint. Generation supports top-k, nucleus (top-p), and repetition-penalty sampling. The evaluator refuses to score a checkpoint against a changed corpus. Generation now rejects an input longer than the model's configured context instead of silently discarding the beginning of the prompt.
 
-A previous 600-step CPU experiment on the 32-example starter corpus reached character-level loss near 3.0 in the earlier character-tokenized prototype on validation and test, but its generated samples were incoherent. The newer pipeline improves reproducibility and catches invalid experiments; it does not magically make the tiny model fluent. It remains experimental and is deliberately not connected to customer-facing replies or deployed.
+A previous 600-step CPU experiment on the original 32-example starter corpus reached character-level loss near 3.0 in the earlier character-tokenized prototype on validation and test, but its generated samples were incoherent. The newer pipeline improves reproducibility and catches invalid experiments; it does not magically make the tiny model fluent. It remains experimental and is deliberately not connected to customer-facing replies or deployed.
 
 ## 3. Automated checks
 
@@ -39,4 +39,4 @@ The current neural corpus is small and consists of original synthetic examples. 
 
 ## 5. What is still required for a capable independent assistant
 
-This is an early engineering foundation, not a finished general-purpose assistant. The next major work is to build a much larger and carefully sourced training corpus, move beyond character-level tokenization, train at a useful scale, add multi-turn instruction and context examples, and create broad held-out evaluations for factual accuracy, reasoning, coding, refusal behavior, and instruction-following. Results must be compared on data not used during training or tuning. Until those evaluations demonstrate reliable quality, the experimental neural model must not answer customers.
+This is an early engineering foundation, not a finished general-purpose assistant. The expanded 112-example starter corpus is still far too small to train a broadly capable assistant. The next major work is to build a much larger and carefully sourced training corpus, add multi-turn instruction and context examples, train at a useful scale, and create broad held-out evaluations for factual accuracy, reasoning, coding, refusal behavior, and instruction-following. Results must be compared on data not used during training or tuning. Until those evaluations demonstrate reliable quality, the experimental neural model must not answer customers.

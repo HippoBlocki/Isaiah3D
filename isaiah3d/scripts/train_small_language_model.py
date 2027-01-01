@@ -143,11 +143,22 @@ class SmallLanguageModel(nn.Module):
         return logits, loss
 
     @torch.no_grad()
-    def generate(self, idx, max_new_tokens=180, temperature=0.8):
+    def generate(
+        self, idx, max_new_tokens=160, temperature=0.7, top_k=40,
+        top_p=0.9, repetition_penalty=1.12, repetition_window=64
+    ):
         if max_new_tokens < 0:
             raise ValueError("max_new_tokens cannot be negative.")
         if temperature <= 0:
             raise ValueError("temperature must be greater than zero.")
+        if top_k < 0:
+            raise ValueError("top_k cannot be negative.")
+        if not 0 < top_p <= 1:
+            raise ValueError("top_p must be greater than zero and at most one.")
+        if repetition_penalty < 1:
+            raise ValueError("repetition_penalty must be at least one.")
+        if repetition_window < 1:
+            raise ValueError("repetition_window must be positive.")
         if idx.ndim != 2 or idx.size(1) < 1:
             raise ValueError("Generation prompt must contain at least one token.")
         if idx.size(1) > self.block_size:
@@ -159,7 +170,24 @@ class SmallLanguageModel(nn.Module):
         for _ in range(max_new_tokens):
             context = idx[:, -self.block_size:]
             logits, _ = self(context)
-            logits = logits[:, -1, :] / temperature
+            logits = logits[:, -1, :].clone() / temperature
+            if repetition_penalty > 1:
+                for batch_index in range(idx.size(0)):
+                    recent = torch.unique(idx[batch_index, -repetition_window:])
+                    selected = logits[batch_index, recent]
+                    logits[batch_index, recent] = torch.where(
+                        selected < 0, selected * repetition_penalty, selected / repetition_penalty
+                    )
+            if top_k and top_k < logits.size(-1):
+                threshold = torch.topk(logits, top_k, dim=-1).values[:, -1, None]
+                logits = logits.masked_fill(logits < threshold, float("-inf"))
+            if top_p < 1:
+                sorted_logits, sorted_indices = torch.sort(logits, descending=True, dim=-1)
+                sorted_probs = F.softmax(sorted_logits, dim=-1)
+                cumulative = torch.cumsum(sorted_probs, dim=-1)
+                remove = cumulative - sorted_probs >= top_p
+                sorted_logits = sorted_logits.masked_fill(remove, float("-inf"))
+                logits = torch.full_like(logits, float("-inf")).scatter(1, sorted_indices, sorted_logits)
             probs = F.softmax(logits, dim=-1)
             next_id = torch.multinomial(probs, num_samples=1)
             idx = torch.cat((idx, next_id), dim=1)
@@ -187,15 +215,18 @@ def evaluate(model, stream, block_size, device):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--steps", type=int, default=600)
+    parser.add_argument("--steps", type=int, default=3000)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--block-size", type=int, default=128)
-    parser.add_argument("--vocab-size", type=int, default=384)
+    parser.add_argument("--vocab-size", type=int, default=512)
     parser.add_argument("--min-token-frequency", type=int, default=2)
-    parser.add_argument("--width", type=int, default=32)
-    parser.add_argument("--layers", type=int, default=1)
+    parser.add_argument("--width", type=int, default=64)
+    parser.add_argument("--layers", type=int, default=3)
     parser.add_argument("--heads", type=int, default=4)
     parser.add_argument("--dropout", type=float, default=0.1)
+    parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--min-learning-rate", type=float, default=3e-5)
+    parser.add_argument("--warmup-steps", type=int, default=0, help="0 chooses a short warmup automatically")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--threads", type=int, default=1)
@@ -203,8 +234,10 @@ def main():
     args = parser.parse_args()
     if args.steps < 1 or args.batch_size < 1 or args.threads < 1:
         parser.error("steps, batch-size, and threads must be positive")
-    if args.eval_every < 0:
-        parser.error("eval-every cannot be negative")
+    if args.eval_every < 0 or args.warmup_steps < 0:
+        parser.error("eval-every and warmup-steps cannot be negative")
+    if args.learning_rate <= 0 or args.min_learning_rate < 0 or args.min_learning_rate > args.learning_rate:
+        parser.error("learning-rate must be positive and min-learning-rate must be between zero and learning-rate")
 
     torch.set_num_threads(args.threads)
     random.seed(args.seed)
@@ -224,13 +257,26 @@ def main():
     model = SmallLanguageModel(
         tokenizer.vocab_size, args.width, args.heads, args.layers, args.block_size, args.dropout
     ).to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.01)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=0.01)
     train = streams["train"]
     eval_every = args.eval_every or max(1, args.steps // 8)
+    warmup_steps = args.warmup_steps or max(1, min(100, args.steps // 20))
+    warmup_steps = min(warmup_steps, args.steps)
+    decay_steps = max(1, args.steps - warmup_steps)
     best_validation_loss = float("inf")
     best_state = None
+    best_step = 0
 
     for step in range(1, args.steps + 1):
+        if step <= warmup_steps:
+            current_lr = args.learning_rate * step / warmup_steps
+        else:
+            progress = min(1.0, (step - warmup_steps) / decay_steps)
+            current_lr = args.min_learning_rate + 0.5 * (args.learning_rate - args.min_learning_rate) * (
+                1 + math.cos(math.pi * progress)
+            )
+        for group in optimizer.param_groups:
+            group["lr"] = current_lr
         model.train()
         starts = torch.randint(0, len(train) - args.block_size - 1, (args.batch_size,))
         x = torch.stack([train[int(start):int(start) + args.block_size] for start in starts]).to(device)
@@ -249,6 +295,7 @@ def main():
             )
             if validation_loss < best_validation_loss:
                 best_validation_loss = validation_loss
+                best_step = step
                 best_state = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
 
     if best_state is None:
@@ -268,7 +315,10 @@ def main():
         "validation_loss": best_validation_loss,
         "test_loss": test_loss,
         "training_examples": sum(row["split"] == "train" for row in rows),
+        "training_tokens": len(train),
         "training_steps": args.steps,
+        "best_step": best_step,
+        "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
         "tokenizer_vocab_size": tokenizer.vocab_size,
         "tokenizer_merges": len(tokenizer.merges),
         "seed": args.seed,
@@ -280,6 +330,9 @@ def main():
         "device": device,
         "training_examples": checkpoint["training_examples"],
         "training_steps": args.steps,
+        "best_step": best_step,
+        "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
+        "training_tokens": len(train),
         "tokenizer_vocab_size": tokenizer.vocab_size,
         "tokenizer_merges": len(tokenizer.merges),
         "best_validation_loss": best_validation_loss,

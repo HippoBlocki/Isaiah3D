@@ -71,6 +71,20 @@ class SmallLanguageModelTests(unittest.TestCase):
             model.generate(tokens, temperature=0)
         with self.assertRaisesRegex(ValueError, "max_new_tokens"):
             model.generate(tokens, max_new_tokens=-1)
+        with self.assertRaisesRegex(ValueError, "top_k"):
+            model.generate(tokens, top_k=-1)
+        with self.assertRaisesRegex(ValueError, "top_p"):
+            model.generate(tokens, top_p=0)
+        with self.assertRaisesRegex(ValueError, "repetition_penalty"):
+            model.generate(tokens, repetition_penalty=0.5)
+
+    def test_generation_with_sampling_controls_returns_valid_tokens(self):
+        torch.manual_seed(9)
+        model = SmallLanguageModel(vocab_size=24, width=16, heads=2, layers=1, block_size=8, dropout=0).eval()
+        tokens = torch.tensor([[1, 2, 3]])
+        output = model.generate(tokens, max_new_tokens=5, top_k=4, top_p=0.9, repetition_penalty=1.1)
+        self.assertEqual(tuple(output.shape), (1, 8))
+        self.assertTrue(torch.all((output >= 0) & (output < 24)).item())
 
 
 if __name__ == "__main__":
