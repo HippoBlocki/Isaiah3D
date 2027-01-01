@@ -1,0 +1,48 @@
+name: Offline multilingual design regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/offline-multilingual-design.yml"
+      - "isaiah3d/lib/multilingual.js"
+      - "isaiah3d/lib/ai-brain.js"
+      - "isaiah3d/test/multilingual-generator.test.js"
+      - "isaiah3d/lib/text-normalization.js"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/offline-multilingual-design.yml"
+      - "isaiah3d/lib/multilingual.js"
+      - "isaiah3d/lib/ai-brain.js"
+      - "isaiah3d/test/multilingual-generator.test.js"
+      - "isaiah3d/lib/text-normalization.js"
+
+permissions:
+  contents: read
+
+jobs:
+  multilingual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.1"
+          cache: npm
+          cache-dependency-path: isaiah3d/package-lock.json
+      - name: Install locked dependencies
+        working-directory: isaiah3d
+        run: npm ci
+      - name: Check multilingual source syntax
+        run: |
+          node --check isaiah3d/lib/multilingual.js
+          node --check isaiah3d/lib/ai-brain.js
+          node --check isaiah3d/lib/text-normalization.js
+      - name: Run multilingual design and integration tests
+        working-directory: isaiah3d
+        run: npm run test:multilingual
+      - name: Run language normalization regression tests
+        working-directory: isaiah3d
+        run: npm run test:language
