@@ -482,7 +482,17 @@ assert.ok(dogCapeBounds[3] > 4, 'The cape must reach the shoulder/back attachmen
 const dogPack = scratch.generate('Create a dog wearing a backpack on its back', []);
 assert.equal(dogPack.unknown.length, 0, 'A dog wearing a backpack must be fully understood');
 assert.ok(dogPack.blueprint.acc.includes('pack'), 'The backpack must remain an attached accessory');
-const dogPackBounds = boundsForModel(dogPack);
+const dogPackBaseCounts = new Map();
+for (const part of plainDog.parts) {
+  const key = JSON.stringify(part);
+  dogPackBaseCounts.set(key, (dogPackBaseCounts.get(key) || 0) + 1);
+}
+const dogPackParts = dogPack.parts.filter((part) => {
+  const key = JSON.stringify(part), count = dogPackBaseCounts.get(key) || 0;
+  if (count > 0) { dogPackBaseCounts.set(key, count - 1); return false; }
+  return true;
+});
+const dogPackBounds = boundsForModel({ parts: dogPackParts });
 assert.ok(dogPackBounds[1] >= 30, 'The backpack must sit on the dog's upper back rather than near the tail or underneath the body');
 assert.ok(dogPackBounds[0] > -26, 'The backpack must not be placed at the tail tip');
 
