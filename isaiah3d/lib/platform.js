@@ -47,6 +47,9 @@ function makeFiles(db) {
     const CH = 1000000;
     return {
       put: (name, buf) => { const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf); db.prepare('DELETE FROM files WHERE name=?').run(name); const t = new Date().toISOString(); for (let i = 0, n = 0; i < u.length || n === 0; i += CH, n++) db.prepare('INSERT INTO files(name,part,data,created) VALUES(?,?,?,?)').run(name, n, (() => { const c = new Uint8Array(Math.min(CH, u.length - i)); c.set(u.subarray(i, i + CH)); return c.buffer; })(), t); },
+      putPart: (name, part, buf) => { const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf); db.prepare('INSERT INTO files(name,part,data,created) VALUES(?,?,?,?) ON CONFLICT(name,part) DO UPDATE SET data=excluded.data,created=excluded.created').run(name, part, u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength), new Date().toISOString()); },
+      getPart: (name, part) => { const r = db.prepare('SELECT data FROM files WHERE name=? AND part=?').get(name, part); return r ? Buffer.from(r.data) : null; },
+      info: (name) => { const r = db.prepare('SELECT COUNT(*) parts,COALESCE(SUM(LENGTH(data)),0) bytes FROM files WHERE name=?').get(name); return r?.parts ? r : null; },
       get: (name) => { const rows = db.prepare('SELECT data FROM files WHERE name=? ORDER BY part').all(name); return rows.length ? Buffer.concat(rows.map((r) => Buffer.from(r.data))) : null; },
       has: (name) => !!db.prepare('SELECT 1 x FROM files WHERE name=? AND part=0').get(name),
       del: (name) => { db.prepare('DELETE FROM files WHERE name=?').run(name); },
@@ -57,10 +60,13 @@ function makeFiles(db) {
   const UP = path.join(process.env.DATA_DIR || path.join(__dirname, '..', 'data'), 'uploads');
   const safe = (n) => path.join(UP, path.basename(n));
   return {
-    put: (name, buf) => fs.writeFileSync(safe(name), buf),
-    get: (name) => { try { return fs.readFileSync(safe(name)); } catch { return null; } },
-    has: (name) => fs.existsSync(safe(name)),
-    del: (name) => { try { fs.unlinkSync(safe(name)); } catch { /* already gone */ } },
+    put: (name, buf) => { for (const f of fs.readdirSync(UP).filter((x) => x.startsWith(path.basename(name) + '.part'))) { try { fs.unlinkSync(path.join(UP, f)); } catch {} } fs.writeFileSync(safe(name), buf); },
+    putPart: (name, part, buf) => fs.writeFileSync(safe(name) + '.part' + part, buf),
+    getPart: (name, part) => { try { return fs.readFileSync(safe(name) + '.part' + part); } catch { if (part === 0) { try { return fs.readFileSync(safe(name)); } catch {} } return null; } },
+    info: (name) => { const base = safe(name); try { return { parts: 1, bytes: fs.statSync(base).size }; } catch {} const parts = fs.readdirSync(UP).filter((x) => x.startsWith(path.basename(name) + '.part')).sort((a,b) => Number(a.split('.part').pop()) - Number(b.split('.part').pop())); return parts.length ? { parts: parts.length, bytes: parts.reduce((n,x)=>n+fs.statSync(path.join(UP,x)).size,0) } : null; },
+    get: (name) => { try { return fs.readFileSync(safe(name)); } catch { const parts = fs.readdirSync(UP).filter((x) => x.startsWith(path.basename(name) + '.part')).sort((a,b) => Number(a.split('.part').pop()) - Number(b.split('.part').pop())); if (!parts.length) return null; return Buffer.concat(parts.map((x) => fs.readFileSync(path.join(UP, x)))); } },
+    has: (name) => fs.existsSync(safe(name)) || fs.existsSync(safe(name) + '.part0'),
+    del: (name) => { try { fs.unlinkSync(safe(name)); } catch {} for (const f of fs.readdirSync(UP).filter((x) => x.startsWith(path.basename(name) + '.part'))) { try { fs.unlinkSync(path.join(UP, f)); } catch {} } },
     size: () => { try { return fs.readdirSync(UP).reduce((a, f) => a + fs.statSync(path.join(UP, f)).size, 0); } catch { return 0; } },
   };
 }
