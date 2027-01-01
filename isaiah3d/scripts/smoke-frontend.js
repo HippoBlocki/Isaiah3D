@@ -67,8 +67,10 @@ const computeSource = fs.readFileSync(path.join(pub, 'compute.js'), 'utf8');
 if (!computeSource.includes('const JOB_TIMEOUT_MS = 120000')
     || !computeSource.includes('waiting.set(id, { res, rej, worker, timer })')
     || !computeSource.includes('clearTimeout(job.timer)')
-    || !computeSource.includes('workers[index] = makeWorker(index)')) {
-  throw new Error('3D worker recovery check failed: jobs must time out and replace an unresponsive Worker.');
+    || !computeSource.includes('workerRestarts[index] >= 1')
+    || !computeSource.includes('workerUnavailable[index] = true')
+    || !computeSource.includes('replaceWorker(index, worker)')) {
+  throw new Error('3D worker recovery check failed: jobs must time out, replace a stuck Worker once, and stop retry loops.');
 }
 
 // Assert that versioned browser entry files are the exact products of the current
