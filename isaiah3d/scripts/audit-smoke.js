@@ -102,6 +102,7 @@ async function waitForServer() {
     const sharedLogin = await request('/api/admin/login', { body: { email: 'audit@example.invalid', password: 'Temporary-Audit-Password-123!', shared: true } });
     assert.match(sharedLogin.response.headers.get('set-cookie') || '', /Max-Age=43200(?:;|$)/, 'Shared-computer login cookie must expire after 12 hours');
     const state = await request('/api/admin/modelcreator', { token });
+    assert.ok(!output.includes('Model creator tables:'), 'Model Creator database initialization emitted a startup warning: ' + output.slice(-1000));
     assert.ok(Array.isArray(state.body.lessons) && Array.isArray(state.body.reports));
     passed.push('temporary admin setup, login and Model Creator state');
     for (const route of ['/api/admin/dashboard', '/api/admin/health', '/api/admin/ai', '/api/admin/products', '/api/admin/orders', '/api/admin/queue', '/api/admin/settings', '/api/admin/designs', '/api/admin/reviews', '/api/admin/requests']) {
