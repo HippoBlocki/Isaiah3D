@@ -21,6 +21,26 @@ class SmallLanguageModelTests(unittest.TestCase):
         self.assertFalse(prompts["train"] & prompts["test"])
         self.assertFalse(prompts["validation"] & prompts["test"])
 
+    def test_expanded_corpus_covers_all_four_knowledge_splits(self):
+        rows = load_corpus()
+        counts = {name: sum(row["split"] == name for row in rows) for name in ("train", "validation", "test")}
+        self.assertGreaterEqual(counts["train"], 280)
+        self.assertGreaterEqual(counts["validation"], 48)
+        self.assertGreaterEqual(counts["test"], 56)
+        prompts = {row["prompt"] for row in rows if row["split"] == "train"}
+        self.assertIn("What causes ocean tides?", prompts)
+        self.assertIn("What is opportunity cost?", prompts)
+        self.assertTrue(any("second-largest distinct number" in prompt for prompt in prompts))
+        self.assertTrue(any("correlation" in prompt.lower() for prompt in prompts))
+
+    def test_expanded_validation_and_test_sets_have_distinct_prompts(self):
+        rows = load_corpus()
+        validation = {" ".join(row["prompt"].casefold().split()) for row in rows if row["split"] == "validation"}
+        test = {" ".join(row["prompt"].casefold().split()) for row in rows if row["split"] == "test"}
+        self.assertEqual(len(validation), 48)
+        self.assertEqual(len(test), 56)
+        self.assertFalse(validation & test)
+
     def test_training_corpus_contains_multi_turn_context_examples(self):
         rows = load_corpus()
         multi_turn = [
