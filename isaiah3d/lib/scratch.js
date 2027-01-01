@@ -311,6 +311,8 @@ function understand(text, lessons = []) {
   };
   const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place', 'separate', 'lightningbolt', 'side', 'front', 'chest', 'head', 'leg', 'mouth', 'left', 'right']);
   const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null, features: requestedFeatures };
+  const layerReference = featureSource.match(/\b(?:over|on top of|on the outside of)\s+(?:(?:the|his|her|its)\s+)?(cape|backpack|scarf)\b/);
+  const layerReferenceKind = layerReference ? (layerReference[1] === 'backpack' ? 'pack' : layerReference[1]) : null;
   const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
   let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
   const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
@@ -349,6 +351,9 @@ function understand(text, lessons = []) {
     if (SIZE_UP.test(w) || SIZE_DOWN.test(w)) { pendAdj.push(w); continue; }
     const tk = traitKey(w);
     const ent = lookup(w), accE = ACC.get(w) || ACC.get(stem(w));
+    // Do not parse the second mention of a wearable support as a second accessory
+    // (for example, the final "cape" in "a cape with a badge over the cape").
+    if (accE && layerReferenceKind === accE.kind && bp.acc.some((existing) => existing.kind === accE.kind)) continue;
     /* accessories: after with/wearing/holding... and the subject already exists */
     if (accE && bp.subject && (CONNECT.has(connector) || connector === '')) { if (!(ent && !CONNECT.has(connector) && connector !== 'and')) { bp.acc.push({ ...accE, name: w, cnt: pendNum || 1, adj: pendAdj.slice() }); pendNum = 0; pendAdj = []; continue; } }
     if (tk && !(ent && !bp.subject && ['tower', 'ring', 'blade', 'base', 'stand', 'shell', 'body', 'roof'].indexOf(w) < 0)) {
