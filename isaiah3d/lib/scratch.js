@@ -178,6 +178,7 @@ bow|bow|top
 cape cloak robe|cape|back
 scarf|scarf|neck
 backpack|pack|back
+badge emblem medallion|badge|back
 sword blade dagger|sword|hand
 shield|shield|hand2
 staff|staff|hand\nwand|wand|hand\nspellbook book grimoire tome|book|hand
