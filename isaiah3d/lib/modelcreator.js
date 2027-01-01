@@ -260,7 +260,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
       const next = Math.max(1, Math.min(12, currentCount(part) + (tooFew ? 1 : -1)));
       add(countName(next) + ' ' + plural, (tooFew ? 'Increased' : 'Reduced') + ' the number of ' + plural + ' because the report said there were ' + (tooFew ? 'too few.' : 'too many.'));
     }
-    const tooSmall = new RegExp('\\b' + part + 's?\\b[^.!?]{0,35}\\b(?:too small|too short|too thin|hard to see|barely visible)\\b|\\b(?:too small|too short|too thin|hard to see|barely visible)\\b[^.!?]{0,35}\\b' + part + 's?\\b').test(t);
+    const tooSmall = new RegExp('\\b' + part + 's?\\b[^.!?]{0,35}\\b(?:too small|too thin|hard to see|barely visible)\\b|\\b(?:too small|too thin|hard to see|barely visible)\\b[^.!?]{0,35}\\b' + part + 's?\\b').test(t);
     const tooLarge = new RegExp('\\b' + part + 's?\\b[^.!?]{0,35}\\b(?:too big|too large|too long|too thick|too wide)\\b|\\b(?:too big|too large|too long|too thick|too wide)\\b[^.!?]{0,35}\\b' + part + 's?\\b').test(t);
     if (tooSmall) add('larger more visible ' + plural, 'Enlarged only the ' + plural + ' because the report identified that feature as too small or hard to see.');
     if (tooLarge) add('smaller more compact ' + plural, 'Reduced only the ' + plural + ' because the report identified that feature as too large.');
