@@ -49,6 +49,7 @@ on:
       - "isaiah3d/public/admin-feedback.js"
       - "isaiah3d/public/modelcreator-ui-feedback.js"
       - "isaiah3d/test/model-report-attempts.test.js"
+      - "isaiah3d/test/model-lesson-refresh.test.js"
       - "isaiah3d/package.json"
   workflow_dispatch:
 
