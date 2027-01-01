@@ -51,5 +51,8 @@
     "string_decoder": "^1.4.0",
     "util": "^0.12.5",
     "wrangler": "^4.171.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }
