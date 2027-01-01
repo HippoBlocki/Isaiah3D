@@ -13,7 +13,7 @@ const grab = async (url) => { const r = await fetch(url); if (!r.ok) throw new E
 
 async function run(file, w) {
   if (file === 'meshworker.js') { const F = sdf.buildMesh(w); return { bytes: w.preview ? previewmesh.fromFlat(F) : stl.flatToStl(F, w.name || 'model'), type: w.preview ? 'application/octet-stream' : 'model/stl' }; }
-  if (file === 'artworker.js') { const F = sdf.buildMesh({ parts: w.parts, shape: w.shape, s: w.s, off: w.off, tier: w.tier || 'high' }); return { bytes: render.renderPng(F, { color: w.color, yaw: -Math.PI / 2 + 0.55, pitch: 0.28, size: w.size || 560 }), type: 'image/png' }; }
+  if (file === 'artworker.js') { const F = sdf.buildMesh({ parts: w.parts, shape: w.shape, s: w.s, off: w.off, tier: w.tier || 'high', profile: w.profile || null }); return { bytes: render.renderPng(F, { color: w.color, yaw: -Math.PI / 2 + 0.55, pitch: 0.28, size: w.size || 560 }), type: 'image/png' }; }
   if (file === 'stlpreview') { const buf = await grab(w.url); return { bytes: previewmesh.fromFlat(previewmesh.stlToFlat(buf)), type: 'application/octet-stream' }; }
   if (file === 'pipeline-worker.js') {
     const photos = []; for (const p of w.photos) photos.push({ buf: await grab(p.url), label: p.label });
