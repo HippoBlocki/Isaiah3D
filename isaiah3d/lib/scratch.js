@@ -688,8 +688,10 @@ function generate(text, lessons = []) {
       transform = (part) => placeScaled(part, scale, target[0] - seat[0] * scale, target[1] - seat[1] * scale, target[2] - seat[2] * scale);
       interactionScales[i] = scale;
     } else if ((holdingLayout || eatingLayout || ridingLayout) && i === 0) {
-      /* Keep the primary subject at its authored origin. All secondary subjects
-         are positioned from its unshifted hand, mouth, or seat anchors. */
+      /* The primary subject remains at its authored scale and origin. Record
+         that scale too, so every subject in an interaction has a complete,
+         index-aligned interactionScales entry. */
+      interactionScales[i] = 1;
       shiftX = 0; shiftZ = 0;
     } else if (underLayout) {
       if (i === 1) shiftX = Math.max(12, Math.min(20, (built[0].o.A?.radius || 18) * .62));
