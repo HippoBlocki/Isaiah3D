@@ -48,6 +48,9 @@ assert.equal(animal.t.ears, 'floppy');
 assert.equal(animal.t.tail, 'curl');
 assert.equal(animal.size, 'small');
 
+const bunnyEars = check('Create a dog with bunny ears', { subjects: ['dog'] });
+assert.equal(bunnyEars.t.ears, 'long', 'bunny should still work as an ear-style modifier');
+
 const missingPart = check('Create a turtle without a tail', {});
 assert.equal(missingPart.t.tail, 'none');
 
