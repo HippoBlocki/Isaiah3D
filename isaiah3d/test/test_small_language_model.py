@@ -30,7 +30,7 @@ class SmallLanguageModelTests(unittest.TestCase):
         prompts = {row["prompt"] for row in rows if row["split"] == "train"}
         self.assertIn("What causes ocean tides?", prompts)
         self.assertIn("What is a cooperative business?", prompts)
-        self.assertTrue(any("second-largest distinct number" in prompt for prompt in prompts))
+        self.assertTrue(any("How can I count how many times each word appears" in prompt for prompt in prompts))
         self.assertTrue(any("confounding variable" in prompt.lower() for prompt in prompts))
 
     def test_expanded_validation_and_test_sets_have_distinct_prompts(self):
