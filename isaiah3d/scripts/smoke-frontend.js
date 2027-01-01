@@ -26,10 +26,14 @@ if (missing.length) {
 
 const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
 if (!html.includes('<div id="app">')
+    || !html.includes('data-boot-loading="1"')
+    || !html.includes('window.__BOOT_FALLBACK_TIMER')
+    || !html.includes('}, 20000);')
+    || !html.includes('id="boot-static-retry"')
     || !html.includes('<script type="module" src="/app-feedback.js"></script>')
     || html.indexOf('/theme-css.js') > html.indexOf('/app-feedback.js')
     || html.indexOf('/compute.js') > html.indexOf('/app-feedback.js')) {
-  throw new Error('Homepage shell check failed: required root or frontend startup scripts are missing or out of order.');
+  throw new Error('Homepage shell check failed: startup files or the static loading fallback are missing or out of order.');
 }
 for (const [, asset] of html.matchAll(/(?:src|href)="\/([^"]+)"/g)) {
   if (/^(?:style\.css|skin\.css|theme-css\.js|compute\.js|app-feedback\.js)$/.test(asset)
@@ -56,7 +60,7 @@ if (!appSource.includes('const safeSessionGet =')
 }
 const editorSource = fs.readFileSync(path.join(pub, 'editor.js'), 'utf8');
 if (!editorSource.includes('const safeRemoveSession =')
-    || /(?<!window\\.)sessionStorage\\.removeItem\\(/.test(editorSource)) {
+    || /(?<!window\.)sessionStorage\.removeItem\(/.test(editorSource)) {
   throw new Error('Site editor storage check failed: editor cleanup must not throw when browser storage is blocked.');
 }
 const computeSource = fs.readFileSync(path.join(pub, 'compute.js'), 'utf8');
