@@ -7,6 +7,7 @@ on:
       - 'isaiah3d/data/language-model-corpus.jsonl'
       - 'isaiah3d/lib/intent-*.js'
       - 'isaiah3d/lib/ai-brain.js'
+      - 'isaiah3d/lib/learn.js'
       - 'isaiah3d/lib/intent-model.json'
       - 'isaiah3d/scripts/*intent-model.js'
       - 'isaiah3d/scripts/*small_language_model.py'
@@ -15,6 +16,7 @@ on:
       - 'isaiah3d/test/test_small_language_model.py'
       - 'isaiah3d/test/text-normalization.test.js'
       - 'isaiah3d/test/multilingual-generator.test.js'
+      - 'isaiah3d/test/assistant-feedback-learning.test.js'
       - 'isaiah3d/package.json'
       - 'isaiah3d/requirements-training.txt'
       - 'isaiah3d/AI-TRAINING.md'
@@ -66,6 +68,9 @@ jobs:
       - name: Test multilingual prompt normalization
         working-directory: isaiah3d
         run: npm run test:multilingual
+      - name: Test reviewed assistant correction learning
+        working-directory: isaiah3d
+        run: npm run test:assistant-learning
 
   train-experimental-checkpoint:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[train-lm]')
