@@ -116,6 +116,12 @@ if (!worker.includes("const storeResponse = await env.STORE.get(env.STORE.idFrom
     || !worker.includes('Store temporarily unavailable')) {
   throw new Error('Cloudflare homepage recovery check failed: a failed root request must fall back to the static startup shell when available.');
 }
+if (!worker.includes("server.once('listening'")
+    || !worker.includes("within 10 seconds")
+    || !worker.includes("server.close(() => {})")
+    || !worker.includes("clearTimeout(timer)")) {
+  throw new Error('Cloudflare server startup check failed: a stalled Node listener must time out and close before retrying.');
+}
 for (const route of ["app.get('/api/store'", "app.get('/api/home'"]) {
   if (!server.includes(route)) throw new Error('Store API route is missing: ' + route);
 }
