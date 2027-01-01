@@ -473,17 +473,18 @@ const dogCapeParts = superDog.parts.filter((part) => {
   if (count > 0) { basePrimitiveCounts.set(key, count - 1); return false; }
   return true;
 });
-console.log('Dog cape geometry diagnostic', {
-  basePartCount: plainDog.parts.length,
-  generatedPartCount: superDog.parts.length,
-  generatedKinds: superDog.parts.reduce((out, p) => (out[p[0]] = (out[p[0]] || 0) + 1, out), {}),
-  addedKinds: dogCapeParts.reduce((out, p) => (out[p[0]] = (out[p[0]] || 0) + 1, out), {}),
-});
 assert.ok(dogCapeParts.filter(p => p[0] === 'w').length >= 6, 'A quadruped cape must include a dorsal panel and both draped side panels');
 assert.ok(dogCapeParts.filter(p => p[0] === 'k').length >= 10, 'The lightning bolt must add raised geometry on both cape sides');
 const dogCapeBounds = boundsForModel({ parts: dogCapeParts });
 assert.ok(dogCapeBounds[0] > -25, 'The cape must stop before the dog tail instead of being attached at the tail tip');
 assert.ok(dogCapeBounds[3] > 4, 'The cape must reach the shoulder/back attachment area');
+
+const dogPack = scratch.generate('Create a dog wearing a backpack on its back', []);
+assert.equal(dogPack.unknown.length, 0, 'A dog wearing a backpack must be fully understood');
+assert.ok(dogPack.blueprint.acc.includes('pack'), 'The backpack must remain an attached accessory');
+const dogPackBounds = boundsForModel(dogPack);
+assert.ok(dogPackBounds[1] >= 30, 'The backpack must sit on the dog's upper back rather than near the tail or underneath the body');
+assert.ok(dogPackBounds[0] > -26, 'The backpack must not be placed at the tail tip');
 
 const crabBounds=boundsForModel(detailedCrab);
 assert.ok(crabBounds[5]-crabBounds[2] > (crabBounds[3]-crabBounds[0])*.8, 'Crab silhouette must be broad across its shell, not a long generic insect body');
