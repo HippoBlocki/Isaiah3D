@@ -33,6 +33,19 @@ The first full CPU run completed all 3,000 training steps on the 157-example cor
 
 The full-checkpoint generation check for “Explain correlation and causation” completed without emitting visible answer text in the workflow log. The separate tiny smoke-checkpoint generation emitted non-readable output. Therefore this run does **not** demonstrate a useful generative capability or an improvement over the existing customer-facing assistant. Keep the checkpoint research-only; do not route customer messages to it. The checkpoint artifact from the completed run is available in the [GitHub Actions run](https://github.com/HippoBlocki/Isaiah3D/actions/runs/53077656221) for a limited retention period.
 
+### Response-only training run (January 1, 2027)
+
+The 196-example corpus completed a 1,200-step CPU training run using independent examples and assistant-response-only loss. The selected checkpoint was step 1,200 and contains 191,040 parameters. It trained on 14,659 response tokens (20,212 total prompt-context plus response tokens).
+
+- Assistant-response validation loss: 5.1554 (perplexity 173.37 across 2,147 response tokens).
+- Assistant-response held-out test loss: 5.1220 (perplexity 167.66 across 2,202 response tokens).
+- Full-stream held-out test loss: 5.4793 (perplexity 239.67).
+- The generation check for “Explain correlation and causation” produced garbled text, not a useful answer.
+
+All three workflow jobs passed, and the checkpoint artifact was uploaded. This is a successful training-pipeline result, **not** a successful assistant-quality result. Keep this model disconnected from customer replies. The precise metrics, corpus hash, generated sample, and artifact metadata are recorded in `reports/response-only-baseline-run-53078747341.json`. The artifact is retained only until January 15, 2027.
+
+These metrics are tokenizer-dependent diagnostics and must not be treated as a direct intelligence score or as directly comparable to runs with a different tokenizer, context length, dataset, or objective.
+
 ## 3. Automated checks
 
 The root workflow .github/workflows/isaiah3d-ai.yml runs the intent classifier, text-normalization tests, neural architecture/corpus tests, and a short train → evaluate → generate smoke test on GitHub Actions. It also supports manual dispatch. The neural job installs CPU-only PyTorch; it does not require a GPU.
