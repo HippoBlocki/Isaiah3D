@@ -224,7 +224,7 @@ def evaluate_responses(model, rows, split, tokenizer, block_size, device):
     total_loss, total_tokens = 0.0, 0
     with torch.no_grad():
         for row in selected:
-            prefix = f"User: {row['prompt']}\\nAssistant:"
+            prefix = f"User: {row['prompt']}\nAssistant:"
             prefix_ids = tokenizer.encode(prefix)
             response_ids = tokenizer.encode(" " + row["response"])
             if not response_ids:
