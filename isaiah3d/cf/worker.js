@@ -195,7 +195,10 @@ export default {
           console.error('Isaiah 3D asset response retry failed:', retryError?.message || retryError);
         }
       }
-      if (assetResponse.status !== 404) return assetResponse;
+      // A missing static file must remain a real 404. Passing it to Express
+      // would let the SPA catch-all return index.html for a missing JS/CSS file,
+      // hiding the broken asset and causing confusing browser parse failures.
+      return assetResponse;
     }
 
     const storeResponse = await env.STORE.get(env.STORE.idFromName('main')).fetch(request);
