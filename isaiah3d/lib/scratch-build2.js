@@ -578,8 +578,9 @@ function accessory(o, bp, a, i) {
       o.b(bx - 4, by + 1, 0, 8, 16 * S, 14 * S);
     }
   }
-  else if (a.kind === 'sword' || a.kind === 'staff' || a.kind === 'wand' || a.kind === 'book' || a.kind === 'axe' || a.kind === 'hammer' || a.kind === 'umbrella' || a.kind === 'flag' || a.kind === 'balloon' || a.kind === 'flower' || a.kind === 'heart' || a.kind === 'star' || a.kind === 'guitar' || a.kind === 'mug' || a.kind === 'shield' || a.kind === 'bone' || a.kind === 'held') {
-    const hnd = (a.at === 'hand2' ? A.hand2 : null) || A.hand || [0, 10, 14];
+  else if (a.kind === 'sword' || a.kind === 'staff' || a.kind === 'wand' || a.kind === 'book' || a.kind === 'axe' || a.kind === 'hammer' || a.kind === 'umbrella' || a.kind === 'flag' || a.kind === 'balloon' || a.kind === 'flower' || a.kind === 'heart' || a.kind === 'star' || a.kind === 'guitar' || a.kind === 'mug' || a.kind === 'shield' || a.kind === 'bone' || a.kind === 'badge' || a.kind === 'held') {
+    const requestedHand = a.at === 'hand2' ? A.hand2 : A.hand;
+    const hnd = requestedHand || (a.at === 'hand2' ? [A.hand?.[0] || 0, A.hand?.[1] || 10, -(A.hand?.[2] || A.side || 10)] : null) || [0, 10, 14];
     const gripSide = handSlot ? (handSlot % 2 ? 1 : -1) * Math.ceil(handSlot / 2) * 3.5 : 0;
     let hx2 = hnd[0] + gripSide, hy2 = hnd[1], hz = hnd[2] || (A.side || 10);
     // Explicit spatial phrases override the default hand anchor.
@@ -595,6 +596,14 @@ function accessory(o, bp, a, i) {
       hx2 = (A.rx || 24) * .48; hy2 = 9; hz = (A.side || A.rz || 12) * .72;
     } else if (a.position === 'head') {
       const head = A.head || [0, 28, 0]; hx2 = head[0]; hy2 = head[1]; hz = head[2] || 0;
+    } else if (a.position === 'back') {
+      const back = A.back || [0, A.backY || 20, 0];
+      hx2 = back[0] + (A.rx || 20) * .12;
+      hy2 = back[1] - (A.rz || 10) * .28;
+      hz = (A.rz || A.side || 12) * 1.28;
+    } else if (a.position === 'neck') {
+      const neck = A.neck || A.head || [0, 22, 0];
+      hx2 = neck[0]; hy2 = neck[1]; hz = (A.rz || A.side || 10) * 1.1;
     } else if (a.position === 'mouth') {
       const mouth = A.mouth || A.head || [0, 20, 0]; hx2 = mouth[0]; hy2 = mouth[1]; hz = mouth[2] || 0;
     }
@@ -648,6 +657,12 @@ function accessory(o, bp, a, i) {
       else if (a.shape === 'flat') o.b(hx2, hy2 + 7, hz, 8 * big, 6 * big, 1.8);
       else if (a.shape === 'rod') o.k([hx2, hy2 - 5, hz], [hx2, hy2 + 20 * big, hz], 2.1, 1.6);
       else o.b(hx2, hy2 + 7, hz, 4.5 * big, 8 * big, 4.5 * big);
+    }
+    else if (a.kind === 'badge') {
+      // Raised badge/emblem sits on the outer surface of the selected wearable layer.
+      o.c(hx2, hy2 + 1, hz, 4.8 * big, 1.8);
+      o.ring(hx2, hy2 + 1.2, hz + 1.7, 4.2 * big, .8, 12, 'xy', .8);
+      o.e(hx2, hy2 + 1.7, hz + 2.1, 2.1 * big, 2.1 * big, 1.1);
     }
     else if (a.kind === 'bone') { const m = A.mouth || [hx2, hy2, hz]; o.k([m[0] - 3, m[1], -7], [m[0] - 3, m[1], 7], 1.4, 1.4); for (const z of [1, -1]) o.e(m[0] - 3, m[1], z * 8, 2.2, 2.2, 2.2); }
   }
