@@ -125,6 +125,63 @@ async function waitForServer() {
     }
     passed.push('admin dashboard, health, catalog, orders and operations APIs');
 
+    // Exercise saved site-editor settings through the real admin/public APIs.
+    // This uses only the disposable DATA_DIR created for this audit process.
+    const siteBefore = await request('/api/admin/site-config', { token });
+    const siteLabel = 'CI site-editor persistence ' + Date.now();
+    const editKey = '__CI_SITE_EDITOR_TEXT__';
+    const deletedKey = '__CI_SITE_EDITOR_DELETED_TEXT__';
+    const siteTheme = {
+      ...siteBefore.body.theme,
+      colors: { ...(siteBefore.body.theme.colors || {}), neon: '#12abef' },
+      fontScale: 112
+    };
+    const siteEdits = {
+      ...(siteBefore.body.edits || {}),
+      [editKey]: { t: 'CI saved site-editor text' },
+      [deletedKey]: { t: '' }
+    };
+    const siteLayout = {
+      ...(siteBefore.body.layout || {}),
+      home: {
+        order: ['__ci-section-a__', '__ci-section-b__'],
+        hidden: ['__ci-hidden-section__'],
+        styles: { '__ci-section-a__': { bg: '#123456', pad: 160 } }
+      }
+    };
+    const siteSaved = await request('/api/admin/site-config', { token, method: 'PUT', body: {
+      theme: siteTheme, edits: siteEdits, layout: siteLayout, label: siteLabel
+    }});
+    assert.equal(siteSaved.body.theme.colors.neon, '#12abef', 'Site editor did not save the selected theme color');
+    assert.equal(siteSaved.body.theme.fontScale, 112, 'Site editor did not save the text scale');
+    assert.equal(siteSaved.body.edits[editKey]?.t, 'CI saved site-editor text', 'Site editor did not save an edited text value');
+    assert.equal(siteSaved.body.edits[deletedKey]?.t, '', 'Site editor did not preserve an explicit deleted-text marker');
+    assert.deepEqual(siteSaved.body.layout.home.order, ['__ci-section-a__', '__ci-section-b__'], 'Site editor did not save section order');
+    assert.ok(siteSaved.body.history.some(h => h.label === siteLabel), 'Site editor save was not recorded in undo history');
+
+    const siteAdminReload = await request('/api/admin/site-config', { token });
+    assert.equal(siteAdminReload.body.theme.colors.neon, '#12abef', 'Saved theme did not persist on a fresh admin read');
+    assert.equal(siteAdminReload.body.edits[editKey]?.t, 'CI saved site-editor text', 'Saved text did not persist on a fresh admin read');
+    assert.equal(siteAdminReload.body.edits[deletedKey]?.t, '', 'Deleted text marker did not persist on a fresh admin read');
+    assert.deepEqual(siteAdminReload.body.layout.home, siteLayout.home, 'Saved section layout did not persist on a fresh admin read');
+
+    const sitePublicReload = await request('/api/site-config');
+    assert.equal(sitePublicReload.body.theme.colors.neon, '#12abef', 'Public site config did not receive the saved theme');
+    assert.equal(sitePublicReload.body.edits[editKey]?.t, 'CI saved site-editor text', 'Public site config did not receive the saved text edit');
+    assert.equal(sitePublicReload.body.edits[deletedKey]?.t, '', 'Public site config did not preserve the deletion marker');
+    assert.deepEqual(sitePublicReload.body.layout.home, siteLayout.home, 'Public site config did not receive the saved page layout');
+
+    const originalVersion = siteSaved.body.history.find(h => h.label === siteLabel);
+    assert.ok(originalVersion?.id > 0, 'Site editor did not expose the pre-save version for restore');
+    const siteRestored = await request('/api/admin/site-config/restore', { token, body: { id: originalVersion.id }});
+    assert.deepEqual(siteRestored.body.theme, siteBefore.body.theme, 'Undo did not restore the original site theme');
+    assert.deepEqual(siteRestored.body.edits, siteBefore.body.edits, 'Undo did not restore the original text edits');
+    assert.deepEqual(siteRestored.body.layout, siteBefore.body.layout, 'Undo did not restore the original section layout');
+    const siteAfterUndo = await request('/api/site-config');
+    assert.deepEqual(siteAfterUndo.body.theme, siteBefore.body.theme, 'Public site did not return to its original theme after undo');
+    assert.ok(!Object.prototype.hasOwnProperty.call(siteAfterUndo.body.edits, editKey), 'Undo left the CI text edit visible');
+    passed.push('site-editor theme/text/deletion/layout persistence and undo through admin and public APIs');
+
     // Verify the admin health and dashboard endpoints stay bounded on a larger
     // disposable spool catalog. Spools are created and removed only in this CI DB.
     const serverAuditSource = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
