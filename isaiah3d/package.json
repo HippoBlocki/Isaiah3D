@@ -21,8 +21,9 @@
     "ai:train:lm:smoke": "python scripts/train_small_language_model.py --steps 8 --batch-size 2 --block-size 64 --vocab-size 384 --width 16 --layers 1 --heads 2 --output /tmp/isaiah3d-smoke-lm.pt",
     "ai:evaluate:lm:smoke": "python scripts/evaluate_small_language_model.py --checkpoint /tmp/isaiah3d-smoke-lm.pt",
     "ai:generate:lm:smoke": "python scripts/generate_small_language_model.py --checkpoint /tmp/isaiah3d-smoke-lm.pt --prompt 'Hi' --tokens 20 --top-k 20 --top-p 0.9",
-    "test:ai:full": "npm run test:ai && npm run test:language && npm run test:multilingual && npm run test:ai:lm",
+    "test:ai:full": "npm run test:ai && npm run test:language && npm run test:multilingual && npm run test:ai:lm && npm run test:assistant-learning",
     "test:model-reports": "node --test test/model-report-attempts.test.js && node --test test/model-lesson-refresh.test.js",
+    "test:assistant-learning": "node --test test/assistant-feedback-learning.test.js",
     "ai:train:lm:baseline": "python scripts/train_small_language_model.py --steps 3000 --batch-size 8 --block-size 256 --width 64 --layers 3 --heads 4 --output artifacts/isaiah3d-small-lm.pt",
     "test:frontend": "node scripts/smoke-frontend.js"
   },
