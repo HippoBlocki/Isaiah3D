@@ -109,4 +109,22 @@ const legShield = scratch.generate('Create a dog with a shield on its leg', []);
 assert.deepEqual(legShield.blueprint.accPositions, ['leg'], 'Leg placement must resolve to a leg anchor');
 assertOnePrintableMesh(legShield, 'Dog with leg-mounted shield');
 
+const leftGrip = scratch.generate('Create a person holding a sword in his left hand', []);
+assert.equal(leftGrip.unknown.length, 0, 'Left-hand grip wording must be understood');
+assert.deepEqual(leftGrip.blueprint.acc, ['sword'], 'Left-hand grip must retain one sword');
+assert.equal(leftGrip.blueprint.accPlacements[0].handSide, 'left', 'Sword must retain explicit left-hand intent');
+assert.equal(leftGrip.blueprint.accPlacements[0].at, 'hand2', 'Left-hand sword must use the second hand anchor');
+assertOnePrintableMesh(leftGrip, 'Person holding a sword in the left hand');
+
+const rightGrip = scratch.generate('Create a person holding a shield in his right hand', []);
+assert.equal(rightGrip.blueprint.accPlacements[0].handSide, 'right', 'Shield must retain explicit right-hand intent');
+assert.equal(rightGrip.blueprint.accPlacements[0].at, 'hand', 'Right-hand shield must use the primary hand anchor');
+
+const badgeOverCape = scratch.generate('Create a dog wearing a cape with a badge over the cape', []);
+assert.equal(badgeOverCape.unknown.length, 0, 'Layered accessory wording must be understood');
+assert.deepEqual(badgeOverCape.blueprint.acc, ['cape', 'badge'], 'Cape and badge must remain separate accessories');
+assert.equal(badgeOverCape.blueprint.accPlacements[1].layerOver, 'cape', 'Badge must be attached as a layer over the cape');
+assert.equal(badgeOverCape.blueprint.accPlacements[1].position, 'back', 'Badge over cape must use the cape back surface');
+assert.ok(addedParts(plainDog.parts, badgeOverCape.parts).some(p => p[0] === 'c'), 'Badge must add raised solid geometry');
+
 console.log('Accessory placement regression passed: upper-back cape, two-sided lightning emblem, backpack, and connected printable meshes.');
