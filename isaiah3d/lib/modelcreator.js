@@ -18,7 +18,7 @@ function init(db, q) {
   Q = q;
   db.exec(`CREATE TABLE IF NOT EXISTS model_lessons(id INTEGER PRIMARY KEY, phrase TEXT NOT NULL, fix_text TEXT DEFAULT '', arch TEXT DEFAULT 'auto', traits TEXT DEFAULT '{}', p TEXT DEFAULT '{}', image TEXT DEFAULT '', notes TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT, created_by TEXT DEFAULT '', uses INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS model_reports(id INTEGER PRIMARY KEY, prompt TEXT NOT NULL, note TEXT DEFAULT '', ref_image TEXT DEFAULT '', status TEXT DEFAULT 'open', n INTEGER DEFAULT 1, created TEXT, lesson_id INTEGER DEFAULT 0, taught_attempt_id INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS model_report_attempts(id INTEGER PRIMARY KEY, report_id INTEGER NOT NULL, attempt_no INTEGER NOT NULL, customer_note TEXT DEFAULT '', attempt_prompt TEXT DEFAULT '', attempt_reason TEXT DEFAULT '', attempt_directives TEXT DEFAULT '[]', attempt_how TEXT DEFAULT '[]', attempt_arch TEXT DEFAULT '', attempt_parts INTEGER DEFAULT 0, attempt_error TEXT DEFAULT '', created TEXT, attempt_strategy TEXT DEFAULT '', attempt_blueprint TEXT DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS model_report_attempts(id INTEGER PRIMARY KEY, report_id INTEGER NOT NULL, attempt_no INTEGER NOT NULL, customer_note TEXT DEFAULT '', attempt_prompt TEXT DEFAULT '', attempt_reason TEXT DEFAULT '', attempt_directives TEXT DEFAULT '[]', attempt_how TEXT DEFAULT '[]', attempt_arch TEXT DEFAULT '', attempt_parts INTEGER DEFAULT 0, attempt_error TEXT DEFAULT '', created TEXT, attempt_strategy TEXT DEFAULT '', attempt_blueprint TEXT DEFAULT '{}', attempt_model_json TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS model_unknown_words(word TEXT PRIMARY KEY, occurrences INTEGER DEFAULT 0, first_seen TEXT DEFAULT '', last_seen TEXT DEFAULT '', status TEXT DEFAULT 'unknown', meaning TEXT DEFAULT '', kind TEXT DEFAULT 'main', arch TEXT DEFAULT 'generic', taught_by TEXT DEFAULT '', taught_at TEXT DEFAULT '');`);
   Q = q;
   language.init(db, q);
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS model_unknown_words(word TEXT PRIMARY KEY, occurrence
     ['attempt_error', "TEXT DEFAULT ''"], ['attempted_at', "TEXT DEFAULT ''"], ['taught_attempt_id', 'INTEGER DEFAULT 0']
   ];
   for (const [name, type] of reportColumns) { try { db.exec('ALTER TABLE model_reports ADD COLUMN ' + name + ' ' + type); } catch { /* already present */ } }
-  for (const [name, type] of [['attempt_strategy', "TEXT DEFAULT ''"], ['attempt_blueprint', "TEXT DEFAULT '{}'" ]]) { try { db.exec('ALTER TABLE model_report_attempts ADD COLUMN ' + name + ' ' + type); } catch { /* already present */ } }
+  for (const [name, type] of [['attempt_strategy', "TEXT DEFAULT ''"], ['attempt_blueprint', "TEXT DEFAULT '{}'"], ['attempt_model_json', "TEXT DEFAULT '[]'"]]) { try { db.exec('ALTER TABLE model_report_attempts ADD COLUMN ' + name + ' ' + type); } catch { /* already present */ } }
   restoreLearnedWords();
   reset();
 }
@@ -385,19 +385,19 @@ function install(app, d) {
         result = {
           prompt: plan.prompt, reason: plan.reason, directives: plan.directives,
           how: (improved.how || []).concat(plan.reasons), arch: improved.arch,
-          parts: improved.parts?.length || 0, blueprint: improved.blueprint || {}, error: ''
+          parts: improved.parts?.length || 0, model: improved.parts || [], blueprint: improved.blueprint || {}, error: ''
         };
       } catch (error) {
         result.error = String(error?.message || error).slice(0, 300);
       }
       const attemptNo = attemptStart + variant;
-      const insertedAttempt = Q.run('INSERT INTO model_report_attempts(report_id,attempt_no,customer_note,attempt_prompt,attempt_reason,attempt_directives,attempt_how,attempt_arch,attempt_parts,attempt_error,created,attempt_strategy,attempt_blueprint) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      const insertedAttempt = Q.run('INSERT INTO model_report_attempts(report_id,attempt_no,customer_note,attempt_prompt,attempt_reason,attempt_directives,attempt_how,attempt_arch,attempt_parts,attempt_error,created,attempt_strategy,attempt_blueprint,attempt_model_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         reportId, attemptNo, note, result.prompt, result.reason, JSON.stringify(result.directives), JSON.stringify(result.how),
-        result.arch, result.parts, result.error, nowIso(), labels[variant], JSON.stringify(result.blueprint));
+        result.arch, result.parts, result.error, nowIso(), labels[variant], JSON.stringify(result.blueprint), JSON.stringify(result.model || []));
       candidates.push({
         id: Number(insertedAttempt.lastInsertRowid), count: attemptNo, strategy: labels[variant],
         prompt: result.prompt, reason: result.reason, directives: result.directives, how: result.how,
-        arch: result.arch, parts: result.parts, blueprint: result.blueprint, error: result.error
+        arch: result.arch, parts: result.parts, blueprint: result.blueprint, model: result.model || [], error: result.error
       });
     }
     const primary = candidates[0];
@@ -409,7 +409,7 @@ function install(app, d) {
   const state = () => ({
     reports: Q.all("SELECT * FROM model_reports WHERE status='open' ORDER BY n DESC, id DESC LIMIT 100").map((r) => ({
       ...r, attempt_directives: J(r.attempt_directives, []), attempt_how: J(r.attempt_how, []), attempt_blueprint: J(r.attempt_blueprint, {}),
-      attempt_history: Q.all('SELECT * FROM model_report_attempts WHERE report_id=? ORDER BY attempt_no DESC LIMIT 30', r.id).map((a) => ({ ...a, attempt_directives: J(a.attempt_directives, []), attempt_how: J(a.attempt_how, []), attempt_blueprint: J(a.attempt_blueprint, {}) }))
+      attempt_history: Q.all('SELECT * FROM model_report_attempts WHERE report_id=? ORDER BY attempt_no DESC LIMIT 30', r.id).map((a) => ({ ...a, attempt_directives: J(a.attempt_directives, []), attempt_how: J(a.attempt_how, []), attempt_blueprint: J(a.attempt_blueprint, {}), attempt_model: J(a.attempt_model_json, []) }))
     })),
     lessons: Q.all('SELECT * FROM model_lessons ORDER BY id DESC').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) })),
     words: [...scratch.LEX.keys()].length,
