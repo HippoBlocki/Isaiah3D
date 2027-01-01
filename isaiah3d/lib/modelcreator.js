@@ -281,7 +281,8 @@ function build(prompt, draft) {
   if (memo.has(key)) { const cached = memo.get(key); if (!draft) trackUnknownWords(cached.unknown); return cached; }
   const g = scratch.generate(String(prompt || ''), L);
   if (!draft) trackUnknownWords(g.unknown);
-  g.key = crypto.createHash('sha1').update(JSON.stringify([g.parts, g.cuts])).digest('hex').slice(0, 16);
+  // Include the semantic blueprint as well as mesh primitives. A newly approved lesson can change requested traits even when the current primitive list happens to serialize identically; clients must not reuse the previous preview in that case.
+  g.key = crypto.createHash('sha1').update(JSON.stringify([g.parts, g.cuts, g.blueprint])).digest('hex').slice(0, 16);
   if (!draft) for (const a of g.applied || []) { try { if (a && a.id) Q.run('UPDATE model_lessons SET uses=uses+1 WHERE id=?', a.id); } catch { /* counter only */ } }
   memo.set(key, g); if (memo.size > 200) memo.delete(memo.keys().next().value);
   return g;
