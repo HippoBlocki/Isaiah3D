@@ -117,6 +117,50 @@ async function waitForServer() {
     assert.ok(products.body.some(p => p.id === product.body.id), 'New product missing from admin list');
     const publicBeforeDelete = await request('/api/products?q=Automated%20Audit%20Product');
     assert.ok(publicBeforeDelete.body.items.some(p => p.id === product.body.id), 'Published test product did not appear in the public catalog');
+
+    // Force the FTS-to-LIKE fallback with a substring that is not a token prefix.
+    // All fixtures are disposable and live only in this smoke-test database.
+    assert.equal(core.FTS_ON(), true, 'This regression requires the FTS5 path to be available');
+    const categoryAResult = await request('/api/admin/categories', { token, body: { name: 'Audit Fallback Category A' }});
+    const categoryBResult = await request('/api/admin/categories', { token, body: { name: 'Audit Fallback Category B' }});
+    const categoryCResult = await request('/api/admin/categories', { token, body: { name: 'Audit Fallback Category C' }});
+    const categoryRows = await request('/api/admin/categories', { token });
+    const categoryA = categoryRows.body.find(c => c.id === categoryAResult.body.id);
+    const categoryB = categoryRows.body.find(c => c.id === categoryBResult.body.id);
+    const categoryC = categoryRows.body.find(c => c.id === categoryCResult.body.id);
+    assert.ok(categoryA?.slug && categoryB?.slug && categoryC?.slug, 'Search fallback fixture categories were not created');
+    const fallbackProductIds = [];
+    async function addFallbackProduct(label, options = {}) {
+      const created = await request('/api/admin/products', { token, body: {
+        name: 'Audit Fallback ' + label,
+        description: 'Disposable audit fallback search fixture',
+        status: 'published', material: 'PLA', shape: 'figurine', size_mm: 40, detail: 'low',
+        colors: [options.color || 'Blue'], qualities: ['standard'],
+        stock: options.stock ?? 3, limited: options.limited ?? true,
+        made_to_order: false, category_id: options.categoryId,
+        price_override: true, price: options.price ?? 12.5
+      }});
+      assert.ok(created.body.id > 0, 'Could not create fallback fixture: ' + label);
+      fallbackProductIds.push(created.body.id);
+      return created.body.id;
+    }
+    const filterTarget = await addFallbackProduct('Target', { categoryId: categoryAResult.body.id });
+    await addFallbackProduct('Wrong Category', { categoryId: categoryBResult.body.id });
+    await addFallbackProduct('Wrong Limited Status', { categoryId: categoryAResult.body.id, limited: false });
+    await addFallbackProduct('Wrong Price', { categoryId: categoryAResult.body.id, price: 30 });
+    await addFallbackProduct('Wrong Color', { categoryId: categoryAResult.body.id, color: 'Red' });
+    const filteredFallback = await request('/api/products?q=udit&category=' + encodeURIComponent(categoryA.slug) + '&status=limited&min=10&max=15&color=Blue');
+    assert.deepEqual(filteredFallback.body.items.map(p => p.id), [filterTarget], 'FTS fallback must retain category, limited-status, price and color filters');
+
+    const availableTarget = await addFallbackProduct('Available Stock', { categoryId: categoryCResult.body.id, limited: false, stock: 2 });
+    await addFallbackProduct('Unavailable Stock', { categoryId: categoryCResult.body.id, limited: false, stock: 0 });
+    const availabilityFallback = await request('/api/products?q=udit&category=' + encodeURIComponent(categoryC.slug) + '&min=10&max=15&color=Blue&availability=in_stock');
+    assert.deepEqual(availabilityFallback.body.items.map(p => p.id), [availableTarget], 'FTS fallback must retain the in-stock availability filter');
+    for (const id of fallbackProductIds) await request('/api/admin/products/' + id, { token, method: 'DELETE' });
+    for (const id of [categoryAResult.body.id, categoryBResult.body.id, categoryCResult.body.id]) {
+      await request('/api/admin/categories/' + id, { token, method: 'DELETE' });
+    }
+    passed.push('FTS-to-LIKE catalog fallback preserves category, status, price, color and in-stock filters');
     await request('/api/admin/recent-prints', { token, body: { product_id: product.body.id, image: '/audit-placeholder.jpg', caption: 'Audit print' }});
     const homeBeforeDelete = await request('/api/home');
     assert.ok(homeBeforeDelete.body.prints.some(p => p.name === 'Automated Audit Product'), 'Recent-print entry was not visible before deletion');
