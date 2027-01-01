@@ -11,6 +11,8 @@ on:
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
       - "isaiah3d/scripts/modelcreator-understanding-test.js"
       - "isaiah3d/lib/core.js"
+      - "isaiah3d/lib/learn.js"
+      - "isaiah3d/test/assistant-feedback-learning.test.js"
       - "isaiah3d/server.js"
       - "isaiah3d/scripts/audit-smoke.js"
       - "isaiah3d/scripts/smoke-frontend.js"
@@ -85,6 +87,9 @@ jobs:
       - name: Test automatic model improvement candidates
         working-directory: isaiah3d
         run: npm run test:model-reports
+      - name: Test reviewed customer-assistant correction learning
+        working-directory: isaiah3d
+        run: npm run test:assistant-learning
       - name: Build cache-busted feedback UI assets
         working-directory: isaiah3d
         run: node scripts/build-feedback-assets.js
@@ -99,6 +104,7 @@ jobs:
           node --check isaiah3d/lib/scratch.js
           node --check isaiah3d/lib/character-vocabulary.js
           node --check isaiah3d/lib/model-catalog.js
+          node --check isaiah3d/lib/learn.js
           node --check isaiah3d/lib/aikb.js
           node --check isaiah3d/lib/assistant.js
           node --check isaiah3d/lib/assistant-extra.js
