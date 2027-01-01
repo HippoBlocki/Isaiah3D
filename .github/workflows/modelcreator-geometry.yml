@@ -5,60 +5,12 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
-      - "isaiah3d/lib/scratch-build.js"
-      - "isaiah3d/lib/scratch-build2.js"
-      - "isaiah3d/lib/scratch.js"
-      - "isaiah3d/scripts/modelcreator-geometry-test.js"
-      - "isaiah3d/scripts/modelcreator-understanding-test.js"
-      - "isaiah3d/lib/core.js"
-      - "isaiah3d/server.js"
-      - "isaiah3d/scripts/audit-smoke.js"
-      - "isaiah3d/scripts/smoke-frontend.js"
-      - "isaiah3d/public/**"
-      - "isaiah3d/cf/worker.js"
-      - "isaiah3d/package.json"
-      - "isaiah3d/package-lock.json"
+      - "isaiah3d/**"
   push:
     branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests, fix/automatic-model-feedback-loop, fix/ensure-live-feedback-browser-assets, fix/held-object-composition, feat/expanded-character-and-scene-vocabulary, fix/species-specific-character-shapes, feature/expanded-model-catalog, fix/model-separation-and-human-poses]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
-      - "isaiah3d/lib/scratch-build.js"
-      - "isaiah3d/lib/scratch-build2.js"
-      - "isaiah3d/lib/scratch.js"
-      - "isaiah3d/lib/scratch-build.js"
-      - "isaiah3d/lib/character-vocabulary.js"
-      - "isaiah3d/lib/model-catalog.js"
-      - "isaiah3d/lib/character-vocabulary.js"
-      - "isaiah3d/lib/sdf.js"
-      - "isaiah3d/scripts/modelcreator-geometry-test.js"
-      - "isaiah3d/scripts/modelcreator-understanding-test.js"
-      - "isaiah3d/scripts/audit-smoke.js"
-      - "isaiah3d/public/modelcreator-ui.js"
-      - "isaiah3d/public/app.js"
-      - "isaiah3d/public/compute.js"
-      - "isaiah3d/wrangler.jsonc"
-      - "isaiah3d/lib/modelcreator.js"
-      - "isaiah3d/lib/aikb.js"
-      - "isaiah3d/lib/assistant.js"
-      - "isaiah3d/lib/assistant-extra.js"
-      - "isaiah3d/scripts/assistant-quality-test.js"
-      - "isaiah3d/server.js"
-      - "isaiah3d/public/admin.js"
-      - "isaiah3d/public/gen-worker.js"
-      - "isaiah3d/lib/browser-gen.js"
-      - "isaiah3d/scripts/build-gen.js"
-      - "isaiah3d/scripts/build-feedback-assets.js"
-      - "isaiah3d/scripts/postinstall.js"
-      - "isaiah3d/lib/shared-vocabulary.js"
-      - "isaiah3d/lib/design-safety.js"
-      - "isaiah3d/scripts/shared-vocabulary-test.js"
-      - "isaiah3d/public/index.html"
-      - "isaiah3d/public/app-feedback.js"
-      - "isaiah3d/public/admin-feedback.js"
-      - "isaiah3d/public/modelcreator-ui-feedback.js"
-      - "isaiah3d/test/model-report-attempts.test.js"
-      - "isaiah3d/test/model-lesson-refresh.test.js"
-      - "isaiah3d/package.json"
+      - "isaiah3d/**"
   workflow_dispatch:
 
 permissions:
@@ -70,6 +22,7 @@ concurrency:
 
 jobs:
   geometry:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
