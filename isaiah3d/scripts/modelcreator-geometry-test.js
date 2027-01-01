@@ -463,7 +463,22 @@ assert.equal(superDog.blueprint.features.capeOnBack, true, 'The explicit on-his-
 assert.equal(superDog.blueprint.features.lightningBolt, true, 'The lightning-bolt emblem must be retained as a feature');
 assert.ok(superDog.blueprint.builtFeatures.includes('cape anchored across the upper back behind the shoulders, clear of the tail'), 'Cape placement must be recorded as an upper-back attachment');
 assert.ok(superDog.blueprint.builtFeatures.includes('raised lightning bolt emblem attached to the cape surface'), 'The lightning bolt must be recorded as cape geometry');
-const dogCapeParts = superDog.parts.slice(plainDog.parts.length);
+const basePrimitiveCounts = new Map();
+for (const part of plainDog.parts) {
+  const key = JSON.stringify(part);
+  basePrimitiveCounts.set(key, (basePrimitiveCounts.get(key) || 0) + 1);
+}
+const dogCapeParts = superDog.parts.filter((part) => {
+  const key = JSON.stringify(part), count = basePrimitiveCounts.get(key) || 0;
+  if (count > 0) { basePrimitiveCounts.set(key, count - 1); return false; }
+  return true;
+});
+console.log('Dog cape geometry diagnostic', {
+  basePartCount: plainDog.parts.length,
+  generatedPartCount: superDog.parts.length,
+  generatedKinds: superDog.parts.reduce((out, p) => (out[p[0]] = (out[p[0]] || 0) + 1, out), {}),
+  addedKinds: dogCapeParts.reduce((out, p) => (out[p[0]] = (out[p[0]] || 0) + 1, out), {}),
+});
 assert.ok(dogCapeParts.filter(p => p[0] === 'w').length >= 6, 'A quadruped cape must include a dorsal panel and both draped side panels');
 assert.ok(dogCapeParts.filter(p => p[0] === 'k').length >= 10, 'The lightning bolt must add raised geometry on both cape sides');
 const dogCapeBounds = boundsForModel({ parts: dogCapeParts });
