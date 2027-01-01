@@ -348,7 +348,9 @@ function understand(text, lessons = []) {
     }
     if (COLORS.has(w) || STOP.has(w)) { if (SIZE_UP.test(w) || SIZE_DOWN.test(w)) pendAdj.push(w); continue; }
     let f = FLAGS.find(([re]) => re.test(w)); if (f) { bp.flags[f[1]] = true; continue; }
-    if (STYLE_WORDS[w]) { const [k, v] = STYLE_WORDS[w]; bp.t[k] = v; continue; }
+    // "Bunny" is both a rabbit alias and an ear-style adjective. Prefer the
+    // noun when no subject exists, but still accept phrases such as "bunny ears".
+    if (STYLE_WORDS[w] && (bp.subject || !LEX.has(w) || traitKey(tok[i + 1] || ''))) { const [k, v] = STYLE_WORDS[w]; bp.t[k] = v; continue; }
     const g = GLOBAL_ADJ.find(([re]) => re.test(w)); if (g) { pendAdj.push(w); continue; }
     if (SIZE_UP.test(w) || SIZE_DOWN.test(w)) { pendAdj.push(w); continue; }
     const tk = traitKey(w);
