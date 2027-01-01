@@ -9,7 +9,10 @@ function parse(prompt) {
 function check(prompt, expected) {
   const bp = parse(prompt);
   for (const [key, value] of Object.entries(expected)) {
-    assert.deepEqual(bp[key], value, prompt + ' -> ' + key);
+    const actual = key === 'subjects'
+      ? bp.subjects.map((subject) => subject.word || subject.name)
+      : bp[key];
+    assert.deepEqual(actual, value, prompt + ' -> ' + key);
   }
   assert.ok(bp.subjects.length >= 1, prompt + ' should retain its main subject');
   return bp;
