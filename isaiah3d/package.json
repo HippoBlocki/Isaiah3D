@@ -25,7 +25,7 @@
     "test:model-reports": "node --test test/model-report-attempts.test.js && node --test test/model-lesson-refresh.test.js",
     "ai:train:lm:baseline": "python scripts/train_small_language_model.py --steps 4000 --batch-size 8 --block-size 192 --vocab-size 1024 --width 96 --layers 4 --heads 4 --output artifacts/isaiah3d-small-lm.pt",
     "test:frontend": "node scripts/smoke-frontend.js",
-    "ai:evaluate:lm:benchmark": "python scripts/generate_training_benchmark.py --samples-per-domain 2 --tokens 72"
+    "ai:evaluate:lm:benchmark": "python scripts/generate_training_benchmark.py --samples-per-domain 2 --tokens 72 --output artifacts/held-out-generation-benchmark.json"
   },
   "engines": {
     "node": ">=22.13"
