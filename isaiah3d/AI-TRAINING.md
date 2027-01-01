@@ -52,6 +52,10 @@ The expanded corpus has 285 training, 48 validation, and 56 held-out test exampl
 
 The CI workflow now generates answers for held-out prompts from four domains—coding, science, reasoning, and general knowledge—and prints each generated answer beside its reference answer for review. This is a qualitative benchmark, not an automatic pass/fail intelligence score. Token-level loss and perplexity remain supporting diagnostics; human review is required to assess correctness, usefulness, and instruction following.
 
+### Pre-training verification (January 1, 2027)
+
+The corrected 389-example corpus passed its integrity and topic-coverage tests. The neural CI job passed all 16 unit tests, the short train-and-save smoke checkpoint, checkpoint re-evaluation, and the generation-interface check; the intent-model job also passed. The full expanded-corpus experiment uses 4,000 CPU training steps, batch size 8, context length 192, vocabulary size 1,024, width 96, four Transformer layers, and four attention heads. The best checkpoint is selected by assistant-response validation loss.
+
 ## 3. Automated checks
 
 The root workflow .github/workflows/isaiah3d-ai.yml runs the intent classifier, text-normalization tests, neural architecture/corpus tests, and a short train → evaluate → generate smoke test on GitHub Actions. It also supports manual dispatch. The neural job installs CPU-only PyTorch; it does not require a GPU.
