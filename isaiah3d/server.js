@@ -890,7 +890,7 @@ app.get('/api/art/:slug.png', wrap(async (req, res) => {
 const stlCache = new Map(); let masterBusy = false;
 async function detailedStl(spec, name) {
   const tier = ['low', 'medium', 'high', 'ultra', 'master'].includes(spec.detail) ? spec.detail : 'high';
-  const job = shapeJob({ shape: spec.shape, prompt: spec.prompt, draft: spec.draft, dims_mm: spec.dims_mm, size_mm: spec.size_mm, detail: tier === 'ultra' || tier === 'master' ? 'high' : tier, material: spec.material }); const key = JSON.stringify([job.shape, job.key, spec.size_mm, spec.dims_mm, tier]);
+  const job = shapeJob({ shape: spec.shape, prompt: spec.prompt, draft: spec.draft, dims_mm: spec.dims_mm, size_mm: spec.size_mm, detail: tier === 'ultra' || tier === 'master' ? 'high' : tier, material: spec.material }); const key = JSON.stringify([job.shape, job.key, job.profile, spec.size_mm, spec.dims_mm, tier]);
   if (stlCache.has(key)) return stlCache.get(key);
   if (tier === 'master') { if (masterBusy) throw bad('Another Master-detail model is being built right now. Please try again in about a minute.', 429); masterBusy = true; }
   try {
@@ -919,7 +919,7 @@ app.post('/api/design/stl', wrap(async (req, res) => {
 const prevCache = new Map();
 async function previewBin(spec, lod, file) {
   const tier = lod === 'low' ? 'low' : 'high';
-  const job = shapeJob({ shape: spec.shape, prompt: spec.prompt, draft: spec.draft, dims_mm: spec.dims_mm, size_mm: spec.size_mm, detail: 'high', material: spec.material }); const key = file ? 'f:' + file : JSON.stringify([job.shape, job.key, spec.size_mm, spec.dims_mm, tier]);
+  const job = shapeJob({ shape: spec.shape, prompt: spec.prompt, draft: spec.draft, dims_mm: spec.dims_mm, size_mm: spec.size_mm, detail: 'high', material: spec.material }); const key = file ? 'f:' + file : JSON.stringify([job.shape, job.key, job.profile, spec.size_mm, spec.dims_mm, tier]);
   if (prevCache.has(key)) return prevCache.get(key);
   let buf;
   if (file && CF) throw Object.assign(new Error('browser'), { status: 501, computeJob: { file: 'stlpreview', data: { url: '/uploads/' + file } } });
@@ -992,7 +992,7 @@ app.post('/api/admin/spools-bulk', adminRoute('filament', (req, res) => {
    extra pictures of that model. Nothing is fetched from other websites. */
 const Worker = CF ? null : require(['worker', 'threads'].join('_')).Worker;
 const inWorker = (file, data) => CF ? Promise.reject(Object.assign(new Error('This is built in your browser on this version of the site.'), { status: 501, computeJob: { file, data } })) : new Promise((resolve, reject) => { const w = new Worker(path.join(__dirname, 'lib', file), { workerData: data }); let done = false; w.once('message', (m) => { done = true; resolve(m); }); w.once('error', reject); w.once('exit', () => { if (!done) reject(new Error('The model builder stopped. Please try again.')); }); });
-const shapeJob = (p) => { const e = core.estimate({ shape: p.shape, prompt: p.prompt, draft: p.draft, dims_mm: p.dims_mm, size_mm: p.size_mm, detail: p.detail, material: p.material }); const base = core.partsFor({ shape: p.shape, prompt: p.prompt, draft: p.draft }).parts[0]; const s = e.parts[0][4] / base[4]; return { parts: e.parts, cuts: e.cuts, key: e.scratch_key || '', shape: p.shape, s, off: [e.parts[0][1] - s * base[1], e.parts[0][2] - s * base[2], e.parts[0][3] - s * base[3]] }; };
+const shapeJob = (p) => { const e = core.estimate({ shape: p.shape, prompt: p.prompt, draft: p.draft, dims_mm: p.dims_mm, size_mm: p.size_mm, detail: p.detail, material: p.material }); const base = core.partsFor({ shape: p.shape, prompt: p.prompt, draft: p.draft }).parts[0]; const s = e.parts[0][4] / base[4]; return { parts: e.parts, cuts: e.cuts, profile: e.generator_profile || null, key: e.scratch_key || '', shape: p.shape, s, off: [e.parts[0][1] - s * base[1], e.parts[0][2] - s * base[2], e.parts[0][3] - s * base[3]] }; };
 const busy = new Set();
 const b64buf = (x) => (typeof x === 'string' ? Buffer.from(x, 'base64') : Buffer.from(x));
 const ownMine = (p) => { const mine = J(p.ai_images); const own = J(p.images).filter((u) => /^\/uploads\/[\w.-]+$/.test(u) && !mine.includes(u)); return { mine, own }; };
