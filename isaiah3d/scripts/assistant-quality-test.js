@@ -113,9 +113,6 @@ assert.match(res.reply, /free to use/i);
 assert.match(res.reply, /physical print free/i);
 
 
-res = result();
-assert.equal(assistant.faq('Is the AI assistant free, and does that mean the physical print is free?', res), true);
-assert.match(res.reply, /free to use/i);
-assert.match(res.reply, /physical print free/i);
+
 
 console.log('Assistant quality regression tests passed.');
