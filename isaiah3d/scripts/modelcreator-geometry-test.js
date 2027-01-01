@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const scratch = require('../lib/scratch');
 const modelcreator = require('../lib/modelcreator');
 const core = require('../lib/core');
-const { buildMesh } = require('../lib/sdf');
+const { buildMesh, RES } = require('../lib/sdf');
 const render = require('../lib/render');
 const fs = require('node:fs');
 
@@ -132,6 +132,7 @@ const artWorkerSource = fs.readFileSync(require.resolve('../lib/artworker.js'), 
 assert.ok(sdfSource.includes("tier = 'high'"), 'New production meshes must default to high geometric detail');
 assert.ok(browserGenSource.includes("tier: w.tier || 'high'"), 'Browser preview rendering must default to high geometric detail');
 assert.ok(artWorkerSource.includes("tier: w.tier || 'high'"), 'Server preview rendering must default to high geometric detail');
+assert.ok(RES[2] >= 180 && RES[3] >= 220, 'High and Ultra detail must use the denser geometry sampling grid');
 const computeSource = fs.readFileSync(require.resolve('../public/compute.js'), 'utf8');
 assert.ok(computeSource.includes('i3d-gen-v3'), 'Browser generation cache must be versioned so old previews cannot override updated model code');
 assert.ok(reportServer.includes("app.post('/api/design/report'"), 'Report submission endpoint is missing');
@@ -488,7 +489,7 @@ for (const item of cases) {
     const coneCount = g.parts.filter(p => p[0] === 'n').length;
     assert.equal(coneCount, 4, 'A plain castle should have its four corner caps and no extra central spire');
   }
-  const mesh = buildMesh({ parts: g.parts, cuts: g.cuts, shape: 'scratch', tier: 'low' });
+  const mesh = buildMesh({ parts: g.parts, cuts: g.cuts, shape: 'scratch', tier: 'low', profile: g.blueprint });
   assert.ok(mesh.length > 0, item.prompt + ': generated an empty mesh');
   const components = meshComponentSizes(mesh);
   fs.writeFileSync('/tmp/modelcreator-' + slug + '.png', render.renderPng(mesh, { color: '#2f6bff', yaw: -Math.PI / 2 + 0.55, pitch: 0.3, size: 420, stage: true }));
@@ -505,13 +506,32 @@ for (const item of cases) {
     estimate.parts[0][2] - scale * base[2],
     estimate.parts[0][3] - scale * base[3],
   ];
-  const productionMesh = buildMesh({ parts: estimate.parts, cuts: estimate.cuts, shape: 'scratch', s: scale, off, tier: 'medium' });
+  assert.ok(estimate.generator_profile && Array.isArray(estimate.generator_profile.subjectProfiles), item.prompt + ': estimate must carry the generated subject profile into the mesher');
+  const productionMesh = buildMesh({ parts: estimate.parts, cuts: estimate.cuts, shape: 'scratch', s: scale, off, tier: 'medium', profile: estimate.generator_profile });
   assert.ok(productionMesh.length > 0, item.prompt + ': production preview returned an empty mesh');
   const productionComponents = meshComponentSizes(productionMesh);
   fs.writeFileSync('/tmp/modelcreator-production-' + slug + '.png', render.renderPng(productionMesh, { color: '#2f6bff', yaw: 0.7, pitch: 0.32, size: 520, stage: true }));
   assert.equal(productionComponents.length, 1, item.prompt + ': production preview contains detached geometry (' + productionComponents.join(', ') + ' triangles)');
   console.log(item.prompt + ': ' + g.parts.length + ' primitives; production mesh ' + productionMesh.length / 9 + ' triangles; one connected component');
 }
+// Surface-profile regression: category metadata should add a subtle, connected fur finish
+// rather than producing the same featureless surface as an unprofiled primitive.
+const surfaceProbeParts = [['s', 0, 16, 0, 14, 16, 12]];
+const plainSurface = buildMesh({ parts: surfaceProbeParts, shape: 'scratch', tier: 'medium' });
+const furSurface = buildMesh({
+  parts: surfaceProbeParts,
+  shape: 'scratch',
+  tier: 'medium',
+  profile: { arch: 'quad', subjectProfiles: [{ arch: 'quad', species: 'cat', word: 'cat' }] }
+});
+assert.ok(plainSurface.length > 0 && furSurface.length > 0, 'Surface-detail probe should produce both meshes');
+assert.notEqual(
+  Buffer.compare(Buffer.from(plainSurface.buffer), Buffer.from(furSurface.buffer)),
+  0,
+  'A category profile should change the generated surface geometry'
+);
+assert.equal(meshComponentSizes(furSurface).length, 1, 'Surface texturing must keep the model as one connected printable mesh');
+
 // Compound names should resolve to one object; adjacent known nouns should form a scene.
 const yoshiEgg = scratch.understand('Create a Yoshi egg').bp;
 assert.equal(yoshiEgg.subject.word, 'egg', 'Yoshi egg should resolve to the egg object, not a Yoshi figure');
