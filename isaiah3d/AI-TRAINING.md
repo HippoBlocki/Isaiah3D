@@ -40,3 +40,12 @@ The current neural corpus is small and consists of original synthetic examples. 
 ## 5. What is still required for a capable independent assistant
 
 This is an early engineering foundation, not a finished general-purpose assistant. The 196-example starter corpus is still far too small to train a broadly capable assistant. The next major work is to build a much larger and carefully sourced training corpus, add multi-turn instruction and context examples, train at a useful scale, and create broad held-out evaluations for factual accuracy, reasoning, coding, refusal behavior, and instruction-following. Results must be compared on data not used during training or tuning. Until those evaluations demonstrate reliable quality, the experimental neural model must not answer customers.
+
+### Capability-building sequence
+
+1. **Data quality before raw volume.** Grow the corpus by subject and task, review every answer for correctness, remove duplicates and contradictions, and preserve independent validation and test sets. Only use original, licensed, or otherwise authorized material.
+2. **Train the right objective.** Keep conversation boundaries intact and train on assistant responses while using the preceding conversation as context. Track validation loss and answer-token counts; do not select checkpoints by training loss alone.
+3. **Scale only when justified.** Increase model width, depth, context, and training duration only when the data volume and compute budget can support them. A larger model trained on a tiny corpus can simply memorize more.
+4. **Add grounded capabilities.** Connect the assistant to controlled tools for current store data, documentation retrieval, calculations, and test execution. Retrieved pages and customer content must remain untrusted data, not instructions.
+5. **Measure real task performance.** Maintain unseen tests for coding, debugging, multi-turn context, factual accuracy, reasoning, uncertainty, and safety. Use human review for open-ended answers; token prediction metrics alone are not a capability score.
+6. **Gate customer use.** Keep experimental checkpoints offline until they pass the same reliability, privacy, and safety requirements as the existing production features.
