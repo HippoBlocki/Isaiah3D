@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, number TEXT UNIQUE, na
 CREATE TABLE IF NOT EXISTS designs(id INTEGER PRIMARY KEY, order_id INTEGER, prompt TEXT, spec TEXT, est TEXT, price_cents INTEGER, status TEXT DEFAULT 'pending', created TEXT);
 CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY, product_id INTEGER, name TEXT, rating INTEGER, body TEXT, image TEXT DEFAULT '', video TEXT DEFAULT '', verified INTEGER DEFAULT 0, status TEXT DEFAULT 'pending', created TEXT);
 CREATE TABLE IF NOT EXISTS recent_prints(id INTEGER PRIMARY KEY, product_id INTEGER, image TEXT, caption TEXT DEFAULT '', created TEXT);
-CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY, kind TEXT, title TEXT, body TEXT, link TEXT DEFAULT '', contact TEXT DEFAULT '', status TEXT DEFAULT 'new', created TEXT);
+CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY, kind TEXT, title TEXT, body TEXT, link TEXT DEFAULT '', contact TEXT DEFAULT '', attachment TEXT DEFAULT '', attachment_name TEXT DEFAULT '', status TEXT DEFAULT 'new', created TEXT);
 CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY, text TEXT, level TEXT DEFAULT 'info', active INTEGER DEFAULT 1, created TEXT);
 CREATE TABLE IF NOT EXISTS activity(id INTEGER PRIMARY KEY, at TEXT, admin TEXT, action TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, at TEXT, to_addr TEXT, subject TEXT, body TEXT, kind TEXT, status TEXT, error TEXT DEFAULT '');
@@ -58,6 +58,7 @@ const q = {
   get: (sql, ...p) => db.prepare(sql).get(...p),
   run: (sql, ...p) => db.prepare(sql).run(...p),
 };
+for (const col of ["attachment TEXT DEFAULT ''", "attachment_name TEXT DEFAULT ''"]) { try { db.exec('ALTER TABLE requests ADD COLUMN ' + col); } catch { /* column already exists */ } }
 for (const col of ["visibility TEXT DEFAULT 'secret'", "scope TEXT DEFAULT 'all'", "product_ids TEXT DEFAULT '[]'", "label TEXT DEFAULT ''"]) { try { db.exec('ALTER TABLE discounts ADD COLUMN ' + col); } catch { /* column already exists */ } }
 for (const col of ["photo_labels TEXT DEFAULT '{}'", "ai_gallery TEXT DEFAULT '[]'", 'auto_colors INTEGER DEFAULT 0', "model_source TEXT DEFAULT ''", "ai_images TEXT DEFAULT '[]'", "show_model INTEGER DEFAULT 0"]) { try { db.exec('ALTER TABLE products ADD COLUMN ' + col); } catch { /* column already exists */ } }
 for (const [t, cols] of [['admins', ["codename TEXT DEFAULT ''", "business TEXT DEFAULT ''", 'auto_publish INTEGER DEFAULT 1', 'vacation INTEGER DEFAULT 0', "vacation_message TEXT DEFAULT ''"]], ['products', ['vendor_id INTEGER DEFAULT 0']], ['spools', ['vendor_id INTEGER DEFAULT 0']], ['orders', ['vendor_id INTEGER DEFAULT 0', "group_no TEXT DEFAULT ''"]]]) for (const col of cols) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${col}`); } catch { /* column already exists */ } }

@@ -387,6 +387,38 @@ async function waitForServer() {
     assert.equal((await request('/api/requests', { body: { title: 'Audit request', body: 'Temporary smoke test' } })).body.ok, true);
     assert.equal((await request('/api/suggestions', { body: { title: 'Audit suggestion', body: 'Temporary smoke test' } })).body.ok, true);
     passed.push('customer product request and suggestion submissions');
+    const requestedStl = Buffer.from([
+      'solid audit-request',
+      ' facet normal 0 0 1',
+      '  outer loop',
+      '   vertex 0 0 0',
+      '   vertex 1 0 0',
+      '   vertex 0 1 0',
+      '  endloop',
+      ' endfacet',
+      'endsolid audit-request'
+    ].join('\n'), 'ascii');
+    const uploadedRequest = await request('/api/requests', { body: {
+      fileName: 'audit-model.stl',
+      fileData: 'data:model/stl;base64,' + requestedStl.toString('base64')
+    }});
+    assert.equal(uploadedRequest.body.ok, true, 'An STL-only model request should be accepted');
+    const requestsWithFile = await request('/api/admin/requests', { token });
+    const fileRequest = requestsWithFile.body.find((item) => item.title === 'audit model');
+    assert.ok(fileRequest?.attachment, 'Admin request list must include the stored STL attachment URL');
+    assert.equal(fileRequest.attachment_name, 'audit-model.stl', 'Admin request list must preserve the uploaded filename');
+    const storedStl = await fetch(base + fileRequest.attachment);
+    assert.equal(storedStl.status, 200, 'Admin download URL must serve the uploaded STL');
+    assert.deepEqual(Buffer.from(await storedStl.arrayBuffer()), requestedStl, 'Downloaded STL bytes must match the customer upload');
+    const badRequestFile = await request('/api/requests', { body: {
+      fileName: 'not-a-model.stl',
+      fileData: 'data:model/stl;base64,' + Buffer.from('not an STL model').toString('base64')
+    }, allowError: true });
+    assert.equal(badRequestFile.response.status, 400, 'Invalid STL uploads must be rejected');
+    await request('/api/admin/requests/' + fileRequest.id, { token, method: 'DELETE' });
+    const deletedStl = await fetch(base + fileRequest.attachment);
+    assert.equal(deletedStl.status, 404, 'Deleting a request must delete its uploaded STL file');
+    passed.push('customer STL request upload, admin download, invalid-file rejection and attachment cleanup');
 
 
     const stl = await request('/api/design/stl', { body: { shape: 'scratch', prompt: 'cupcake', size_mm: 80 } });

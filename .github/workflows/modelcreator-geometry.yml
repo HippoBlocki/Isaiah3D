@@ -19,7 +19,7 @@ on:
       - "isaiah3d/package.json"
       - "isaiah3d/package-lock.json"
   push:
-    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests, fix/automatic-model-feedback-loop, fix/ensure-live-feedback-browser-assets, fix/held-object-composition, feat/expanded-character-and-scene-vocabulary, fix/species-specific-character-shapes, feature/expanded-model-catalog, fix/model-separation-and-human-poses]
+    branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests, fix/automatic-model-feedback-loop, fix/ensure-live-feedback-browser-assets, fix/held-object-composition, feat/expanded-character-and-scene-vocabulary, fix/species-specific-character-shapes, feature/expanded-model-catalog, fix/model-separation-and-human-poses, feature/request-model-file-upload]
     paths:
       - ".github/workflows/modelcreator-geometry.yml"
       - "isaiah3d/lib/scratch-build.js"
@@ -95,6 +95,9 @@ jobs:
       - name: Smoke test storefront frontend and Cloudflare routing
         working-directory: isaiah3d
         run: npm run test:frontend
+      - name: Test customer STL request file validation
+        working-directory: isaiah3d
+        run: npm run test:request-files
       - name: Check generator syntax
         run: |
           node --check isaiah3d/lib/scratch-build.js
