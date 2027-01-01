@@ -533,11 +533,11 @@ app.get('/api/admin/dashboard', adminRoute('dashboard', (req, res) => {
     if (t.color === 'red') for (const o of q.all("SELECT id,number,name FROM orders WHERE status IN ('received','approved','printing','ready') AND placed_date=? LIMIT 50", g.d)) reds.push({ id: o.id, number: o.number, name: o.name, days: t.days });
   }
   const lowStock = q.all("SELECT id,name,stock FROM products WHERE status='published' AND made_to_order=0 AND stock IS NOT NULL AND stock<=low_stock_at ORDER BY stock LIMIT 50");
-  const lowSpools = q.all('SELECT * FROM spools WHERE grams<?', getNum('low_filament_g'));
+  const lowSpools = q.all('SELECT id,material,color,grams FROM spools WHERE grams<? ORDER BY grams ASC, id ASC LIMIT 50', getNum('low_filament_g'));
   res.json({
     state: storeState(), open_orders: openN, timer_counts: counts, red_orders: reds.slice(0, 50),
     cancel_requests: q.get("SELECT COUNT(*) c FROM orders WHERE cancel_request='requested'").c, pending_designs: q.get("SELECT COUNT(*) c FROM designs WHERE status='pending'").c, pending_reviews: q.get("SELECT COUNT(*) c FROM reviews WHERE status='pending'").c,
-    new_requests: q.get("SELECT COUNT(*) c FROM requests WHERE kind='request' AND status='new'").c, new_suggestions: q.get("SELECT COUNT(*) c FROM requests WHERE kind='suggestion' AND status='new'").c, low_stock: lowStock, low_filament: lowSpools.slice(0, 50).map((s) => ({ id: s.id, material: s.material, color: s.color, grams: Math.round(s.grams) })),
+    new_requests: q.get("SELECT COUNT(*) c FROM requests WHERE kind='request' AND status='new'").c, new_suggestions: q.get("SELECT COUNT(*) c FROM requests WHERE kind='suggestion' AND status='new'").c, low_stock: lowStock, low_filament: lowSpools.map((s) => ({ id: s.id, material: s.material, color: s.color, grams: Math.round(s.grams) })),
     recent: q.all('SELECT at,admin,action,detail FROM activity ORDER BY id DESC LIMIT 8'), has_sample: q.get('SELECT COUNT(*) c FROM products WHERE is_sample=1').c > 0, partner_unread: q.get("SELECT COUNT(*) c FROM messages WHERE sender='partner' AND read=0").c, partner_pending: q.get("SELECT COUNT(*) c FROM products WHERE status='pending'").c,
   });
 }));
@@ -551,7 +551,7 @@ app.get('/api/admin/health', adminRoute('health', async (req, res) => {
   else add('Email', failed ? 'warn' : 'ok', failed ? `${failed} email(s) failed in the last 24 hours. Check the Outbox.` : 'Emails are sending normally.');
   const neg = q.get('SELECT COUNT(*) c FROM spools WHERE grams<=0').c, lowS = q.get('SELECT COUNT(*) c FROM spools WHERE grams>0 AND grams<?', getNum('low_filament_g')).c;
   add('Inventory', neg ? 'warn' : lowS ? 'warn' : 'ok', neg ? `${neg} filament spool(s) are empty, so those colors are hidden from customers.` : lowS ? `${lowS} spool(s) are running low.` : 'Inventory looks healthy.');
-  const red = q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready')").filter((o) => core.orderTimer(o).color === 'red').length;
+  const red = q.all("SELECT placed_date,completed_date,status FROM orders WHERE status IN ('received','approved','printing','ready')").filter((o) => core.orderTimer(o).color === 'red').length;
   add('Orders', red ? 'warn' : 'ok', red ? `${red} order(s) are in the red zone and need attention.` : 'Orders are flowing and nothing is overdue.');
   if (CF) add('Backups', 'warn', 'Cloudflare keeps the database between restarts, but independent backups and a restore destination are not configured for this deployment.'); else { const fs = require('fs'); const bk = fs.readdirSync(path.join(core.DATA_DIR, 'backups')).filter((f) => f.endsWith('.db')).sort(); const last = bk.length ? fs.statSync(path.join(core.DATA_DIR, 'backups', bk[bk.length - 1])).mtimeMs : 0;
   add('Backups', last && Date.now() - last < 8 * 3600000 ? 'ok' : 'warn', last ? `Last automatic backup: ${Math.round((Date.now() - last) / 3600000)} hour(s) ago (${bk.length} kept).` : 'No backup has been made yet.'); }
