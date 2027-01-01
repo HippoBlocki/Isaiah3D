@@ -122,5 +122,4 @@ function faq(t, res, options = {}) {
     : 'Here are the relevant parts of your question:\n\n' + answers.map((answer, index) => `${index + 1}. ${answer}`).join('\n\n');
   return true;
 }
-function faq(t, res) { for (const [re, ans] of FAQ) if (ans && re.test(t) && !/refund|cancel|shipping|deliver|how to order|getting started/.test(re.source) && !/discount/.test(re.source)) { res.reply = ans; return true; } return false; }
 module.exports = { smart, line, listReply, faq };
