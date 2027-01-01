@@ -48,6 +48,9 @@ assert.equal(animal.t.ears, 'floppy');
 assert.equal(animal.t.tail, 'curl');
 assert.equal(animal.size, 'small');
 
+const bunnyEars = check('Create a dog with bunny ears', { subjects: ['dog'] });
+assert.equal(bunnyEars.t.ears, 'long', 'bunny should still work as an ear-style modifier');
+
 const missingPart = check('Create a turtle without a tail', {});
 assert.equal(missingPart.t.tail, 'none');
 
@@ -57,6 +60,31 @@ assert.ok(accessories.acc.some((item) => item.kind === 'cape' || item.name === '
 
 const unknown = parse('Create a blorpt');
 assert.ok(unknown.unknown.includes('blorpt'), 'Unknown concepts should be reported, not silently guessed');
+
+// Species metadata must survive aliases that already exist in the older base lexicon.
+for (const [alias, species] of [
+  ['panda', 'bear'],
+  ['bunny', 'rabbit'],
+  ['donkey', 'donkey'],
+  ['mammoth', 'elephant'],
+  ['eevee', 'fox'],
+  ['charizard', 'dragon'],
+  ['lion', 'lion'],
+  ['tiger', 'tiger'],
+  ['leopard', 'leopard'],
+  ['panther', 'panther'],
+  ['jaguar', 'jaguar'],
+  ['cougar', 'cougar'],
+  ['puma', 'cougar'],
+  ['cheetah', 'cheetah'],
+]) {
+  const generated = scratch.generate('Create a ' + alias);
+  assert.equal(
+    generated.blueprint.subjectProfiles[0]?.species,
+    species,
+    'Species alias "' + alias + '" should retain canonical species metadata',
+  );
+}
 
 // Test generated scene plans as well as parser labels.
 const onTop = scratch.generate('Create a star on top of a tree');

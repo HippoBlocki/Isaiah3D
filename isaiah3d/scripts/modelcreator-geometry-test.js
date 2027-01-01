@@ -1,8 +1,16 @@
 'use strict';
 const assert = require('node:assert/strict');
+const modelCreatorInitWarnings = [];
+const originalConsoleError = console.error;
+console.error = (...args) => {
+  if (String(args[0] || '').includes('Model creator tables:')) modelCreatorInitWarnings.push(args.map(String).join(' '));
+  originalConsoleError(...args);
+};
 const scratch = require('../lib/scratch');
 const modelcreator = require('../lib/modelcreator');
 const core = require('../lib/core');
+console.error = originalConsoleError;
+assert.equal(modelCreatorInitWarnings.length, 0, 'Model Creator and core must initialize without a circular-import warning');
 const { buildMesh, RES } = require('../lib/sdf');
 const render = require('../lib/render');
 const fs = require('node:fs');
@@ -32,7 +40,10 @@ function meshComponentSizes(F) {
 }
 
 const cases = [
-  { prompt: 'Create a cat', arch: 'quad', subject: 'cat' },
+  { prompt: 'Create a cat', arch: 'quad', subject: 'cat', species: 'cat' },
+  { prompt: 'Create a lion', arch: 'quad', subject: 'lion', species: 'lion' },
+  { prompt: 'Create a tiger', arch: 'quad', subject: 'tiger', species: 'tiger' },
+  { prompt: 'Create a leopard', arch: 'quad', subject: 'leopard', species: 'leopard' },
   { prompt: 'Create a castle', arch: 'building', subject: 'castle' },
   { prompt: 'Create a human', arch: 'upright', subject: 'human' },
   { prompt: 'Create a human holding a dragon', arch: 'upright', subject: 'human + dragon', relation: 'holding', subjects: ['human', 'dragon'] },
@@ -140,6 +151,11 @@ const aiKbSource = fs.readFileSync(require.resolve('../lib/aikb.js'), 'utf8');
 const assistantSource = fs.readFileSync(require.resolve('../lib/assistant.js'), 'utf8');
 const adminSource = fs.readFileSync(require.resolve('../public/admin.js'), 'utf8');
 const serverSource = fs.readFileSync(require.resolve('../server.js'), 'utf8');
+const coreSource = fs.readFileSync(require.resolve('../lib/core.js'), 'utf8');
+const modelcreatorInitIndex = serverSource.indexOf('modelcreator.init(db, q)');
+const modelcreatorInstallIndex = serverSource.indexOf('modelcreator.install(app');
+assert.ok(!coreSource.includes("require('./modelcreator').init(db, q)"), 'Core must not initialize Model Creator through a circular import');
+assert.ok(modelcreatorInitIndex >= 0 && modelcreatorInstallIndex > modelcreatorInitIndex, 'The server must initialize Model Creator after core startup and before installing its routes');
 const customerAppSource = fs.readFileSync(require.resolve('../public/app.js'), 'utf8');
 assert.ok(customerAppSource.includes("detail: 'high'"), 'The customer Design Studio must default to High detail');
 assert.ok(serverSource.includes("? b.detail : 'high'"), 'The server must default new design specifications to High detail');
@@ -415,7 +431,7 @@ const detailedAnimalChecks = [
 ];
 const speciesAliasChecks = [
   ['Create a kitten', 'cat'], ['Create a housecat', 'cat'], ['Create an arctic fox', 'fox'],
-  ['Create a timber wolf', 'wolf'], ['Create a lioness', 'lion'], ['Create a puma', 'lion'],
+  ['Create a timber wolf', 'wolf'], ['Create a lioness', 'lion'], ['Create a puma', 'cougar'],
   ['Create a piglet', 'pig'], ['Create a calf', 'cow'], ['Create a heifer', 'cow'],
   ['Create a lamb', 'sheep'], ['Create a kid goat', 'goat'], ['Create a dromedary', 'camel'],
   ['Create a gharial', 'crocodile'], ['Create a colt', 'horse'], ['Create a filly', 'horse'],

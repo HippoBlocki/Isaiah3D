@@ -90,11 +90,15 @@ function speciesQuad(o, bp, M, species) {
     for(const x of [-15,15])for(const z of [-1,1])limb([x,15,z*9],[x,3,z*10],5,4);
     tail([[-23,20,0,2],[-28,24,0,1.5],[-25,28,0,1.2]]);
     A={head:[20,25,0],hr:10,headTop:[20,35,0],mouth:[35,22,0],back:[0,29,0],top:38,front:36,rx:25,rz:17,side:18,hand:[12,18,20],radius:30,backX:-25,backY:25};
-  } else if (['horse','donkey','deer','fox','cat','lion'].includes(species)) {
-    const feline=['cat','lion','fox'].includes(species), deer=species==='deer';
+  } else if (['horse','donkey','deer','fox','cat','lion','tiger','leopard','jaguar','panther','cougar','cheetah'].includes(species)) {
+    const cats=['cat','lion','tiger','leopard','jaguar','panther','cougar','cheetah'];
+    const feline=cats.includes(species)||species==='fox', deer=species==='deer';
     const neckTop=['horse','donkey'].includes(species)?50:deer?43:31;
-    body(-3,19,0,(species==='cat'?22:26)*len,12*bulk,10*bulk);
-    for(const x of [-19,15])for(const z of [-1,1])limb([x,18,z*6],[x+(x>0?2:-2),2.5,z*7],feline?3.6:3.1,2.3);
+    const bodyLength=species==='cat'?22:species==='cheetah'?28:species==='fox'?23:27;
+    const bodyHeight=species==='cheetah'?10:species==='lion'||species==='tiger'||species==='jaguar'?13:12;
+    const bodyDepth=species==='cheetah'?8.5:species==='lion'||species==='tiger'?11:10;
+    body(-3,19,0,bodyLength*len,bodyHeight*bulk,bodyDepth*bulk);
+    for(const x of [-19,15])for(const z of [-1,1])limb([x,18,z*6],[x+(x>0?2:-2),2.5,z*7],feline?(species==='cheetah'?3.2:3.6):3.1,2.3);
     o.k([13,23,0],[18,neckTop,0],feline?5.5:5,3.6);head(20,neckTop+4,0,8,8,6);
     if(feline){for(const z of [-1,1])o.n(15,neckTop+13,z*4,3,8);if(species==='lion')for(let i=0;i<12;i++){const a=i*Math.PI/6;head(20+Math.cos(a)*9,neckTop+4+Math.sin(a)*9,Math.sin(a)*8,3,3,3);}}
     else if(deer){for(const z of [-1,1]){o.k([19,neckTop+10,z*3],[16,neckTop+22,z*6],1.8,.5);o.k([16,neckTop+17,z*6],[11,neckTop+23,z*8],1.2,.4);}}
@@ -286,9 +290,26 @@ function speciesQuad(o, bp, M, species) {
     for(const z of [-1,1]) o.e(26, A.head[1]-2,z*4.5,1.0,1.25,.8);
     if(species==='horse'||species==='donkey') for(let i=0;i<7;i++) o.k([15-i*2,47-i*2,0],[11-i*2,42-i*2,0],1.05,.65);
     for(const x of [-19,15]) for(const z of [-1,1]) o.e(x+1,3,z*7,3.7,1.5,3.4);
-  } else if(['cat','fox','lion'].includes(species)) {
+  } else if(['cat','fox','lion','tiger','leopard','jaguar','panther','cougar','cheetah'].includes(species)) {
     for(const z of [-1,1]) o.e(22, A.head[1]-4,z*5,1.1,1.4,.9);
     if(species==='lion') for(let i=0;i<8;i++){const ang=i*Math.PI/4;o.e(20+Math.cos(ang)*10,36+Math.sin(ang)*10,Math.sin(ang)*7,2.2,2.4,2.2);}
+    if(species==='tiger') {
+      for(const z of [-1,1]) for(const [x,y] of [[-15,27],[-7,28],[1,27],[9,25],[-12,18],[-2,17],[8,17]]) {
+        o.k([x,y,z*6.9],[x-3.5,y-7,z*9.0],1.25,.55);
+      }
+    }
+    if(species==='leopard'||species==='jaguar'||species==='cheetah') {
+      const spots=species==='cheetah'
+        ? [[-15,24],[-8,27],[0,25],[8,24],[14,20],[-12,17],[-3,16],[6,17],[13,15]]
+        : [[-15,24],[-8,27],[0,25],[8,24],[14,20],[-12,17],[-3,16],[6,17],[13,15],[-5,21]];
+      for(const z of [-1,1]) for(const [x,y] of spots) {
+        const r=species==='jaguar'?1.55:species==='cheetah' ? 0.85 : 1.05;
+        o.e(x,y,z*8.0,r,r*1.15,1.05);
+      }
+    }
+    if(species==='cheetah') for(const z of [-1,1]) {
+      o.k([25,A.head[1]+2,z*4.6],[29,A.head[1]-4,z*3.8],.8,.35);
+    }
   } else if(species==='dragon') {
     for(let i=0;i<5;i++) o.e(17-i*7,31,0,3.0,5.5,9.5);
     for(const z of [-1,1]) { o.e(28,36,z*7,1.8,1.5,1.2); o.k([21,31,z*7],[18,27,z*8],.8,.5); }

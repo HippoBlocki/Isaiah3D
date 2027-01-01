@@ -8,7 +8,9 @@ const crypto = require('crypto');
 const scratch = require('./scratch');
 const language = require('./shared-vocabulary');
 const designSafety = require('./design-safety');
-const aiBrain = require('./ai-brain');
+// Load the AI brain only when needed. It imports modules that use core.js,
+// so eager loading here would create a core -> modelcreator -> ai-brain -> core cycle.
+const getAiBrain = () => require('./ai-brain');
 
 let Q = null, cache = null, ver = 0; const memo = new Map();
 const J = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
@@ -85,7 +87,7 @@ function hasPhysicalNoun(entry) {
 async function resolvePrompt(prompt) {
   const text = String(prompt || '');
   if (designSafety.isRestrictedPrompt(text)) return { blocked: true };
-  const understood = aiBrain.designPrompt(text);
+  const understood = getAiBrain().designPrompt(text);
   if (designSafety.isRestrictedPrompt(understood)) return { blocked: true };
   const parsed = scratch.understand(understood, lessons(true)).bp;
   const hasSubject = Array.isArray(parsed.subjects) && parsed.subjects.length > 0;
@@ -277,7 +279,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
 
 /** Builds the parts for a description (from scratch). `draft` lets the owner preview an unsaved lesson. */
 function build(prompt, draft) {
-  prompt = aiBrain.designPrompt(String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim());
+  prompt = getAiBrain().designPrompt(String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim());
   const learned = lessons(true);
   const L = draft ? [{ ...draft, id: 0 }].concat(learned) : learned;
   // Include the live lesson snapshot in the memo key so a newly approved
@@ -287,7 +289,8 @@ function build(prompt, draft) {
   if (memo.has(key)) { const cached = memo.get(key); if (!draft) trackUnknownWords(cached.unknown); return cached; }
   const g = scratch.generate(String(prompt || ''), L);
   if (!draft) trackUnknownWords(g.unknown);
-  g.key = crypto.createHash('sha1').update(JSON.stringify([g.parts, g.cuts])).digest('hex').slice(0, 16);
+  // Include the semantic blueprint as well as mesh primitives. A newly approved lesson can change requested traits even when the current primitive list happens to serialize identically; clients must not reuse the previous preview in that case.
+  g.key = crypto.createHash('sha1').update(JSON.stringify([g.parts, g.cuts, g.blueprint])).digest('hex').slice(0, 16);
   if (!draft) for (const a of g.applied || []) { try { if (a && a.id) Q.run('UPDATE model_lessons SET uses=uses+1 WHERE id=?', a.id); } catch { /* counter only */ } }
   memo.set(key, g); if (memo.size > 200) memo.delete(memo.keys().next().value);
   return g;

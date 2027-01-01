@@ -19,7 +19,11 @@ cat kitten kitty lynx|quad|ears=pointy snout=.5 tail=long leg=.9
 fox|quad|ears=pointy snout=1.2 tail=fluffy
 bear panda grizzly|quad|ears=round snout=.8 tail=short bulk=1.4 leg=.8 len=.9
 teddy teddybear|upright|ears=round snout=.6 tail=none bulk=1.3 head=1.3 arm=.8 leg=.7
-lion tiger leopard cheetah panther jaguar cougar|quad|ears=round snout=.7 tail=long mane=1
+lion|quad|ears=round snout=.7 tail=long mane=1
+tiger|quad|ears=round snout=.8 tail=long bulk=1.15
+leopard jaguar panther|quad|ears=round snout=.7 tail=long bulk=1.05
+cougar puma|quad|ears=round snout=.8 tail=long
+cheetah|quad|ears=round snout=.8 tail=long len=1.1 leg=1.2 bulk=.85
 horse pony stallion mare donkey mule|quad|ears=pointy snout=1.4 tail=long leg=1.5 neck=1.8 mane=1 hgt=1.1
 unicorn|quad|ears=pointy snout=1.3 tail=long leg=1.5 neck=1.8 mane=1 horns=unicorn
 zebra|quad|ears=pointy snout=1.3 tail=long leg=1.4 neck=1.6 mane=1
@@ -243,8 +247,13 @@ for (const [word, species] of Object.entries(MODEL_CATALOG.speciesByWord)) {
 const stem = (w) => (w.length > 4 && /ies$/.test(w) ? w.slice(0, -3) + 'y' : w.length > 4 && /(ses|xes|ches|shes)$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w);
 function lev(a, b, max = 2) { if (Math.abs(a.length - b.length) > max) return max + 1; const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 function lookup(word) {
-  if (LEX.has(word)) return LEX.get(word); const s = stem(word); if (LEX.has(s)) return LEX.get(s);
-  if (word.length >= 4) { let best = null, bd = 9; const lim = word.length >= 7 ? 2 : 1; for (const [k, v] of LEX) { if (k.length < 4) continue; const d = lev(s, k, lim); if (d <= lim && d < bd) { best = v; bd = d; } } if (best) return best; }
+  const attachSpecies = (entry, key) => {
+    if (!entry) return null;
+    const species = entry.species || MODEL_CATALOG.speciesByWord[key] || CHARACTER_VOCAB.speciesByWord[key] || null;
+    return species && !entry.species ? { ...entry, species } : entry;
+  };
+  if (LEX.has(word)) return attachSpecies(LEX.get(word), word); const s = stem(word); if (LEX.has(s)) return attachSpecies(LEX.get(s), s);
+  if (word.length >= 4) { let best = null, bd = 9; const lim = word.length >= 7 ? 2 : 1; for (const [k, v] of LEX) { if (k.length < 4) continue; const d = lev(s, k, lim); if (d <= lim && d < bd) { best = v; bd = d; } } if (best) return attachSpecies(best, word); }
   return null;
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -310,6 +319,11 @@ function understand(text, lessons = []) {
   const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
   const addSubject = (e, adj, cnt) => {
     const identity = String(e.word || e.name || '').toLowerCase();
+    // Resolve species from the canonical alias map at the point of use as a
+    // defensive fallback. Earlier lexicon entries can predate a later catalog
+    // expansion and otherwise mask the species metadata on a matching alias.
+    const resolvedSpecies = e.species || MODEL_CATALOG.speciesByWord[identity] || CHARACTER_VOCAB.speciesByWord[identity] || null;
+    if (resolvedSpecies && !e.species) e = { ...e, species: resolvedSpecies };
     // Later descriptive clauses repeat a character's name without adding
     // another character ("A fighting B, with A having long arms").
     const repeated = identity && connector !== 'fighting'
@@ -338,7 +352,9 @@ function understand(text, lessons = []) {
     }
     if (COLORS.has(w) || STOP.has(w)) { if (SIZE_UP.test(w) || SIZE_DOWN.test(w)) pendAdj.push(w); continue; }
     let f = FLAGS.find(([re]) => re.test(w)); if (f) { bp.flags[f[1]] = true; continue; }
-    if (STYLE_WORDS[w]) { const [k, v] = STYLE_WORDS[w]; bp.t[k] = v; continue; }
+    // "Bunny" is both a rabbit alias and an ear-style adjective. Prefer the
+    // noun when no subject exists, but still accept phrases such as "bunny ears".
+    if (STYLE_WORDS[w] && (bp.subject || !LEX.has(w) || traitKey(tok[i + 1] || ''))) { const [k, v] = STYLE_WORDS[w]; bp.t[k] = v; continue; }
     const g = GLOBAL_ADJ.find(([re]) => re.test(w)); if (g) { pendAdj.push(w); continue; }
     if (SIZE_UP.test(w) || SIZE_DOWN.test(w)) { pendAdj.push(w); continue; }
     const tk = traitKey(w);
