@@ -206,4 +206,29 @@ for (const [arch, kind, words] of GROUPS) {
     if (!entries.has(word)) entries.set(word, { arch, preset: { kind }, name: word, word, species: SPECIES[word] || null, catalog: true });
   }
 }
-module.exports = { entries, speciesByWord: SPECIES, count: entries.size, groups: GROUPS.length };
+
+// Species synonyms must be real lookup entries, not just annotations. This
+// covers life stages and compound aliases that are not already in GROUPS.
+const SPECIES_ARCH = {
+  owl: 'bird', penguin: 'bird', peacock: 'bird', flamingo: 'bird',
+  eagle: 'bird', parrot: 'bird', duck: 'bird',
+  shark: 'fish', dolphin: 'fish', whale: 'fish', octopus: 'fish',
+  squid: 'fish', jellyfish: 'fish', seahorse: 'fish', stingray: 'fish'
+};
+for (const [word, species] of Object.entries(SPECIES)) {
+  if (!entries.has(word)) {
+    entries.set(word, {
+      arch: SPECIES_ARCH[species] || 'quad',
+      preset: {}, name: word, word, species, catalog: true
+    });
+  }
+}
+
+const phraseAliases = [
+  ['arctic fox', 'arcticfox'], ['red fox', 'redfox'], ['fennec fox', 'fennecfox'],
+  ['timber wolf', 'timberwolf'], ['grey wolf', 'greywolf'], ['gray wolf', 'graywolf'],
+  ['bactrian camel', 'bactriancamel'], ['kid goat', 'kid'],
+  ['polar bear', 'polarbear'], ['black bear', 'blackbear'],
+  ['brown bear', 'brownbear'], ['sun bear', 'sunbear'], ['sloth bear', 'slothbear']
+];
+module.exports = { entries, speciesByWord: SPECIES, phraseAliases, count: entries.size, groups: GROUPS.length };
