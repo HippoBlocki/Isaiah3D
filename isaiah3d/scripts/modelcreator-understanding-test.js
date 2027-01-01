@@ -187,6 +187,12 @@ assert.deepEqual(chaseWithScenery.blueprint.subjects, ['fox', 'rabbit', 'tree'])
 assert.equal(chaseWithScenery.blueprint.interactionScales[1], 1);
 assert.equal(chaseWithScenery.blueprint.interactionScales[2], undefined);
 
+
+const onTopWithScenery = scratch.generate('Create a star on top of a tree beside a mushroom');
+assert.deepEqual(onTopWithScenery.blueprint.subjects, ['tree', 'star', 'mushroom']);
+assert.ok(onTopWithScenery.blueprint.interactionScales[1] > 0);
+assert.equal(onTopWithScenery.blueprint.interactionScales[2], undefined);
+
 const saddleModel = scratch.generate('Create a child riding a horse with a saddle');
 assert.ok(saddleModel.blueprint.acc.includes('saddle'));
 assert.equal(saddleModel.unknown.length, 0);
