@@ -390,6 +390,18 @@ function understand(text, lessons = []) {
     if (/^(on|and|or)$/.test(w) || w.length < 3) continue;
     bp.unknown.push(w);
   }
+  // Preserve explicit anatomical placement for accessories. The builder uses these
+  // anchors instead of defaulting every handheld item to the palm.
+  const placementMatch = featureSource.match(/\\b(?:on|onto|attached to|fastened to|mounted on|across)\\s+(?:(?:the|his|her|its)\\s+)?(upper back|back|chest|front|left side|right side|side|head|left leg|right leg|leg|mouth)\\b/);
+  if (placementMatch) {
+    const place = placementMatch[1].replace(/\\s+/g, '');
+    const position = place === 'upperback' || place === 'back' ? 'back'
+      : place === 'chest' || place === 'front' ? 'front'
+      : place.includes('side') ? 'side'
+      : place.includes('leg') ? 'leg'
+      : place === 'mouth' ? 'mouth' : 'head';
+    for (const accessory of bp.acc) accessory.position = position;
+  }
   /* In "A on top of B", B is the support and A is placed on its upper surface. */
   if (bp.relation === 'on' && bp.subjects.length >= 2) {
     const top = bp.subjects[0], support = bp.subjects[1];
