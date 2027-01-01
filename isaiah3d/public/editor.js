@@ -2,6 +2,7 @@
 // Lets the owner view every page, change colors/sizes/fonts/background, edit any text, reorder or hide sections, then Save (with undo history).
 import { api, toast, esc, shrinkImage } from '/util.js';
 import * as fx from '/sitefx.js';
+const safeRemoveSession = (key) => { try { window.sessionStorage.removeItem(key); } catch { /* browser storage may be blocked */ } };
 const T = window.I3DTheme; let draft, saved, host, tab = 'pages', textMode = false, dirty = false, hist = [], presets = [], pop = null;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const LABELS = { bg: 'Page background', bg2: 'Inputs / dark areas', panel: 'Cards', panel2: 'Cards (lighter)', line: 'Borders', text: 'Text', muted: 'Soft text', neon: 'Accent', neon2: 'Accent 2' };
@@ -17,7 +18,7 @@ const $ = (s, r = document) => r.querySelector(s);
 
 export async function mountEditor() {
   if (host) return;
-  try { const r = await api('/admin/site-config'); saved = { theme: r.theme, edits: r.edits, layout: r.layout }; hist = r.history; presets = r.presets; } catch { sessionStorage.removeItem('i3d_edit'); return; }
+  try { const r = await api('/admin/site-config'); saved = { theme: r.theme, edits: r.edits, layout: r.layout }; hist = r.history; presets = r.presets; } catch { safeRemoveSession('i3d_edit'); return; }
   draft = clone(saved); host = document.createElement('aside'); host.id = 'i3d-editor'; host.setAttribute('data-noedit', ''); host.setAttribute('aria-label', 'Site editor'); document.body.append(host);
   const st = document.createElement('style'); st.id = 'i3d-editor-css'; st.textContent = CSS; document.head.append(st);
   document.documentElement.classList.add('i3d-editing', 'i3d-open'); build();
@@ -114,7 +115,7 @@ function applySaved(r) { saved = { theme: r.theme, edits: r.edits, layout: r.lay
 async function save(label) {
   try { const r = await api('/admin/site-config', { method: 'PUT', body: { theme: draft.theme, edits: draft.edits, layout: draft.layout, label: label || 'Saved changes' } }); applySaved(r); toast('Saved. Your visitors now see these changes.'); } catch (er) { toast(er.message, 'bad'); }
 }
-function exit() { closePop(); document.removeEventListener('click', onPageClick, true); textMode = false; draft = clone(saved); theme().textContent = T.css(saved.theme); fx.setState(saved); host.remove(); host = null; $('#i3d-editor-css')?.remove(); document.documentElement.classList.remove('i3d-editing', 'i3d-open', 'i3d-text'); sessionStorage.removeItem('i3d_edit'); dirty = false; }
+function exit() { closePop(); document.removeEventListener('click', onPageClick, true); textMode = false; draft = clone(saved); theme().textContent = T.css(saved.theme); fx.setState(saved); host.remove(); host = null; $('#i3d-editor-css')?.remove(); document.documentElement.classList.remove('i3d-editing', 'i3d-open', 'i3d-text'); safeRemoveSession('i3d_edit'); dirty = false; }
 
 /* ---- click-to-edit text ---- */
 function closePop() { pop?.remove(); pop = null; }
