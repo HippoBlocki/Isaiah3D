@@ -308,9 +308,9 @@ function understand(text, lessons = []) {
   const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place', 'separate']);
   const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null, features: requestedFeatures };
   const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
-  let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
+  let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [], lastSubjectRelation = '';
   const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
-  const addSubject = (e, adj, cnt) => {
+  const addSubject = (e, adj, cnt, relation = '') => {
     const identity = String(e.word || e.name || '').toLowerCase();
     // Later descriptive clauses repeat a character's name without adding
     // another character ("A fighting B, with A having long arms").
@@ -320,9 +320,10 @@ function understand(text, lessons = []) {
     if (repeated) {
       repeated.adj = [...new Set([...(repeated.adj || []), ...adj])];
       repeated.cnt = Math.max(+repeated.cnt || 1, cnt || 1);
+      if (relation && !repeated.relation) repeated.relation = relation;
       return repeated;
     }
-    const s = { ...e, adj: adj.slice(), cnt: cnt || 1 };
+    const s = { ...e, adj: adj.slice(), cnt: cnt || 1, relation };
     bp.subjects.push(s);
     if (!bp.subject) { bp.subject = s; bp.arch = e.arch; bp.preset = { ...e.preset }; }
     return s;
@@ -377,7 +378,9 @@ function understand(text, lessons = []) {
         else if (RELATION_WORDS[connector]) bp.relation = bp.relation || RELATION_WORDS[connector];
         else if (connector === '' || connector === 'with' || connector === 'beside' || connector === 'alongside') bp.relation = bp.relation || 'with';
         else if (connector === 'on') bp.relation = bp.relation || 'on';
-        addSubject(ent, adj, cnt);
+        const subjectRelation = RELATION_WORDS[connector] || (connector === 'under' ? 'under' : connector === 'on' ? 'on' : ['with', 'beside', 'alongside'].includes(connector) ? 'with' : connector === 'and' ? (lastSubjectRelation || 'with') : connector === '' && last ? (lastSubjectRelation || 'with') : '');
+        addSubject(ent, adj, cnt, subjectRelation);
+        if (subjectRelation) lastSubjectRelation = subjectRelation;
       }
       else notes.push(`I left out "${w}".`);
       connector = ''; continue;
@@ -598,10 +601,11 @@ function generate(text, lessons = []) {
   const faceToFaceLayout = fightingLayout || facingLayout;
   const fightSpacing = faceToFaceLayout ? Math.max(24, ...built.map((item) => { const b = boundsOfParts(item.o.P); return b[3] - b[0]; })) + 8 : 0;
   const interactionScales = [];
+  const participatesIn = (index, relation) => index > 0 && (bp.subjects[index]?.relation ? bp.subjects[index].relation === relation : index === 1);
   let parts = [], cuts = [], radius = 0, needsBase = false, zoff = 0; const gap = 7;
   built.forEach((r, i) => {
     let shiftX = 0, shiftZ = 0, transform = null;
-    if (faceToFaceLayout && i < 2) {
+    if (faceToFaceLayout && participatesIn(i, bp.relation)) {
       const sourceBounds = boundsOfParts(r.o.P);
       const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
       const targetCenterX = (i - 0.5) * fightSpacing;
@@ -616,7 +620,7 @@ function generate(text, lessons = []) {
       const turn = i % 2 === 1;
       transform = (part) => placeScaled(part, scale, dx, dy, dz, turn, centerX, turn, centerZ);
       interactionScales[i] = scale;
-    } else if (chasingLayout && i === 1) {
+    } else if (chasingLayout && participatesIn(i, 'chasing')) {
       const sourceBounds = boundsOfParts(r.o.P);
       const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
       const targetCenterX = (i - 0.5) * (Math.max(24, ...built.slice(0, 2).map((item) => {
@@ -628,7 +632,7 @@ function generate(text, lessons = []) {
       const dz = -centerZ;
       transform = (part) => placeScaled(part, 1, dx, dy, dz);
       interactionScales[i] = 1;
-    } else if (onLayout && i === 1) {
+    } else if (onLayout && participatesIn(i, 'on')) {
       const support = boundsOfParts(built[0].o.P);
       const source = boundsOfParts(r.o.P);
       const supportWidth = Math.max(1, support[3] - support[0]);
@@ -647,7 +651,7 @@ function generate(text, lessons = []) {
         target[1] - ((source[1] + source[4]) / 2) * scale,
         target[2] - ((source[2] + source[5]) / 2) * scale);
       interactionScales[i] = scale;
-    } else if (holdingLayout && i === 1) {
+    } else if (holdingLayout && participatesIn(i, 'holding')) {
       const main = built[0].o.A || {};
       const fallback = [main.front || 8, main.torsoY || 26, main.side || 8];
       const anchor = (i === 1 ? main.hand : main.hand2) || main.hand || fallback;
@@ -661,7 +665,7 @@ function generate(text, lessons = []) {
       const target = [anchor[0] + 3 + extra * 10, anchor[1] + 4.5 + (extra % 2) * 3, anchor[2] + (anchor[2] >= 0 ? 3 : -3) + extra * 5];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
-    } else if (eatingLayout && i === 1) {
+    } else if (eatingLayout && participatesIn(i, 'eating')) {
       const main = built[0].o.A || {};
       const head = main.head || [main.front || 8, main.top || 30, 0];
       const hr = main.hr || 7;
@@ -676,7 +680,7 @@ function generate(text, lessons = []) {
       const target = [mouth[0] + mouthDirection * (foodHalfX - 3.5), mouth[1], (mouth[2] || 0) + (i - 1) * Math.max(5, hr * .85)];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
-    } else if (ridingLayout && i === 1) {
+    } else if (ridingLayout && participatesIn(i, 'riding')) {
       const main = built[0].o.A || {};
       const back = main.back || [main.backX || -10, main.torsoY || 24, 0];
       const sourceBounds = boundsOfParts(r.o.P);
@@ -693,7 +697,7 @@ function generate(text, lessons = []) {
       /* Keep the primary subject at its authored origin. All secondary subjects
          are positioned from its unshifted hand, mouth, or seat anchors. */
       shiftX = 0; shiftZ = 0;
-    } else if (underLayout && i === 1) {
+    } else if (underLayout && participatesIn(i, 'under')) {
       if (i === 1) shiftX = Math.max(12, Math.min(20, (built[0].o.A?.radius || 18) * .62));
     } else {
       let lo = 1e9, hi = -1e9;
@@ -737,7 +741,7 @@ function generate(text, lessons = []) {
   if (chasingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' chasing ' + (bp.subjects[1]?.word || bp.subjects[1]?.name));
   if (wantBase) bits.push('Added a flat base so it stands and prints well');
   if (bp.flags.articulated) bits.push('Articulated flexi style: a flat, 2D-like silhouette with 15 mm vertical print height (not a tall upright sculpture)');
-  return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subject: bp.subject && (bp.subject.word || bp.subject.name) || nm, subjects: bp.subjects.map((s) => s.word || s.name), subjectProfiles: subs.map((s) => ({ word: s.word || s.name || '', arch: s.arch || bp.arch, species: s.species || null, kind: s.preset && s.preset.kind || null })), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind), features: bp.features, builtFeatures: featureNotes } };
+  return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subject: bp.subject && (bp.subject.word || bp.subject.name) || nm, subjects: bp.subjects.map((s) => s.word || s.name), subjectProfiles: subs.map((s) => ({ word: s.word || s.name || '', arch: s.arch || bp.arch, species: s.species || null, kind: s.preset && s.preset.kind || null })), subjectRelations: bp.subjects.map((s) => s.relation || ''), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind), features: bp.features, builtFeatures: featureNotes } };
 }
 
 module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem, catalogCount: MODEL_CATALOG.count };
