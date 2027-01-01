@@ -27,6 +27,12 @@ The training script fits the byte-pair tokenizer on training examples only, chec
 
 A previous 600-step CPU experiment on the original 32-example starter corpus reached character-level loss near 3.0 in the earlier character-tokenized prototype on validation and test, but its generated samples were incoherent. The newer pipeline improves reproducibility and catches invalid experiments; it does not magically make the tiny model fluent. It remains experimental and is deliberately not connected to customer-facing replies or deployed.
 
+### Full experimental run evaluation
+
+The first full CPU run completed all 3,000 training steps on the 157-example corpus and saved a checkpoint (199,232 parameters; 12,735 training tokens; best validation checkpoint at step 3,000). The repeatable held-out evaluation reported assistant-response validation loss 4.8138 (perplexity 123.19) and assistant-response test loss 4.7800 (perplexity 119.10, 2,179 response tokens). Full-stream test loss was 4.5749 (perplexity 97.01). These byte-pair token perplexities are diagnostics, not a measure of answer correctness or a score directly comparable to a different model/tokenizer.
+
+The full-checkpoint generation check for “Explain correlation and causation” completed without emitting visible answer text in the workflow log. The separate tiny smoke-checkpoint generation emitted non-readable output. Therefore this run does **not** demonstrate a useful generative capability or an improvement over the existing customer-facing assistant. Keep the checkpoint research-only; do not route customer messages to it. The checkpoint artifact from the completed run is available in the [GitHub Actions run](https://github.com/HippoBlocki/Isaiah3D/actions/runs/53077656221) for a limited retention period.
+
 ## 3. Automated checks
 
 The root workflow .github/workflows/isaiah3d-ai.yml runs the intent classifier, text-normalization tests, neural architecture/corpus tests, and a short train → evaluate → generate smoke test on GitHub Actions. It also supports manual dispatch. The neural job installs CPU-only PyTorch; it does not require a GPU.
