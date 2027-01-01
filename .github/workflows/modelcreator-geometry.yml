@@ -85,15 +85,15 @@ jobs:
       - name: Test automatic model improvement candidates
         working-directory: isaiah3d
         run: npm run test:model-reports
-      - name: Run intent classifier training and held-out evaluation tests
+      - name: Set up Python for the experimental language-model tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU PyTorch for language-model regression tests
+        run: python -m pip install --upgrade pip torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run the complete AI regression suite
         working-directory: isaiah3d
-        run: npm run test:ai
-      - name: Run text normalization regression tests
-        working-directory: isaiah3d
-        run: npm run test:language
-      - name: Run multilingual design prompt regression tests
-        working-directory: isaiah3d
-        run: npm run test:multilingual
+        run: npm run test:ai:full
       - name: Build cache-busted feedback UI assets
         working-directory: isaiah3d
         run: node scripts/build-feedback-assets.js
