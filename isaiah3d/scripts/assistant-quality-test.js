@@ -14,8 +14,8 @@ const fakeQ = {
     return [];
   },
   get(sql, ...args) {
-    if (/SELECT COUNT\\(\\*\\) c FROM ai_kb/i.test(sql)) return { c: 0 };
-    if (/SELECT COUNT\\(\\*\\) c FROM products/i.test(sql)) return { c: catalog.length };
+    if (/SELECT COUNT\(\*\) c FROM ai_kb/i.test(sql)) return { c: 0 };
+    if (/SELECT COUNT\(\*\) c FROM products/i.test(sql)) return { c: catalog.length };
     if (/SELECT v FROM site_config/i.test(sql)) return null;
     if (/FROM products WHERE slug/i.test(sql)) return productRecord && productRecord.slug === args[0] ? productRecord : null;
     return null;
@@ -169,7 +169,7 @@ assert.match(res.reply, /physical print free/i);
     { product_slug: 'test-dragon' }
   );
   assert.match(routed.reply, /Colors available now: Blue/i);
-  assert.match(routed.reply, /\\$5\\.25/);
+  assert.match(routed.reply, /\$5\.25/);
   assert.match(routed.reply, /60 × 40 × 30 mm/);
   assert.match(routed.reply, /1 hour 30 minutes/i);
 
