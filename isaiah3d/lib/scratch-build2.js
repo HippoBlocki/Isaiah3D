@@ -572,7 +572,7 @@ function accessory(o, bp, a, i) {
       // Quadrupeds' upper-back anchor is distinct from the tail-side backX coordinate.
       const back = A.back || [0, A.backY || 24, 0];
       const rz = Math.max(8, Math.abs(A.rz || 12));
-      o.b(back[0] - 2, back[1] + 7, back[2] || 0, 14, 14 * S, Math.max(12, rz * 1.3));
+      o.b(back[0] - 2, back[1] + 6, back[2] || 0, 14, 14 * S, Math.max(12, rz * 1.3));
     } else {
       const bx = A.backX || -8, by = A.backY || 20;
       o.b(bx - 4, by + 1, 0, 8, 16 * S, 14 * S);
