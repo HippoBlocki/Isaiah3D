@@ -88,6 +88,13 @@ const adminRoute = (perm, fn) => wrap((req, res) => {
   req.admin = a; return fn(req, res);
 });
 const fails = new Map();
+const pruneLoginFailures = () => {
+  const now = Date.now();
+  for (const [key, value] of fails) {
+    if ((value.until || 0) <= now && now - (value.at || 0) > 3600000) fails.delete(key);
+  }
+};
+setInterval(pruneLoginFailures, 600000)?.unref?.();
 const vend = (req) => (isPartner(req.admin) ? req.admin.id : null); /* null = sees everything (owner / staff) */
 const ownP = (req, id) => { const p = q.get('SELECT * FROM products WHERE id=?', id); if (!p || (vend(req) !== null && p.vendor_id !== vend(req))) throw bad('Not found', 404); return p; };
 const ownO = (req, id) => { const o = q.get('SELECT * FROM orders WHERE id=?', id); if (!o || (vend(req) !== null && o.vendor_id !== vend(req))) throw bad('Order not found', 404); return o; };
@@ -107,10 +114,22 @@ app.post('/api/admin/setup', wrap((req, res) => {
   logActivity(str(email), 'Owner account created'); res.json({ ok: true });
 }));
 app.post('/api/admin/login', wrap((req, res) => {
+  if (limited(req, res, 'admin-login', 20, 60000)) return;
   const email = str(req.body?.email).toLowerCase(), k = `${req.ip}|${email}`;
-  const f = fails.get(k) || { n: 0, until: 0 }; if (f.until > Date.now()) throw bad('Too many failed tries. Wait 10 minutes.', 429);
+  if (!fails.has(k) && fails.size >= 5000) {
+    pruneLoginFailures();
+    if (!fails.has(k) && fails.size >= 5000) throw bad('Login is temporarily busy. Please try again in a few minutes.', 429);
+  }
+  const f = fails.get(k) || { n: 0, until: 0, at: Date.now() };
+  if (f.until > Date.now()) throw bad('Too many failed tries. Wait 10 minutes.', 429);
   const a = q.get('SELECT * FROM admins WHERE email=? AND active=1', email);
-  if (!a || !checkPw(String(req.body?.password || ''), a.pass)) { f.n++; if (f.n >= 5) { f.until = Date.now() + 600000; f.n = 0; } fails.set(k, f); throw bad('Email or password is incorrect.', 401); }
+  if (!a || !checkPw(String(req.body?.password || ''), a.pass)) {
+    f.n++;
+    f.at = Date.now();
+    if (f.n >= 5) { f.until = Date.now() + 600000; f.n = 0; }
+    fails.set(k, f);
+    throw bad('Email or password is incorrect.', 401);
+  }
   fails.delete(k);
   const t = crypto.randomBytes(32).toString('hex');
   const life = req.body?.shared ? 12 * 3600000 : 365 * 86400000; /* signed in once per device; tick "shared computer" for a short session */
