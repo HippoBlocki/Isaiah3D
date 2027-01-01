@@ -10,13 +10,13 @@ A local multinomial Naive Bayes intent classifier is trained from data/intent-tr
 - npm run ai:evaluate reports validation and held-out test accuracy.
 - npm run test:ai runs classifier tests and the held-out evaluation.
 
-The current hand-authored benchmark has 116 training examples, 16 validation examples, and 16 held-out test examples across eight intents. The most recently recorded local result was 15/16 on validation and 15/16 on the held-out test. This small benchmark is not evidence of broad language understanding. The classifier should not make security, account-access, pricing, or permission decisions. Low-confidence messages are marked unclear.
+The current hand-authored benchmark has 116 training examples, 16 validation examples, and 16 held-out test examples (148 total) across eight intents. The most recently recorded local result was 15/16 on validation and 15/16 on the held-out test. This small benchmark is not evidence of broad language understanding. The classifier should not make security, account-access, pricing, or permission decisions. Low-confidence messages are marked unclear.
 
 ## 2. Experimental neural text model trained from scratch
 
 scripts/train_small_language_model.py implements a small decoder-only Transformer using PyTorch and a project-owned UTF-8 byte-pair tokenizer. The tokenizer learns merges from training examples only and retains all 256 base byte values, so unseen characters can still be represented. It does not call an external language-model API.
 
-- Reviewed starter corpus: data/language-model-corpus.jsonl (109 train, 23 validation, 24 held-out test examples (156 total) in the expanded starter corpus, including multi-turn dialogue prompts).
+- Reviewed starter corpus: data/language-model-corpus.jsonl (109 train, 24 validation, 24 held-out test examples (157 total) in the expanded starter corpus, including multi-turn dialogue prompts).
 - Install the optional dependency: python -m pip install -r requirements-training.txt.
 - Train locally: npm run ai:train:lm.
 - Generate a local sample: npm run ai:generate:lm -- --prompt "What is an STL file?".
@@ -39,4 +39,4 @@ The current neural corpus is small and consists of original synthetic examples. 
 
 ## 5. What is still required for a capable independent assistant
 
-This is an early engineering foundation, not a finished general-purpose assistant. The expanded 132-example starter corpus is still far too small to train a broadly capable assistant. The next major work is to build a much larger and carefully sourced training corpus, add multi-turn instruction and context examples, train at a useful scale, and create broad held-out evaluations for factual accuracy, reasoning, coding, refusal behavior, and instruction-following. Results must be compared on data not used during training or tuning. Until those evaluations demonstrate reliable quality, the experimental neural model must not answer customers.
+This is an early engineering foundation, not a finished general-purpose assistant. The 157-example starter corpus is still far too small to train a broadly capable assistant. The next major work is to build a much larger and carefully sourced training corpus, add multi-turn instruction and context examples, train at a useful scale, and create broad held-out evaluations for factual accuracy, reasoning, coding, refusal behavior, and instruction-following. Results must be compared on data not used during training or tuning. Until those evaluations demonstrate reliable quality, the experimental neural model must not answer customers.
