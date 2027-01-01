@@ -95,4 +95,18 @@ assert.ok(packBounds[1] >= 30, 'Backpack must sit on the upper back, not underne
 assert.ok(packBounds[0] > -26, 'Backpack must stay clear of the tail tip');
 assertOnePrintableMesh(backpackDog, 'Dog with backpack');
 
+const sideShield = scratch.generate('Create a dog with a shield on its side', []);
+assert.equal(sideShield.unknown.length, 0, 'Side placement wording must be understood');
+assert.deepEqual(sideShield.blueprint.acc, ['shield'], 'Side shield must remain one shield accessory');
+assert.deepEqual(sideShield.blueprint.accPositions, ['side'], 'Shield must use the side anchor');
+assertOnePrintableMesh(sideShield, 'Dog with side-mounted shield');
+
+const chestBadge = scratch.generate('Create a dog with a badge on its chest', []);
+assert.equal(chestBadge.unknown.length, 0, 'Chest placement wording must not create unknown tokens');
+assert.deepEqual(chestBadge.blueprint.accPositions, ['front'], 'Chest/front placement must resolve to the front anchor');
+
+const legShield = scratch.generate('Create a dog with a shield on its leg', []);
+assert.deepEqual(legShield.blueprint.accPositions, ['leg'], 'Leg placement must resolve to a leg anchor');
+assertOnePrintableMesh(legShield, 'Dog with leg-mounted shield');
+
 console.log('Accessory placement regression passed: upper-back cape, two-sided lightning emblem, backpack, and connected printable meshes.');
