@@ -189,7 +189,7 @@ const SPECIES = {
   dog:'dog', puppy:'dog', pup:'dog', hound:'dog', pooch:'dog', wolf:'wolf', coyote:'wolf', timberwolf:'wolf', greywolf:'wolf', graywolf:'wolf',
   cow:'cow', bull:'cow', ox:'cow', buffalo:'cow', bison:'cow', calf:'cow', heifer:'cow', steer:'cow', sheep:'sheep', lamb:'sheep', ewe:'sheep', ram:'sheep', goat:'goat', kid:'goat',
   camel:'camel', dromedary:'camel', bactriancamel:'camel', llama:'camel', alpaca:'camel', crocodile:'crocodile', alligator:'crocodile', croc:'crocodile', caiman:'crocodile', gharial:'crocodile', triceratops:'triceratops',
-  horse:'horse', donkey:'donkey', pony:'horse', stallion:'horse', mare:'horse', foal:'horse', colt:'horse', filly:'horse', mustang:'horse',
+  horse:'horse', donkey:'donkey', pony:'horse', stallion:'horse', mare:'horse', foal:'horse', colt:'horse', filly:'horse', mustang:'horse', zebra:'horse',
   elephant:'elephant', mammoth:'elephant', giraffe:'giraffe', giraffecalf:'giraffe', rabbit:'rabbit', bunny:'rabbit', hare:'rabbit', jackrabbit:'rabbit', cottontail:'rabbit', kit:'rabbit',
   bear:'bear', panda:'bear', koala:'bear', grizzly:'bear', polarbear:'bear', blackbear:'bear', brownbear:'bear', sunbear:'bear', slothbear:'bear', cub:'bear',
   turtle:'turtle', tortoise:'turtle', terrapin:'turtle', pig:'pig', hog:'pig', boar:'pig', warthog:'pig', piglet:'pig', sow:'pig',
