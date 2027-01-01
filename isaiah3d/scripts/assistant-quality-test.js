@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
+const fuzzy = require('../lib/fuzzy');
 
 // Isolate assistant-extra from the live database so each catalog edge case is deterministic.
 const corePath = require.resolve('../lib/core');
@@ -45,6 +46,17 @@ require.cache[corePath] = {
 };
 const assistant = require('../lib/assistant-extra');
 const result = () => ({ reply: '', products: [], links: [] });
+
+// Critical store/assistant words should never be silently changed by typo correction.
+for (const phrase of [
+  'Is the AI assistant free to use?',
+  'Find free STL models online',
+  'Search Thingiverse for a dragon'
+]) {
+  const corrected = fuzzy.correct(phrase, new Set(['free','ai','assistant','stl','thingiverse','dragon']));
+  assert.equal(corrected.text, phrase, 'Critical wording must remain unchanged: ' + phrase);
+}
+
 
 // A budget recommendation must not throw when the shop has no published products.
 catalog = [];
