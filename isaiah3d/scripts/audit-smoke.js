@@ -92,12 +92,17 @@ async function waitForServer() {
     const homeData = await request('/api/home');
     assert.ok(Array.isArray(homeData.body.recommended) && homeData.body.recommended.length <= 4,
       'Homepage recommendations must be an array of at most four products');
-    const recommendationPlan = core.q.all(
-      "EXPLAIN QUERY PLAN SELECT * FROM products WHERE status=? AND id>=? ORDER BY id LIMIT 12",
-      'published', 1
-    );
-    assert.ok(!recommendationPlan.some(row => /USE TEMP B-TREE FOR ORDER BY/i.test(String(row.detail || ''))),
-      'Homepage recommendation sampling must not require a temporary sort');
+    const recommendationPlans = [
+      core.q.all("EXPLAIN QUERY PLAN SELECT id FROM products WHERE status=? ORDER BY id LIMIT 1", 'published'),
+      core.q.all("EXPLAIN QUERY PLAN SELECT id FROM products WHERE status=? ORDER BY id DESC LIMIT 1", 'published'),
+      core.q.all("EXPLAIN QUERY PLAN SELECT * FROM products WHERE status=? AND id>=? ORDER BY id LIMIT 12", 'published', 1)
+    ];
+    for (const plan of recommendationPlans) {
+      assert.ok(!plan.some(row => /USE TEMP B-TREE FOR ORDER BY/i.test(String(row.detail || ''))),
+        'Homepage recommendation sampling must not require a temporary sort');
+    }
+    assert.ok(recommendationPlans.every(plan => plan.some(row => /idx_products_status/i.test(String(row.detail || '')))),
+      'Homepage recommendation bounds and sample must use the published-status index');
 
     const unauth = await request('/api/admin/modelcreator', { allowError: true });
     assert.equal(unauth.response.status, 401, 'Model Creator admin API should reject anonymous visitors');
