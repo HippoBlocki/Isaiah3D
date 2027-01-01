@@ -132,6 +132,11 @@ if (!worker.includes("const storeResponse = await env.STORE.get(env.STORE.idFrom
     || !worker.includes('Store temporarily unavailable')) {
   throw new Error('Cloudflare homepage recovery check failed: a failed root request must fall back to the static startup shell when available.');
 }
+if (!worker.includes('Keep missing Cloudflare static assets as real 404')
+    || !worker.includes('return assetResponse;')
+    || worker.includes('if (assetResponse.status !== 404) return assetResponse')) {
+  throw new Error('Cloudflare static routing check failed: missing JS/CSS assets must remain 404s instead of falling through to the SPA HTML page.');
+}
 if (!worker.includes("server.once('listening'")
     || !worker.includes("within 10 seconds")
     || !worker.includes("server.close(() => {})")
