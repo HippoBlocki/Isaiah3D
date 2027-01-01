@@ -4,14 +4,41 @@ const assert = require('node:assert/strict');
 // Isolate assistant-extra from the live database so each catalog edge case is deterministic.
 const corePath = require.resolve('../lib/core');
 let catalog = [];
+let productRecord = null;
+const fakeQ = {
+  all(sql) {
+    if (/SELECT DISTINCT color FROM spools/i.test(sql)) return [];
+    if (/SELECT name FROM categories/i.test(sql)) return [];
+    if (/SELECT name,tags FROM products/i.test(sql)) return catalog.map(({name,tags}) => ({name,tags}));
+    if (/FROM products/i.test(sql)) return catalog;
+    return [];
+  },
+  get(sql, ...args) {
+    if (/SELECT COUNT\\(\\*\\) c FROM ai_kb/i.test(sql)) return { c: 0 };
+    if (/SELECT COUNT\\(\\*\\) c FROM products/i.test(sql)) return { c: catalog.length };
+    if (/SELECT v FROM site_config/i.test(sql)) return null;
+    if (/FROM products WHERE slug/i.test(sql)) return productRecord && productRecord.slug === args[0] ? productRecord : null;
+    return null;
+  },
+  run() { return { lastInsertRowid: 1 }; },
+};
 require.cache[corePath] = {
   id: corePath,
   filename: corePath,
   loaded: true,
   exports: {
-    q: { all: () => catalog },
+    db: { exec() {} },
+    q: fakeQ,
+    nowIso: () => '2026-12-31T00:00:00.000Z',
+    J: (value, fallback) => { try { return JSON.parse(value); } catch { return fallback; } },
+    getSetting: (key) => 'PAYMENT_INFO_SENTINEL:' + key,
+    storeState: () => ({ weekday: 'Tuesday', canOrder: true, paused: false, reason: '' }),
     productView: (product) => product,
-    fmtMinutes: () => '1 minute',
+    estimate: () => ({ how: [], dims: [20,20,20], grams: 5, material: 'PLA', minutes: 60, price_cents: 300, checks: [{value:'printable'}], verdict:'ok' }),
+    shapeFromText: () => 'figurine',
+    availableColorsFor: () => [],
+    COLOR_HEX: {},
+    fmtMinutes: () => '1 hour 30 minutes',
   },
   children: [],
   paths: [],
@@ -115,4 +142,39 @@ assert.match(res.reply, /physical print free/i);
 
 
 
-console.log('Assistant quality regression tests passed.');
+(async () => {
+  const customerAssistant = require('../lib/assistant');
+
+  // A free STL search must not be mistaken for a question about payment/pickup.
+  let routed = await customerAssistant.assist('Where can I find free STL models?');
+  assert.match(routed.reply, /Here are places to look/i);
+  assert.ok(routed.links.some((link) => /Thingiverse/i.test(link.label)));
+  assert.doesNotMatch(routed.reply, /PAYMENT_INFO_SENTINEL/);
+
+  // The assistant and Studio are free, but the physical print is still priced.
+  routed = await customerAssistant.assist('Is the AI assistant free to use?');
+  assert.match(routed.reply, /free to use/i);
+  assert.match(routed.reply, /physical print free/i);
+
+  // Product-page questions should return all of the requested known details.
+  productRecord = {
+    id: 91, slug: 'test-dragon', name: 'Test Dragon', price_cents: 525,
+    dims: '60 × 40 × 30 mm', size_mm: 60, print_min: 90, weight_g: 14,
+    filament_g: 18, filament_m: 6, material: 'PLA', compat_materials: 'PETG',
+    colors: [{name:'Blue',available:true},{name:'Red',available:false}],
+    made_to_order: true, stock: 0,
+  };
+  routed = await customerAssistant.assist(
+    'What colors are available, how much does it cost, what size is it, and how long to print?',
+    { product_slug: 'test-dragon' }
+  );
+  assert.match(routed.reply, /Colors available now: Blue/i);
+  assert.match(routed.reply, /\\$5\\.25/);
+  assert.match(routed.reply, /60 × 40 × 30 mm/);
+  assert.match(routed.reply, /1 hour 30 minutes/i);
+
+  console.log('Assistant quality and difficult routing regression tests passed.');
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
