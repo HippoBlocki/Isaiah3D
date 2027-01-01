@@ -5,16 +5,21 @@
   const realFetch = window.fetch.bind(window);
   const workers = []; let rr = 0, ra = 0; const waiting = new Map(); let seq = 0;
   /* three helpers: two draw the little shop pictures, one is kept free so a 3D preview you open is never stuck behind them */
+  const JOB_TIMEOUT_MS = 120000;
   const failWorkerJobs = (w, message) => {
     for (const [id, job] of waiting) {
-      if (job.worker === w) { waiting.delete(id); job.rej(new Error(message)); }
+      if (job.worker === w) {
+        clearTimeout(job.timer);
+        waiting.delete(id);
+        job.rej(new Error(message));
+      }
     }
   };
   const makeWorker = (index) => {
     const w = new Worker('/gen-worker.js');
     w.onmessage = (e) => {
       const job = waiting.get(e.data.id);
-      if (job) { waiting.delete(e.data.id); e.data.ok ? job.res(e.data) : job.rej(new Error(e.data.error || 'Could not build that.')); }
+      if (job) { clearTimeout(job.timer); waiting.delete(e.data.id); e.data.ok ? job.res(e.data) : job.rej(new Error(e.data.error || 'Could not build that.')); }
     };
     const crashed = (e) => {
       const message = e && e.message ? e.message : 'The 3D builder stopped unexpectedly. Please try again.';
@@ -33,9 +38,17 @@
   };
   const compute = (file, data) => new Promise((res, rej) => {
     const id = ++seq, worker = pool(file === 'artworker.js');
-    waiting.set(id, { res, rej, worker });
+    const timer = setTimeout(() => {
+      if (!waiting.has(id)) return;
+      const message = 'The 3D builder took too long. Please try the preview again.';
+      const index = workers.indexOf(worker);
+      failWorkerJobs(worker, message);
+      worker.terminate();
+      if (index >= 0 && workers[index] === worker) workers[index] = makeWorker(index);
+    }, JOB_TIMEOUT_MS);
+    waiting.set(id, { res, rej, worker, timer });
     try { worker.postMessage({ id, file, data }); }
-    catch (e) { waiting.delete(id); rej(e); }
+    catch (e) { clearTimeout(timer); waiting.delete(id); rej(e); }
   });
   const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const CACHE_VERSION = 'i3d-gen-v4';
