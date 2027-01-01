@@ -529,12 +529,15 @@ app.get('/api/admin/health', adminRoute('health', async (req, res) => {
   add('Inventory', neg ? 'warn' : lowS ? 'warn' : 'ok', neg ? `${neg} filament spool(s) are empty, so those colors are hidden from customers.` : lowS ? `${lowS} spool(s) are running low.` : 'Inventory looks healthy.');
   const red = q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready')").filter((o) => core.orderTimer(o).color === 'red').length;
   add('Orders', red ? 'warn' : 'ok', red ? `${red} order(s) are in the red zone and need attention.` : 'Orders are flowing and nothing is overdue.');
-  if (CF) add('Backups', 'ok', 'Cloudflare stores your data safely and keeps it between restarts.'); else { const fs = require('fs'); const bk = fs.readdirSync(path.join(core.DATA_DIR, 'backups')).filter((f) => f.endsWith('.db')).sort(); const last = bk.length ? fs.statSync(path.join(core.DATA_DIR, 'backups', bk[bk.length - 1])).mtimeMs : 0;
+  if (CF) add('Backups', 'warn', 'Cloudflare keeps the database between restarts, but independent backups and a restore destination are not configured for this deployment.'); else { const fs = require('fs'); const bk = fs.readdirSync(path.join(core.DATA_DIR, 'backups')).filter((f) => f.endsWith('.db')).sort(); const last = bk.length ? fs.statSync(path.join(core.DATA_DIR, 'backups', bk[bk.length - 1])).mtimeMs : 0;
   add('Backups', last && Date.now() - last < 8 * 3600000 ? 'ok' : 'warn', last ? `Last automatic backup: ${Math.round((Date.now() - last) / 3600000)} hour(s) ago (${bk.length} kept).` : 'No backup has been made yet.'); }
   const s = storeState(); add('Ordering', s.canOrder ? 'ok' : 'warn', s.canOrder ? 'Customers can place orders right now.' : `New orders are off: ${s.reason}`);
-  res.json({ checks, ok: checks.every((c) => c.level === 'ok') });
+  res.json({ checks, ok: checks.every((c) => c.level === 'ok'), backupSupported: !CF });
 }));
-app.post('/api/admin/backup', adminRoute('health', async (req, res) => { const n = await core.runBackupAsync(); logActivity(req.admin.email, 'Manual backup', n); res.json({ ok: true, name: n }); }));
+app.post('/api/admin/backup', adminRoute('health', async (req, res) => {
+  if (CF) throw bad('Independent backups are not configured for this Cloudflare deployment. No backup was created.', 501);
+  const n = await core.runBackupAsync(); logActivity(req.admin.email, 'Manual backup', n); res.json({ ok: true, name: n });
+}));
 const SETTING_KEYS = ['store_name', 'tagline', 'about', 'pickup_info', 'payment_info', 'contact_note', 'tz', 'pause_message', 'shutdown_message', 'allow_orders_when_paused', 'inventory_rule', 'price_per_meter', 'price_min', 'hours_per_day', 'low_filament_g', 'admin_notify_email'];
 app.get('/api/admin/settings', adminRoute('settings', (req, res) => { const o = {}; SETTING_KEYS.forEach((k) => (o[k] = getSetting(k))); res.json({ ...o, pause_active: getSetting('pause_active'), shutdown_active: getSetting('shutdown_active') }); }));
 app.put('/api/admin/settings', adminRoute('settings', (req, res) => {
