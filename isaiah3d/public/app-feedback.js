@@ -62,7 +62,18 @@ async function joinPage(page) {
 async function route() {
   if (viewer) { viewer.destroy(); viewer = null; }
   const { path, q } = parseHash(); const seg = path.split('/').filter(Boolean);
-  if (seg[0] === 'admin') { const m = await import('./admin-feedback.js'); $('#page').className = 'wrap fade'; return m.mountAdmin($('#page'), seg.slice(1), { S, esc }); }
+  if (seg[0] === 'admin') {
+    const page = $('#page');
+    try {
+      const m = await import('./admin-feedback.js');
+      page.className = 'wrap fade';
+      return await m.mountAdmin(page, seg.slice(1), { S, esc });
+    } catch (e) {
+      page.className = 'wrap fade';
+      page.innerHTML = `<div class="panel"><h2>Admin panel couldn't load</h2><p class="muted">${esc(e.message || 'The admin panel encountered a loading error.')}</p><div class="row"><a class="btn primary" href="#/admin">Try again</a><a class="btn" href="#/">Back to store</a></div></div>`;
+      return;
+    }
+  }
   document.title = `${S.settings.store_name} | 3D-printed models, custom designs and an AI Design Studio`;
   const page = $('#page'); page.className = 'wrap fade'; page.innerHTML = '<div class="skeleton" style="min-height:300px" aria-label="Loading"></div>';
   $$('nav.main a').forEach((a) => a.removeAttribute('aria-current'));
