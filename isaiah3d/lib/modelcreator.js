@@ -230,12 +230,18 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
     else if (/\b(?:spiral|twist|wand|grip|handle)\b/.test(source)) add('clear spiral detail and textured handle grip', 'Feature-emphasis attempt: reinforced the requested spiral and grip details.');
     else add('clear defined head and recognizable details', 'Feature-emphasis attempt: strengthened the main recognizable features.');
   } else if (variant === 2) {
-    const preferred = arch === 'upright' ? 'tall body' :
-      ['quad', 'bird', 'fish', 'serpent', 'insect'].includes(arch) ? 'long slender body' :
-      ['vehicle', 'craft', 'vessel'].includes(arch) ? 'long body' :
-      ['building', 'plant'].includes(arch) ? 'tall body' : 'broad body';
-    const silhouette = directives.includes(preferred) ? (preferred === 'long slender body' ? 'tall body' : 'long slender body') : preferred;
-    add(silhouette, 'Silhouette-balance attempt: adjusted the overall proportions while preserving the original subject and requested parts.');
+    const focusedPart = ['wing', 'tail', 'horn', 'leg', 'head', 'arm', 'ear', 'eye', 'claw']
+      .find((part) => new RegExp('\\\\b' + part + 's?\\\\b', 'i').test(t));
+    if (focusedPart && !explicitlyMentionsBody) {
+      add('balanced placement of the ' + focusedPart + 's', 'Feature-balance attempt: adjusted the reported part while preserving the rest of the subject.');
+    } else {
+      const preferred = arch === 'upright' ? 'tall body' :
+        ['quad', 'bird', 'fish', 'serpent', 'insect'].includes(arch) ? 'long slender body' :
+        ['vehicle', 'craft', 'vessel'].includes(arch) ? 'long body' :
+        ['building', 'plant'].includes(arch) ? 'tall body' : 'broad body';
+      const silhouette = directives.includes(preferred) ? (preferred === 'long slender body' ? 'tall body' : 'long slender body') : preferred;
+      add(silhouette, 'Silhouette-balance attempt: adjusted the overall proportions while preserving the original subject and requested parts.');
+    }
   }
   // Read specific failure types instead of making every repeated correction larger.
   // Counts and part-specific complaints must not accidentally resize the whole subject.
