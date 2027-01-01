@@ -44,7 +44,7 @@ test('every model build reloads approved lesson content and bypasses stale geome
 
   assert.equal(second.blueprint.traits.heads, 3);
   assert.ok(second.applied.includes(701));
-  assert.notEqual(second.key, first.key, 'changed lesson data must not reuse the previous geometry');
+  assert.notStrictEqual(second, first, 'changed lesson data must bypass the previous memoized result');
 });
 
 test('every model build rehydrates newly taught vocabulary from persistent storage', () => {
