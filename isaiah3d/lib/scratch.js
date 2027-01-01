@@ -243,7 +243,12 @@ for (const [word, species] of Object.entries(MODEL_CATALOG.speciesByWord)) {
 const stem = (w) => (w.length > 4 && /ies$/.test(w) ? w.slice(0, -3) + 'y' : w.length > 4 && /(ses|xes|ches|shes)$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w);
 function lev(a, b, max = 2) { if (Math.abs(a.length - b.length) > max) return max + 1; const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 function lookup(word) {
-  if (LEX.has(word)) return LEX.get(word); const s = stem(word); if (LEX.has(s)) return LEX.get(s);
+  const attachSpecies = (entry, key) => {
+    if (!entry) return null;
+    const species = entry.species || MODEL_CATALOG.speciesByWord[key] || CHARACTER_VOCAB.speciesByWord[key] || null;
+    return species && !entry.species ? { ...entry, species } : entry;
+  };
+  if (LEX.has(word)) return attachSpecies(LEX.get(word), word); const s = stem(word); if (LEX.has(s)) return attachSpecies(LEX.get(s), s);
   if (word.length >= 4) { let best = null, bd = 9; const lim = word.length >= 7 ? 2 : 1; for (const [k, v] of LEX) { if (k.length < 4) continue; const d = lev(s, k, lim); if (d <= lim && d < bd) { best = v; bd = d; } } if (best) return best; }
   return null;
 }
