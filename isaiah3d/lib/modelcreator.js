@@ -135,7 +135,13 @@ const lessons = (refresh = false) => {
   // Reload the persistent lesson store for each generation request. This keeps
   // newly taught admin lessons and dictionary words visible across requests,
   // workers, and long-lived processes without requiring a restart.
-  if (refresh) cache = null;
+  if (refresh) {
+    cache = null;
+    // Rehydrate newly taught vocabulary as well as prose lessons on every
+    // generation. Another worker or admin session may have added a word since
+    // this process started, so its subject/held-item mapping must be refreshed.
+    restoreLearnedWords();
+  }
   if (cache) return cache;
   try {
     const saved = Q.all('SELECT * FROM model_lessons WHERE active=1 ORDER BY id').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) }));
