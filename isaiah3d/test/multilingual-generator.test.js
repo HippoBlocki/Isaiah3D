@@ -17,7 +17,7 @@ test('German prompts translate object interaction and dimensions', () => {
 });
 test('Portuguese and Dutch prompts translate model terms', () => {
   assert.match(toEnglishDesignPrompt('Crie um dragão articulado segurando uma espada com asas grandes'),
-    /create a dragon articulated holding a sword with wings large/);
+    /create a dragon articulated holding a sword with large wings/);
   assert.match(toEnglishDesignPrompt('Maak een platte flexibele draak met vleugels'),
     /create a flat flexible dragon with wings/);
 });
