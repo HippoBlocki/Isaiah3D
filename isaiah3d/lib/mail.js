@@ -2,7 +2,7 @@
 // Transactional email. Every message is saved to the outbox; delivery uses Resend if RESEND_API_KEY + MAIL_FROM are set.
 const { q, getSetting, nowIso, J } = require('./core');
 
-const BASE_URL = () => process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+const BASE_URL = () => process.env.BASE_URL || globalThis.__BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const configured = () => !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
 
