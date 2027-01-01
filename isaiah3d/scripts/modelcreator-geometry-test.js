@@ -493,7 +493,7 @@ const dogPackParts = dogPack.parts.filter((part) => {
   return true;
 });
 const dogPackBounds = boundsForModel({ parts: dogPackParts });
-assert.ok(dogPackBounds[1] >= 30, 'The backpack must sit on the dog's upper back rather than near the tail or underneath the body');
+assert.ok(dogPackBounds[1] >= 30, "The backpack must sit on the dog's upper back rather than near the tail or underneath the body");
 assert.ok(dogPackBounds[0] > -26, 'The backpack must not be placed at the tail tip');
 
 const crabBounds=boundsForModel(detailedCrab);
