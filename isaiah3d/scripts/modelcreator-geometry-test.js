@@ -1,10 +1,31 @@
 'use strict';
 const assert = require('node:assert/strict');
-const scratch = require('../lib/scratch');
-const modelcreator = require('../lib/modelcreator');
-const core = require('../lib/core');
-const { buildMesh, RES } = require('../lib/sdf');
-const render = require('../lib/render');
+
+// Import Model Creator before core to reproduce the module-load cycle. The core
+// module must not call init() while Model Creator has not finished exporting.
+const modelCreatorStartupErrors = [];
+const originalConsoleError = console.error;
+console.error = (...args) => {
+  const message = args.map(value => String(value)).join(' ');
+  if (message.includes('Model creator tables:')) {
+    modelCreatorStartupErrors.push(message);
+    return;
+  }
+  return originalConsoleError(...args);
+};
+let scratch, modelcreator, core, buildMesh, RES, render;
+try {
+  scratch = require('../lib/scratch');
+  modelcreator = require('../lib/modelcreator');
+  core = require('../lib/core');
+  ({ buildMesh, RES } = require('../lib/sdf'));
+  render = require('../lib/render');
+} finally {
+  console.error = originalConsoleError;
+}
+assert.equal(modelCreatorStartupErrors.length, 0,
+  'Importing Model Creator before core must not trigger a circular initialization error: ' + modelCreatorStartupErrors.join('; '));
+assert.equal(typeof modelcreator.init, 'function', 'Model Creator must finish exporting its initializer');
 const fs = require('node:fs');
 
 function meshComponentSizes(F) {
@@ -140,6 +161,10 @@ const aiKbSource = fs.readFileSync(require.resolve('../lib/aikb.js'), 'utf8');
 const assistantSource = fs.readFileSync(require.resolve('../lib/assistant.js'), 'utf8');
 const adminSource = fs.readFileSync(require.resolve('../public/admin.js'), 'utf8');
 const serverSource = fs.readFileSync(require.resolve('../server.js'), 'utf8');
+const coreSource = fs.readFileSync(require.resolve('../lib/core.js'), 'utf8');
+assert.ok(!coreSource.includes("require('./modelcreator').init"), 'Core must not initialize Model Creator during module loading');
+assert.ok(serverSource.includes('modelcreator.init(db, q);') && serverSource.includes('modelcreator.install(app'),
+  'Server must initialize Model Creator after its dependencies load and before installing its routes');
 const customerAppSource = fs.readFileSync(require.resolve('../public/app.js'), 'utf8');
 assert.ok(customerAppSource.includes("detail: 'high'"), 'The customer Design Studio must default to High detail');
 assert.ok(serverSource.includes("? b.detail : 'high'"), 'The server must default new design specifications to High detail');
