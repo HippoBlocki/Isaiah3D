@@ -1,8 +1,16 @@
 'use strict';
 const assert = require('node:assert/strict');
+const modelCreatorInitWarnings = [];
+const originalConsoleError = console.error;
+console.error = (...args) => {
+  if (String(args[0] || '').includes('Model creator tables:')) modelCreatorInitWarnings.push(args.map(String).join(' '));
+  originalConsoleError(...args);
+};
 const scratch = require('../lib/scratch');
 const modelcreator = require('../lib/modelcreator');
 const core = require('../lib/core');
+console.error = originalConsoleError;
+assert.equal(modelCreatorInitWarnings.length, 0, 'Model Creator and core must initialize without a circular-import warning');
 const { buildMesh, RES } = require('../lib/sdf');
 const render = require('../lib/render');
 const fs = require('node:fs');
