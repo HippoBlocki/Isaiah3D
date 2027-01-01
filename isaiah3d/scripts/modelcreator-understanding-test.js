@@ -66,6 +66,11 @@ for (const [alias, species] of [
   ['mammoth', 'elephant'],
   ['eevee', 'fox'],
   ['charizard', 'dragon'],
+  ['leopard', 'lion'],
+  ['panther', 'lion'],
+  ['jaguar', 'lion'],
+  ['cougar', 'lion'],
+  ['cheetah', 'lion'],
 ]) {
   const generated = scratch.generate('Create a ' + alias);
   assert.equal(
