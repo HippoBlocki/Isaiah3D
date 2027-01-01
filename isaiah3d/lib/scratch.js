@@ -262,7 +262,7 @@ function understand(text, lessons = []) {
     [/\b(?:underneath|beneath|below)\b/g, ' under '],
     [/\b(?:holding onto|holds|held by|being held by|carried by)\b/g, ' holding '],
     [/\b(?:grabs|grabbed|gripping|clutching|grasps|grasping)\b/g, ' holding '],
-    [/\b(?:eats|ate|eaten|chews|chewed|chewing|chomps|chomped|chomping|gobbles|gobbled|nibbles|nibbled|snacking on|takes a bite of|taking a bite of)\b/g, ' eating '],
+    [/\b(?:eats|ate|eaten|chews|chewed|chewing|chomps|chomped|chomping|munches|munched|gobbles|gobbled|nibbles|nibbled|devours|devoured|consumes|consumed|snacking on|takes a bite of|taking a bite of)\b/g, ' eating '],
     [/\b(?:battles against|fights against|fought against|goes up against|going up against|duels with|duelled with)\b/g, ' fighting '],
     [/\b(?:is chasing|are chasing|chases|chased|pursues|pursued|pursuing|follows|followed|following)\b/g, ' chasing '],
     [/\b(?:faces|facing|looks at|looking at|stares at|staring at|gazes at|gazing at)\b/g, ' facing '],
