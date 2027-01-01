@@ -32,7 +32,10 @@ function meshComponentSizes(F) {
 }
 
 const cases = [
-  { prompt: 'Create a cat', arch: 'quad', subject: 'cat' },
+  { prompt: 'Create a cat', arch: 'quad', subject: 'cat', species: 'cat' },
+  { prompt: 'Create a lion', arch: 'quad', subject: 'lion', species: 'lion' },
+  { prompt: 'Create a tiger', arch: 'quad', subject: 'tiger', species: 'tiger' },
+  { prompt: 'Create a leopard', arch: 'quad', subject: 'leopard', species: 'leopard' },
   { prompt: 'Create a castle', arch: 'building', subject: 'castle' },
   { prompt: 'Create a human', arch: 'upright', subject: 'human' },
   { prompt: 'Create a human holding a dragon', arch: 'upright', subject: 'human + dragon', relation: 'holding', subjects: ['human', 'dragon'] },
