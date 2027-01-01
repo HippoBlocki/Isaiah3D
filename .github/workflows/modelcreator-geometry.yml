@@ -117,6 +117,23 @@ jobs:
           node --check isaiah3d/lib/design-safety.js
           node --check isaiah3d/scripts/postinstall.js
           node --check isaiah3d/scripts/shared-vocabulary-test.js
+      - name: Commit validated browser assets before the geometry suite
+        if: success() && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add isaiah3d/public/gen-worker.js isaiah3d/public/index.html isaiah3d/public/app-feedback.js isaiah3d/public/admin-feedback.js isaiah3d/public/modelcreator-ui-feedback.js isaiah3d/public/english-lexicon.json isaiah3d/public/english-lexicon-ATTRIBUTION.txt
+          if git diff --cached --quiet; then
+            echo "Generated browser assets already match source."
+            exit 0
+          fi
+          git commit -m "Sync validated browser assets with current source"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase FETCH_HEAD
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
       - name: Check AI model attachments, scratch catalog behavior, and cat, castle, human, human-holding-dragon, dragon, and unknown-word previews
         working-directory: isaiah3d
         run: node scripts/modelcreator-geometry-test.js
