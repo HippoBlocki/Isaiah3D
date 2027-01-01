@@ -716,6 +716,17 @@ async function assistantPage(page) {
   initChat($('#pc'), $('#pf'), $('#pq')); chatCtx = {};
 }
 
+async function safeNavigate() {
+  try {
+    await route();
+  } catch (error) {
+    const page = $('#page');
+    if (!page) return;
+    page.innerHTML = '<div class="panel center"><h2>This page could not be opened</h2><p class="muted">' + esc(error?.message || 'A page component failed to load.') + '</p><button class="btn primary" id="route-retry" type="button">Try this page again</button> <a class="btn" href="#/">Back to home</a></div>';
+    $('#route-retry')?.addEventListener('click', () => { void safeNavigate(); }, { once: true });
+  }
+}
+
 /* ---------------- boot ---------------- */
 async function boot() {
   try { S = await api('/store'); } catch (err) {
@@ -726,9 +737,9 @@ async function boot() {
     else if (A) why = 'The server at <b>' + A.replace(/</g, '') + '</b> answered with a problem (' + String(err.message || 'unknown').replace(/</g, '').slice(0, 120) + '). Owner: open that address directly to see the error.';
     app.innerHTML = '<div class="wrap pad"><h1>Isaiah 3D</h1><p>The store is temporarily unavailable. Please try again soon.</p>' + (why ? '<p class="muted small" style="max-width:640px">' + why + '</p>' : '') + '</div>'; return;
   }
-  shell(); await route(); fx.start();
+  shell(); await safeNavigate(); fx.start();
   if (sessionStorage.getItem('i3d_edit')) import('./editor.js').then((m) => m.mountEditor());
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => { void safeNavigate(); });
   setInterval(async () => { try { const s = await api('/store'); S.state = s.state; S.announcements = s.announcements; renderNotices(); } catch { /* offline */ } }, 120000);
 }
 /* Hidden shortcut (it only navigates; you still have to sign in, so it is not a password):
