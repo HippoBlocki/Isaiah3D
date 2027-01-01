@@ -177,6 +177,7 @@ app.get('/api/products', wrap((req, res) => {
   const searchSql = (mode) => { if (!toks.length) return; if (mode === 'fts') { where.push('id IN (SELECT rowid FROM products_fts WHERE products_fts MATCH ?)'); args.push(toks.map((t) => `"${t}"*`).join(' ')); } else for (const t of toks) { where.push('(lower(name) LIKE ? OR lower(tags) LIKE ? OR lower(description) LIKE ? OR lower(shape) LIKE ?)'); args.push(...Array(4).fill(`%${t}%`)); } };
   const base = where.length, baseArgs = args.length;
   searchSql(core.FTS_ON() ? 'fts' : 'like');
+  const searchWhereCount = where.length - base, searchArgsCount = args.length - baseArgs;
   if (category) { const c = q.get('SELECT id FROM categories WHERE slug=?', str(category)); where.push('category_id=?'); args.push(c ? c.id : -1); }
   if (status === 'coming_soon') where.push("status='coming_soon'"); if (status === 'limited') where.push('limited=1'); if (status === 'custom') where.push('is_custom=1');
   const pmin = Number(req.query.min), pmax = Number(req.query.max); if (pmin > 0) { where.push('price_cents>=?'); args.push(Math.round(pmin * 100)); } if (pmax > 0) { where.push('price_cents<=?'); args.push(Math.round(pmax * 100)); }
@@ -193,7 +194,14 @@ app.get('/api/products', wrap((req, res) => {
     const exact = off < 3000 && !capped; return { total: exact ? out.length : Math.max(out.length, need + 1), more: !exact, items: out.slice(offset, offset + limit) };
   };
   let r = run();
-  if (!r.total && toks.length && core.FTS_ON()) { where.length = base; args.length = baseArgs; searchSql('like'); if (category) { const c = q.get('SELECT id FROM categories WHERE slug=?', str(category)); where.push('category_id=?'); args.push(c ? c.id : -1); } r = run(); }
+  if (!r.total && toks.length && core.FTS_ON()) {
+    const filterWhere = where.slice(base + searchWhereCount);
+    const filterArgs = args.slice(baseArgs + searchArgsCount);
+    where.length = base; args.length = baseArgs;
+    searchSql('like');
+    where.push(...filterWhere); args.push(...filterArgs);
+    r = run();
+  }
   res.set('Cache-Control', 'no-store');
   res.json({ total: r.total, page, pages: pagesOf(r.total, limit), more: !!r.more, items: r.items.map(brief) });
 }));
