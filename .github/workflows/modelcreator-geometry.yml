@@ -8,6 +8,15 @@ on:
       - "isaiah3d/lib/scratch-build.js"
       - "isaiah3d/lib/scratch-build2.js"
       - "isaiah3d/lib/scratch.js"
+      - "isaiah3d/lib/modelcreator.js"
+      - "isaiah3d/lib/ai-brain.js"
+      - "isaiah3d/lib/multilingual.js"
+      - "isaiah3d/lib/text-normalization.js"
+      - "isaiah3d/lib/intent-classifier.js"
+      - "isaiah3d/test/**"
+      - "isaiah3d/data/intent-training.json"
+      - "isaiah3d/package.json"
+      - "isaiah3d/package-lock.json"
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
       - "isaiah3d/scripts/modelcreator-understanding-test.js"
   push:
@@ -76,6 +85,15 @@ jobs:
       - name: Test automatic model improvement candidates
         working-directory: isaiah3d
         run: npm run test:model-reports
+      - name: Run intent classifier training and held-out evaluation tests
+        working-directory: isaiah3d
+        run: npm run test:ai
+      - name: Run text normalization regression tests
+        working-directory: isaiah3d
+        run: npm run test:language
+      - name: Run multilingual design prompt regression tests
+        working-directory: isaiah3d
+        run: npm run test:multilingual
       - name: Build cache-busted feedback UI assets
         working-directory: isaiah3d
         run: node scripts/build-feedback-assets.js
