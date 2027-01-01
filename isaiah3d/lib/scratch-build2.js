@@ -581,7 +581,23 @@ function accessory(o, bp, a, i) {
   else if (a.kind === 'sword' || a.kind === 'staff' || a.kind === 'wand' || a.kind === 'book' || a.kind === 'axe' || a.kind === 'hammer' || a.kind === 'umbrella' || a.kind === 'flag' || a.kind === 'balloon' || a.kind === 'flower' || a.kind === 'heart' || a.kind === 'star' || a.kind === 'guitar' || a.kind === 'mug' || a.kind === 'shield' || a.kind === 'bone' || a.kind === 'held') {
     const hnd = (a.at === 'hand2' ? A.hand2 : null) || A.hand || [0, 10, 14];
     const gripSide = handSlot ? (handSlot % 2 ? 1 : -1) * Math.ceil(handSlot / 2) * 3.5 : 0;
-    const hx2 = hnd[0] + gripSide, hy2 = hnd[1], hz = hnd[2] || (A.side || 10);
+    let hx2 = hnd[0] + gripSide, hy2 = hnd[1], hz = hnd[2] || (A.side || 10);
+    // Explicit spatial phrases override the default hand anchor.
+    if (a.position === 'front') {
+      hx2 = (A.front || 24) * .72; hy2 = (A.head ? A.head[1] : 22) * .62; hz = 0;
+    } else if (a.position === 'side') {
+      hx2 = A.back ? A.back[0] * .25 : 0; hy2 = A.back ? A.back[1] : 20;
+      hz = (A.side || A.rz || 12) * 1.02;
+    } else if (a.position === 'leftside' || a.position === 'rightside') {
+      hx2 = A.back ? A.back[0] * .25 : 0; hy2 = A.back ? A.back[1] : 20;
+      hz = (a.position === 'leftside' ? -1 : 1) * (A.side || A.rz || 12) * 1.02;
+    } else if (a.position === 'leg') {
+      hx2 = (A.rx || 24) * .48; hy2 = 9; hz = (A.side || A.rz || 12) * .72;
+    } else if (a.position === 'head') {
+      const head = A.head || [0, 28, 0]; hx2 = head[0]; hy2 = head[1]; hz = head[2] || 0;
+    } else if (a.position === 'mouth') {
+      const mouth = A.mouth || A.head || [0, 20, 0]; hx2 = mouth[0]; hy2 = mouth[1]; hz = mouth[2] || 0;
+    }
     if (a.kind === 'sword') { o.k([hx2, hy2 - 4, hz], [hx2, hy2 + 28 * S * big, hz], 1.6, .5); o.b(hx2, hy2 + 1, hz, 2, 2, 7); }
     else if (a.kind === 'staff') {
       const top=hy2+34*S*big;
