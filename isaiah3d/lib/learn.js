@@ -49,13 +49,13 @@ function aliasMatch(text) { const k = norm(text); if (!k) return null; const r =
 // Keep the exact failed answer for the owner's review, while stripping obvious contact details and secrets.
 function reviewText(value, max = 1500) {
   return String(value || '')
-    .replace(/https?:\\/\\/[^\\s<>"']+|www\\.[^\\s<>"']+/gi, '[link removed]')
-    .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.-]+/g, '[email removed]')
-    .replace(/\\+?\\d[\\d\\s().-]{7,}\\d/g, '[number removed]')
-    .replace(/\\b\\d{1,5}\\s+(?:[a-z'-]+\\s+){0,3}(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct)\\b/gi, '[address removed]')
-    .replace(/\\b(password|passcode|api key|access token|secret key)\\s*(?:is|=|:)\\s*\\S+/gi, '$1 [redacted]')
-    .replace(/[\\u0000-\\u001f\\u007f]/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi, '[link removed]')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email removed]')
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, '[number removed]')
+    .replace(/\b\d{1,5}\s+(?:[a-z'-]+\s+){0,3}(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct)\b/gi, '[address removed]')
+    .replace(/\b(password|passcode|api key|access token|secret key)\s*(?:is|=|:)\s*\S+/gi, '$1 [redacted]')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
     .slice(0, max);
 }
