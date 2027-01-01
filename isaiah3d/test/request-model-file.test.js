@@ -49,5 +49,5 @@ test('rejects empty uploads', () => {
 
 test('enforces the caller-supplied file-size limit', () => {
   const input = binaryStl();
-  assert.throws(() => decodeStlData(input.toString('base64'), 100), /30 MB or smaller/i);
+  assert.throws(() => decodeStlData(input.toString('base64'), 100), /100 bytes or smaller/i);
 });
