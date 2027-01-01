@@ -164,6 +164,29 @@ assert.equal(detailedCastle.t.windows, 12);
 assert.equal(detailedCastle.t.doors, 2);
 assert.ok(detailedCastle.acc.some((item) => item.kind === 'flag'));
 
+
+const multiVerbScene = check(
+  'Create a dog facing a cat while chasing a rabbit',
+  { relation: 'facing', subjects: ['dog', 'cat', 'rabbit'] }
+);
+assert.equal(multiVerbScene.unknown.length, 0);
+
+// Only the two subjects named in the primary interaction should be moved into
+// the hand/chase layout; additional scenery remains a separate scene element.
+const holdingWithScenery = scratch.generate(
+  'Make a friendly robot holding a small dragon while standing beside a tall castle with two towers'
+);
+assert.deepEqual(holdingWithScenery.blueprint.subjects, ['robot', 'dragon', 'castle']);
+assert.ok(holdingWithScenery.blueprint.interactionScales[1] > 0);
+assert.equal(holdingWithScenery.blueprint.interactionScales[2], undefined);
+
+const chaseWithScenery = scratch.generate(
+  'Create a fox chasing a rabbit beside a tree'
+);
+assert.deepEqual(chaseWithScenery.blueprint.subjects, ['fox', 'rabbit', 'tree']);
+assert.equal(chaseWithScenery.blueprint.interactionScales[1], 1);
+assert.equal(chaseWithScenery.blueprint.interactionScales[2], undefined);
+
 const saddleModel = scratch.generate('Create a child riding a horse with a saddle');
 assert.ok(saddleModel.blueprint.acc.includes('saddle'));
 assert.equal(saddleModel.unknown.length, 0);
