@@ -214,11 +214,14 @@ const NOBASE = /\b(no|without)\s+(a\s+)?(base|stand|plinth|pedestal)\b/, WANTBAS
 const STOP = new Set('a an the of for to in at by is are be it its this that these those who whom whose which what whatever whichever my your our their his her me i you we they he she please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant can could would should will then next also still another other same each every both either neither separate visible together apart around from into onto off out up down over through across behind near far above front back middle center centre there here where when as than so because if but or not without has have had do does did been being sitting standing resting positioned located leaning facing walking running'.split(' '));
 const COLORS = new Set('black white blue red green purple orange yellow pink grey gray silver gold golden teal brown cyan magenta navy maroon beige tan turquoise violet'.split(' '));
 const RELATION_WORDS = {
-  holding: 'holding', carry: 'holding', carrying: 'holding', grabbing: 'holding', gripping: 'holding', clutching: 'holding', grasping: 'holding', eating: 'eating', eat: 'eating', eats: 'eating', munching: 'eating', chewing: 'eating', chomping: 'eating', biting: 'eating', devouring: 'eating',
-  fighting: 'fighting', fight: 'fighting', battling: 'fighting', battles: 'fighting', wrestling: 'fighting', dueling: 'fighting', attacking: 'fighting', versus: 'fighting', vs: 'fighting', against: 'fighting', confronting: 'fighting', sparring: 'fighting',
-  riding: 'riding', rides: 'riding', mounting: 'riding',
+  holding: 'holding', hold: 'holding', holds: 'holding', held: 'holding', carry: 'holding', carries: 'holding', carrying: 'holding', carried: 'holding', grabbing: 'holding', gripping: 'holding', clutching: 'holding', grasping: 'holding',
+  eating: 'eating', eat: 'eating', eats: 'eating', ate: 'eating', eaten: 'eating', munching: 'eating', munched: 'eating', chewing: 'eating', chewed: 'eating', chomping: 'eating', chomped: 'eating', biting: 'eating', bit: 'eating', devouring: 'eating', gobbling: 'eating', nibbling: 'eating',
+  fighting: 'fighting', fight: 'fighting', fought: 'fighting', battling: 'fighting', battled: 'fighting', battles: 'fighting', wrestling: 'fighting', wrestles: 'fighting', dueling: 'fighting', dueled: 'fighting', attacking: 'fighting', versus: 'fighting', vs: 'fighting', against: 'fighting', confronting: 'fighting', sparring: 'fighting',
+  riding: 'riding', ride: 'riding', rides: 'riding', rode: 'riding', ridden: 'riding', mounting: 'riding', mounted: 'riding',
+  chasing: 'chasing', chase: 'chasing', chases: 'chasing', chased: 'chasing', pursuing: 'chasing', pursues: 'chasing', pursued: 'chasing', following: 'chasing', follows: 'chasing', followed: 'chasing',
+  facing: 'facing', face: 'facing', faces: 'facing', looking: 'facing', staring: 'facing', gazing: 'facing',
 };
-const CONNECT = new Set('with wearing dressed holding carry carrying grabbing gripping clutching grasping eating eat eats munching chewing chomping biting devouring fighting fight battling battles wrestling dueling attacking versus vs against confronting sparring riding rides mounting has have having plus featuring using sporting rocking and on under beside alongside'.split(' '));
+const CONNECT = new Set('with wearing dressed hold holds held holding carry carries carried carrying grabbing gripping clutching grasping eating eat eats ate eaten munching munched chewing chewed chomping chomped biting bit devouring gobbling nibbling fighting fight fought battling battled battles wrestling wrestles dueling dueled attacking versus vs against confronting sparring riding ride rides rode ridden mounting mounted chasing chase chases chased pursuing pursues pursued following follows followed facing face faces looking staring gazing has have having plus featuring using sporting rocking and on under beside alongside'.split(' '));
 
 const LEX = new Map(), ACC = new Map();
 for (const line of LEX_SRC) { const [names, arch, pre] = line.split('|'); const preset = {}; for (const kv of (pre || '').trim().split(/\s+/).filter(Boolean)) { const [k, v] = kv.split('='); preset[k] = isNaN(+v) ? v : +v; } for (const n of names.trim().split(/\s+/)) if (!LEX.has(n)) LEX.set(n, { arch, preset, name: names.trim().split(/\s+/)[0], word: n, species: CHARACTER_VOCAB.speciesByWord[n] || null }); }
@@ -257,11 +260,14 @@ function understand(text, lessons = []) {
     [/\b(?:attached to|connected to|joined to|stuck to|fastened to)\b/g, ' with '],
     [/\b(?:on top of|sitting on top of|standing on top of|placed on top of)\b/g, ' on '],
     [/\b(?:underneath|beneath|below)\b/g, ' under '],
-    [/\b(?:holding onto|holds|held by)\b/g, ' holding '],
+    [/\b(?:holding onto|holds|held by|being held by|carried by)\b/g, ' holding '],
     [/\b(?:grabs|grabbed|gripping|clutching|grasps|grasping)\b/g, ' holding '],
-    [/\b(?:chews|chewed|chewing|chomps|chomping|takes a bite of|taking a bite of)\b/g, ' eating '],
-    [/\b(?:battles against|fights against|goes up against|going up against)\b/g, ' fighting '],
-    [/\b(?:dressed in|dressed with|wears)\b/g, ' wearing '],
+    [/\b(?:eats|ate|eaten|chews|chewed|chewing|chomps|chomped|chomping|gobbles|gobbled|nibbles|nibbled|snacking on|takes a bite of|taking a bite of)\b/g, ' eating '],
+    [/\b(?:battles against|fights against|fought against|goes up against|going up against|duels with|duelled with)\b/g, ' fighting '],
+    [/\b(?:is chasing|are chasing|chases|chased|pursues|pursued|pursuing|follows|followed|following)\b/g, ' chasing '],
+    [/\b(?:faces|facing|looks at|looking at|stares at|staring at|gazes at|gazing at)\b/g, ' facing '],
+    [/\b(?:rides|rode|riding on|sits on|sitting on|stands on|standing on|rests on|resting on|perches on|perched on|placed on|positioned on|stacked on)\b/g, ' on '],
+    [/\b(?:dressed in|dressed with|wears|wearing)\b/g, ' wearing '],
     [/\b(?:while|whilst|as it|as they|that is|which is|who is|who's|that's|which's)\b/g, ' '],
     [/\b(?:in front of|in the back of|at the side of)\b/g, ' with '],
   ];
@@ -366,7 +372,8 @@ function understand(text, lessons = []) {
       )) {
         if (connector === 'under') bp.relation = 'under';
         else if (RELATION_WORDS[connector]) bp.relation = RELATION_WORDS[connector];
-        else if (connector === '' || connector === 'with' || connector === 'beside' || connector === 'alongside' || connector === 'on') bp.relation = bp.relation || 'with';
+        else if (connector === '' || connector === 'with' || connector === 'beside' || connector === 'alongside') bp.relation = bp.relation || 'with';
+        else if (connector === 'on') bp.relation = 'on';
         addSubject(ent, adj, cnt);
       }
       else notes.push(`I left out "${w}".`);
@@ -376,6 +383,14 @@ function understand(text, lessons = []) {
     if (/^(platform|base|stand|plinth|pedestal|skateboard|surfboard)$/.test(w)) { bp.base = true; continue; }
     if (/^(on|and|or)$/.test(w) || w.length < 3) continue;
     bp.unknown.push(w);
+  }
+  /* In "A on top of B", B is the support and A is placed on its upper surface. */
+  if (bp.relation === 'on' && bp.subjects.length >= 2) {
+    const top = bp.subjects[0], support = bp.subjects[1];
+    bp.subjects = [support, top, ...bp.subjects.slice(2)];
+    bp.subject = support;
+    bp.arch = support.arch;
+    bp.preset = { ...support.preset };
   }
   /* "A under B" is a small scene: B is the main/background subject and A sits in front of it. */
   if (bp.relation === 'under' && bp.subjects.length >= 2) {
@@ -570,16 +585,20 @@ function generate(text, lessons = []) {
   /* Multiple subjects normally stand side by side. For "A under B", B is
      built first and A is placed in front of its lower section as one scene. */
   const underLayout = bp.relation === 'under' && built.length === 2;
+  const onLayout = bp.relation === 'on' && built.length === 2;
   const holdingLayout = bp.relation === 'holding' && built.length > 1;
   const eatingLayout = bp.relation === 'eating' && built.length > 1;
   const ridingLayout = bp.relation === 'riding' && built.length > 1;
   const fightingLayout = bp.relation === 'fighting' && built.length >= 2;
-  const fightSpacing = fightingLayout ? Math.max(24, ...built.map((item) => { const b = boundsOfParts(item.o.P); return b[3] - b[0]; })) + 8 : 0;
+  const facingLayout = bp.relation === 'facing' && built.length >= 2;
+  const chasingLayout = bp.relation === 'chasing' && built.length >= 2;
+  const faceToFaceLayout = fightingLayout || facingLayout;
+  const fightSpacing = faceToFaceLayout ? Math.max(24, ...built.map((item) => { const b = boundsOfParts(item.o.P); return b[3] - b[0]; })) + 8 : 0;
   const interactionScales = [];
   let parts = [], cuts = [], radius = 0, needsBase = false, zoff = 0; const gap = 7;
   built.forEach((r, i) => {
     let shiftX = 0, shiftZ = 0, transform = null;
-    if (fightingLayout) {
+    if (faceToFaceLayout) {
       const sourceBounds = boundsOfParts(r.o.P);
       const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
       const targetCenterX = (i - (built.length - 1) / 2) * fightSpacing;
@@ -593,6 +612,37 @@ function generate(text, lessons = []) {
          participant on the same right-hand position. */
       const turn = i % 2 === 1;
       transform = (part) => placeScaled(part, scale, dx, dy, dz, turn, centerX, turn, centerZ);
+      interactionScales[i] = scale;
+    } else if (chasingLayout) {
+      const sourceBounds = boundsOfParts(r.o.P);
+      const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
+      const targetCenterX = (i - (built.length - 1) / 2) * (Math.max(24, ...built.map((item) => {
+        const b = boundsOfParts(item.o.P); return b[3] - b[0];
+      })) + 8);
+      const dx = targetCenterX - centerX;
+      const dy = -sourceBounds[1];
+      const centerZ = (sourceBounds[2] + sourceBounds[5]) / 2;
+      const dz = -centerZ;
+      transform = (part) => placeScaled(part, 1, dx, dy, dz);
+      interactionScales[i] = 1;
+    } else if (onLayout && i > 0) {
+      const support = boundsOfParts(built[0].o.P);
+      const source = boundsOfParts(r.o.P);
+      const supportWidth = Math.max(1, support[3] - support[0]);
+      const supportDepth = Math.max(1, support[5] - support[2]);
+      const sourceWidth = Math.max(1, source[3] - source[0]);
+      const sourceDepth = Math.max(1, source[5] - source[2]);
+      const sourceHeight = Math.max(1, source[4] - source[1]);
+      const scale = Math.max(.35, Math.min(1, supportWidth * .72 / sourceWidth, supportDepth * .72 / sourceDepth));
+      const target = [
+        (support[0] + support[3]) / 2,
+        support[4] + sourceHeight * scale / 2,
+        (support[2] + support[5]) / 2
+      ];
+      transform = (part) => placeScaled(part, scale,
+        target[0] - ((source[0] + source[3]) / 2) * scale,
+        target[1] - ((source[1] + source[4]) / 2) * scale,
+        target[2] - ((source[2] + source[5]) / 2) * scale);
       interactionScales[i] = scale;
     } else if (holdingLayout && i > 0) {
       const main = built[0].o.A || {};
@@ -651,7 +701,7 @@ function generate(text, lessons = []) {
     for (const c of r.o.C) cuts.push(transform ? transform(c) : (shiftX || shiftZ ? moved(c, shiftX, shiftZ) : c));
     radius = Math.max(radius, r.o.A.radius || 0); needsBase = needsBase || (!!r.o.A.needsBase && !bp.flags.flying);
   });
-  if (built.length > 1 && !underLayout && !holdingLayout && !eatingLayout && !ridingLayout && !fightingLayout) {
+  if (built.length > 1 && !underLayout && !onLayout && !holdingLayout && !eatingLayout && !ridingLayout && !fightingLayout && !facingLayout && !chasingLayout) {
     let lo = 1e9, hi = -1e9;
     for (const p of parts) { const b = boxOf(p); lo = Math.min(lo, b[2]); hi = Math.max(hi, b[5]); }
     const dz = -(lo + hi) / 2;
@@ -678,7 +728,10 @@ function generate(text, lessons = []) {
   if (bp.relation === 'holding' && bp.subjects.length > 1) bits.push('Scene layout: ' + bp.subjects.slice(1).map((s) => s.word || s.name).join(' and ') + ' placed in the figure’s hand');
   if (eatingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' with ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' positioned at the mouth');
   if (ridingLayout) bits.push('Scene layout: ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' positioned riding on ' + (bp.subjects[0]?.word || bp.subjects[0]?.name));
+  if (onLayout) bits.push('Scene layout: ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' placed on top of ' + (bp.subjects[0]?.word || bp.subjects[0]?.name));
   if (fightingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' and ' + (bp.subjects[1]?.word || bp.subjects[1]?.name) + ' facing each other');
+  if (facingLayout) bits.push('Scene layout: ' + bp.subjects.map((subject) => subject.word || subject.name).join(' and ') + ' facing each other');
+  if (chasingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' chasing ' + (bp.subjects[1]?.word || bp.subjects[1]?.name));
   if (wantBase) bits.push('Added a flat base so it stands and prints well');
   if (bp.flags.articulated) bits.push('Articulated flexi style: a flat, 2D-like silhouette with 15 mm vertical print height (not a tall upright sculpture)');
   return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subjects: bp.subjects.map((s) => s.word || s.name), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind), features: bp.features, builtFeatures: featureNotes } };
