@@ -62,7 +62,7 @@ function text() {
   const E = Object.entries(draft.edits);
   return `<button class="ed-btn ${textMode ? 'pri' : ''}" data-act="textmode">${textMode ? '✓ Click any text on the page…' : 'Turn on click-to-edit'}</button>
   <p class="ed-h">${textMode ? 'Click any word or sentence on the page to change its wording, color, size, or hide it. Links and buttons won’t open while this is on.' : 'Turn it on, then click text on any page.'}</p>
-  <p class="ed-h">Edited texts (${E.length})</p><div class="ed-list">${E.map(([k, v]) => `<div class="ed-row"><span title="${esc(k)}">${esc((v.t ?? k).slice(0, 48))}${v.h ? ' (hidden)' : ''}</span><button class="ed-x" data-unedit="${esc(k)}" aria-label="Reset this text">↺</button></div>`).join('') || '<p class="ed-h">Nothing edited yet.</p>'}</div>`;
+  <p class="ed-h">Edited texts (${E.length})</p><div class="ed-list">${E.map(([k, v]) => `<div class="ed-row"><span title="${esc(k)}">${v.t === '' ? '(deleted text)' : esc((v.t ?? k).slice(0, 48))}${v.h ? ' (hidden)' : ''}</span><button class="ed-x" data-unedit="${esc(k)}" aria-label="Reset this text">↺</button></div>`).join('') || '<p class="ed-h">Nothing edited yet.</p>'}</div>`;
 }
 function boxes() { return [['Menu', 'site', 'nav.main', 'nav:'], ['This page’s sections', fx.pageKey(), '#page', ''], ['Footer columns', 'site', 'footer .fgrid', 'foot:']]; }
 function layout() {
@@ -133,12 +133,13 @@ function openPop(node, key, x, y) {
   pop = document.createElement('div'); pop.id = 'i3d-pop'; pop.setAttribute('data-noedit', ''); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Edit text');
   pop.innerHTML = `<label>Text<textarea id="pt" rows="3" maxlength="400">${esc(cur.t ?? key)}</textarea></label><div class="pr"><label><input type="checkbox" id="pcu" ${cur.c ? 'checked' : ''}> Color <input type="color" id="pc" value="${cur.c || hex(cs.color)}"></label><label><input type="checkbox" id="pb" ${cur.b ? 'checked' : ''}> Bold</label></div>
   <label>Size: <b id="psv">${cur.s || 100}%</b><input type="range" id="ps" min="50" max="300" step="10" value="${cur.s || 100}"></label><label class="ed-c"><input type="checkbox" id="ph" ${cur.h ? 'checked' : ''}><span>Hide this text</span></label>
-  <div class="pr"><button class="ed-btn pri" id="pok">Apply</button><button class="ed-btn" id="prs">Reset</button><button class="ed-btn" id="pcl">Close</button></div>`;
+  <div class="pr"><button class="ed-btn pri" id="pok">Apply</button><button class="ed-btn dng" id="pdel">Delete text</button><button class="ed-btn" id="prs">Reset</button><button class="ed-btn" id="pcl">Close</button></div>`;
   document.body.append(pop); pop.style.left = Math.min(innerWidth - 320, Math.max(8, x)) + 'px'; pop.style.top = Math.min(innerHeight - 330, Math.max(8, y + 12)) + 'px'; $('#pt', pop).focus();
   $('#ps', pop).oninput = (e) => { $('#psv', pop).textContent = e.target.value + '%'; };
   $('#pcl', pop).onclick = closePop;
+  $('#pdel', pop).onclick = () => { draft.edits[key] = { ...(draft.edits[key] || {}), t: '' }; changed(); closePop(); if (tab === 'text') render(); toast('Text deleted. Save changes to publish it.'); };
   $('#prs', pop).onclick = () => { delete draft.edits[key]; changed(); closePop(); if (tab === 'text') render(); };
-  $('#pok', pop).onclick = () => { const o = {}; const t = $('#pt', pop).value.trim(); if (t && t !== key) o.t = t; if ($('#pcu', pop).checked) o.c = $('#pc', pop).value; const s = +$('#ps', pop).value; if (s !== 100) o.s = s; if ($('#pb', pop).checked) o.b = 1; if ($('#ph', pop).checked) o.h = 1; if (Object.keys(o).length) draft.edits[key] = o; else delete draft.edits[key]; changed(); closePop(); if (tab === 'text') render(); };
+  $('#pok', pop).onclick = () => { const o = {}; const t = $('#pt', pop).value.trim(); if (t !== key) o.t = t; if ($('#pcu', pop).checked) o.c = $('#pc', pop).value; const s = +$('#ps', pop).value; if (s !== 100) o.s = s; if ($('#pb', pop).checked) o.b = 1; if ($('#ph', pop).checked) o.h = 1; if (Object.keys(o).length) draft.edits[key] = o; else delete draft.edits[key]; changed(); closePop(); if (tab === 'text') render(); };
 }
 
 const CSS = `html.i3d-open body{margin-right:352px}@media(max-width:900px){html.i3d-open body{margin-right:0;padding-bottom:46vh}}
