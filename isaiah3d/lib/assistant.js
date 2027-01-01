@@ -134,17 +134,49 @@ const cleanQuery = (t) => String(t || '')
   .replace(/\s+/g, ' ').trim();
 
 function productAnswer(p, text) {
-  const t = text.toLowerCase(); const parts = [];
-  if (/how long|print time|time to print|take to print/.test(t)) parts.push(`${p.name} takes about ${fmtMinutes(p.print_min)} to print at Standard quality (Fast is quicker, High Quality is slower).`);
-  if (/colou?r/.test(t)) { const a = p.colors.filter((c) => c.available).map((c) => c.name); const u = p.colors.filter((c) => !c.available).map((c) => c.name); parts.push(a.length ? `Colors available now: ${a.join(', ')}.${u.length ? ` Currently out: ${u.join(', ')}.` : ''}` : 'No colors are available for this model right now.'); }
-  if (/material|pla|petg|abs|tpu/.test(t)) parts.push(`It is printed in ${p.material}${p.compat_materials ? ` (also compatible: ${p.compat_materials})` : ''}.`);
-  if (/size|dimension|big|tall|large|how wide/.test(t)) parts.push(`Size: ${p.dims || p.size_mm + ' mm'}.`);
-  if (/weight|gram|filament|heavy/.test(t)) parts.push(`It weighs about ${p.weight_g} g and uses about ${p.filament_g} g (${p.filament_m} m) of filament.`);
-  if (/price|cost|how much/.test(t)) parts.push(`${p.name} is ${money(p.price_cents)} at Standard quality, paid in person at pickup.`);
-  if (/stock|available|in stock|left/.test(t)) parts.push(p.made_to_order ? 'It is made to order — we print it after you order.' : p.stock != null ? `${p.stock} in stock.` : 'Availability is shown on the page.');
+  const t = String(text || '').toLowerCase();
+  const parts = [];
+  const colors = Array.isArray(p.colors) ? p.colors : [];
+  if (/how long|print time|time to print|take to print/.test(t)) {
+    parts.push(Number.isFinite(Number(p.print_min))
+      ? `${p.name} takes about ${fmtMinutes(Number(p.print_min))} to print at Standard quality (Fast is quicker, High Quality is slower).`
+      : 'A print-time estimate is not listed for this model.');
+  }
+  if (/colou?r/.test(t)) {
+    const available = colors.filter((c) => c && c.available && c.name).map((c) => c.name);
+    const unavailable = colors.filter((c) => c && !c.available && c.name).map((c) => c.name);
+    parts.push(available.length
+      ? `Colors available now: ${available.join(', ')}.${unavailable.length ? ` Currently out: ${unavailable.join(', ')}.` : ''}`
+      : colors.length ? 'No colors are available for this model right now.' : 'Color availability is not listed for this model.');
+  }
+  if (/material|pla|petg|abs|tpu/.test(t)) {
+    parts.push(p.material
+      ? `It is printed in ${p.material}${p.compat_materials ? ` (also compatible: ${p.compat_materials})` : ''}.`
+      : 'The material is not listed for this model.');
+  }
+  if (/size|dimension|big|tall|large|how wide/.test(t)) {
+    const size = p.dims || (Number.isFinite(Number(p.size_mm)) ? `${p.size_mm} mm` : '');
+    parts.push(size ? `Size: ${size}.` : 'Dimensions are not listed for this model.');
+  }
+  if (/weight|gram|filament|heavy/.test(t)) {
+    const details = [];
+    if (Number.isFinite(Number(p.weight_g))) details.push(`weight about ${p.weight_g} g`);
+    if (Number.isFinite(Number(p.filament_g))) details.push(`filament use about ${p.filament_g} g`);
+    if (Number.isFinite(Number(p.filament_m))) details.push(`${p.filament_m} m of filament`);
+    parts.push(details.length ? `For this model: ${details.join(', ')}.` : 'Weight and filament-use details are not listed for this model.');
+  }
+  if (/price|cost|how much/.test(t)) {
+    parts.push(Number.isFinite(Number(p.price_cents))
+      ? `${p.name} is ${money(Number(p.price_cents))} at Standard quality, paid in person at pickup.`
+      : 'A price is not listed for this model yet.');
+  }
+  if (/stock|available|in stock|left/.test(t)) {
+    parts.push(p.made_to_order
+      ? 'It is made to order — we print it after you order.'
+      : Number.isFinite(Number(p.stock)) ? `${p.stock} in stock.` : 'Current stock quantity is not listed; check the product page for availability.');
+  }
   return parts.join(' ');
 }
-
 // Words the store knows: product names/tags/categories, colors, materials, and the words we react to.
 const INTENT_WORDS = 'thingiverse creality printables google online search download free stl ai assistant bot chatbot model models order status track pickup payment price cost available availability color colors material filament weight dimension dimensions size print printing custom design generate create compare recommend cheaper cheapest cancel delay articulated detail quality fast standard high spool stock favorite wishlist review reviews photo photos picture pictures discount coupon bundle bundles limited release'.split(' ');
 let vocabCache = null, vocabAt = 0;
