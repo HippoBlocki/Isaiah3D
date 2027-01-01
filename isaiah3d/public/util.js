@@ -8,8 +8,11 @@ export const fmtDate = (d) => { if (!d) return '—'; const x = new Date(String(
 
 export async function api(path, { method, body, signal, timeoutMs } = {}) {
   const m = method || (body !== undefined ? 'POST' : 'GET');
-  const controller = timeoutMs > 0 && typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(new DOMException('The request timed out.', 'TimeoutError')), timeoutMs) : null;
+  // Read-only requests should never leave a route stuck on a skeleton forever.
+  // Writes/model-generation keep their existing caller-controlled timeout behavior.
+  const limit = timeoutMs ?? (m === 'GET' ? 20000 : 0);
+  const controller = limit > 0 && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), limit) : null;
   const requestSignal = signal || controller?.signal;
   try {
     const r = await fetch('/api' + path, { method: m, credentials: 'same-origin', headers: m === 'GET' ? {} : { 'Content-Type': 'application/json' }, body: body !== undefined ? JSON.stringify(body) : undefined, ...(requestSignal ? { signal: requestSignal } : {}) });
@@ -24,10 +27,19 @@ export async function api(path, { method, body, signal, timeoutMs } = {}) {
   }
 }
 export async function apiPage(path) {
-  const r = await fetch('/api' + path, { credentials: 'same-origin' });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Please try again.'), { status: r.status });
-  return { items: j, total: +r.headers.get('X-Total-Count') || j.length };
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 20000) : null;
+  try {
+    const r = await fetch('/api' + path, { credentials: 'same-origin', ...(controller ? { signal: controller.signal } : {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Please try again.'), { status: r.status });
+    return { items: j, total: +r.headers.get('X-Total-Count') || j.length };
+  } catch (error) {
+    if (controller?.signal.aborted) throw Object.assign(new Error('The server took too long to respond. Please try again.'), { code: 'API_TIMEOUT' });
+    throw error;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 export const store = {
   get(k, d) { try { const v = localStorage.getItem('i3d_' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
