@@ -90,7 +90,7 @@ const DESIGN_EXTRA_TERMS = {
     ['de pie','standing'],['arrodillado','kneeling'],['gateando','crawling'],['corriendo','running'],['caminando','walking'],['saltando','jumping'],['nadando','swimming'],['flotando','hovering'],['agachado','crouching'],['mordiendo','biting'],['atacando','attacking'],['apuntando','pointing'],['levantando','raising'],['agarrando','gripping'],['vistiendo','wearing'],['mirando','looking'],['entre','between'],['alrededor de','around'],['a través de','through'],['unido a','connected to'],['pegado a','attached to'],['izquierda','left'],['derecha','right'],['arriba','above'],['abajo','below'],['exactamente','exactly'],['solo','only'],['simétrico','symmetrical'],['centrado','centered'],['hueco','hollow'],['macizo','solid'],['grosor','thickness'],['delgado','thin'],['grueso','thick'],['milímetros','mm'],['milímetro','mm'],['centímetros','cm'],['centímetro','cm'],['extra','extra'],['adicionales','extra']
   ],
   fr: [
-    ['grandes ailes','large wings'],['longue queue','long tail'],['agenouillé','kneeling'],['agenouillée','kneeling'],['portant une couronne','wearing a crown'],['portant une cape','wearing a cape'],['vue de face','front view'],['vue de côté','side view'],['corps entier','full body'],['bouche ouverte','open mouth'],['ailes déployées','spread wings'],['sans pièces supplémentaires','without extra parts'],['de face','facing forward'],['de profil','side view'],['de long','long'],
+    ['des',''],['grandes ailes','large wings'],['longue queue','long tail'],['agenouillé','kneeling'],['agenouillée','kneeling'],['portant une couronne','wearing a crown'],['portant une cape','wearing a cape'],['vue de face','front view'],['vue de côté','side view'],['corps entier','full body'],['bouche ouverte','open mouth'],['ailes déployées','spread wings'],['sans pièces supplémentaires','without extra parts'],['de face','facing forward'],['de profil','side view'],['de long','long'],
     ['loup','wolf'],['renard','fox'],['lion','lion'],['tigre','tiger'],['ours','bear'],['lapin','rabbit'],['grenouille','frog'],['tortue','turtle'],['dinosaure','dinosaur'],['requin','shark'],['pieuvre','octopus'],['papillon','butterfly'],['araignée','spider'],['chevalier','knight'],['princesse','princess'],['pirate','pirate'],['monstre','monster'],['fantôme','ghost'],['astronaute','astronaut'],
     ['museau','muzzle'],['crocs','fangs'],['écailles','scales'],['piquants','spikes'],['plumes','feathers'],['griffes','claws'],['nageoires','fins'],['branchies','gills'],['bec','beak'],['carapace','shell'],['tentacules','tentacles'],['cou','neck'],['poitrine','chest'],['ventre','belly'],['dos','back'],['doigts','fingers'],['pouce','thumb'],['oreilles','ears'],['nez','nose'],['langue','tongue'],['moustaches','whiskers'],['mâchoire','jaw'],['dents','teeth'],
     ['couronne','crown'],['casque','helmet'],['sac à dos','backpack'],['lunettes','glasses'],['bottes','boots'],['armure','armor'],['lance','spear'],['arc','bow'],['flèche','arrow'],['marteau','hammer'],['sceptre','scepter'],['bague','ring'],['ceinture','belt'],['vêtements','clothes'],['chapeau','hat'],['masque','mask'],['bouclier','shield'],
@@ -203,7 +203,7 @@ const DESIGN_SCRIPT_LANGUAGES = [
 ];
 
 function detectDesignLanguage(input) {
-  const original = String(input || '').normalize('NFKC');
+  const original = String(input || '').normalize('NFKC').normalize('NFD');
   for (const [code, pattern] of DESIGN_SCRIPT_LANGUAGES) if (pattern.test(original)) return code;
   const candidates = [];
   for (const [code, pairs] of Object.entries(DESIGN_PAIRS)) {
@@ -233,10 +233,10 @@ function toEnglishDesignPrompt(input) {
   if (!selected) return original.trim().replace(/\s+/gu, ' ');
   const pairs = DESIGN_PAIRS[selected] || [];
   const scriptBased = ['ja','zh','ko'].includes(selected);
-  let text = original;
+  let text = original.normalize('NFD');
   for (const [from, to] of pairs) {
     if (scriptBased) {
-      text = text.split(from).join(to ? ' ' + to + ' ' : ' ');
+      text = text.split(from.normalize('NFD')).join(to ? ' ' + to + ' ' : ' ');
     } else {
       const re = designTermPattern(from);
       text = text.replace(re, (_, prefix) => prefix + to);
@@ -245,6 +245,7 @@ function toEnglishDesignPrompt(input) {
   return text
     .replace(/\s+/gu, ' ')
     .replace(/\s+([,.;:!?])/gu, '$1')
+    .normalize('NFC')
     .trim()
     .slice(0, 900);
 }
