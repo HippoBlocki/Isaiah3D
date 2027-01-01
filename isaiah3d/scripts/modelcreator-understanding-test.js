@@ -81,13 +81,23 @@ assert.deepEqual(eating.blueprint.subjects, ['yoshi', 'apple']);
 assert.equal(eating.unknown.length, 0);
 
 
-// More conversational verb forms and paraphrases should preserve the same scene plan.
+
+// Accessory phrasing should keep the main figure and attach the item instead of
+// incorrectly treating a held object as a second full-size scene subject.
 for (const prompt of [
   'Create a wizard who is holding a wand',
   'Create a wizard carrying a wand in its arms',
-  'Create a dog that clutches a bone',
-  'Create Yoshi is eating an apple',
-  'Create a Yoshi that is munching on an apple',
+  'Create a dog that clutches a bone'
+]) {
+  const bp = parse(prompt);
+  assert.equal(bp.relation, 'holding', prompt + ' should resolve holding');
+  assert.equal(bp.subjects.length, 1, prompt + ' should keep the held item as an accessory');
+  assert.ok(bp.acc.length >= 1, prompt + ' should retain the accessory');
+}
+check('Create Yoshi is eating an apple', { relation: 'eating', subjects: ['yoshi', 'apple'] });
+check('Create a Yoshi that is munching on an apple', { relation: 'eating', subjects: ['yoshi', 'apple'] });
+\n// More conversational verb forms and paraphrases should preserve the same scene plan.
+for (const prompt of [
   'Create a dragon that is battling a robot',
   'Create a dragon that fights with a robot',
   'Create a fox running after a rabbit',
