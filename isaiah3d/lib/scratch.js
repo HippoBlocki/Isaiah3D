@@ -588,7 +588,7 @@ function generate(text, lessons = []) {
   /* Multiple subjects normally stand side by side. For "A under B", B is
      built first and A is placed in front of its lower section as one scene. */
   const underLayout = bp.relation === 'under' && built.length >= 2;
-  const onLayout = bp.relation === 'on' && built.length === 2;
+  const onLayout = bp.relation === 'on' && built.length >= 2;
   const holdingLayout = bp.relation === 'holding' && built.length > 1;
   const eatingLayout = bp.relation === 'eating' && built.length > 1;
   const ridingLayout = bp.relation === 'riding' && built.length > 1;
@@ -604,7 +604,7 @@ function generate(text, lessons = []) {
     if (faceToFaceLayout && i < 2) {
       const sourceBounds = boundsOfParts(r.o.P);
       const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
-      const targetCenterX = (i - (built.length - 1) / 2) * fightSpacing;
+      const targetCenterX = (i - 0.5) * fightSpacing;
       const scale = 1;
       const dx = targetCenterX - centerX * scale;
       const dy = -sourceBounds[1] * scale;
@@ -619,7 +619,7 @@ function generate(text, lessons = []) {
     } else if (chasingLayout && i === 1) {
       const sourceBounds = boundsOfParts(r.o.P);
       const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
-      const targetCenterX = (i - (built.length - 1) / 2) * (Math.max(24, ...built.map((item) => {
+      const targetCenterX = (i - 0.5) * (Math.max(24, ...built.slice(0, 2).map((item) => {
         const b = boundsOfParts(item.o.P); return b[3] - b[0];
       })) + 8);
       const dx = targetCenterX - centerX;
