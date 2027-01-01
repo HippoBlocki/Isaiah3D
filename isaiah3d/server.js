@@ -159,7 +159,22 @@ app.get('/api/home', wrap((req, res) => {
   const base = (order, n = 8, where = '') => pv(q.all(`SELECT * FROM products WHERE ${PUBLIC_WHERE} ${where} ORDER BY ${order} LIMIT ${n}`)).map(brief);
   const prints = q.all('SELECT r.id,r.image,r.caption,p.name,p.slug FROM recent_prints r LEFT JOIN products p ON p.id=r.product_id ORDER BY r.id DESC LIMIT 8');
   const printing = pv(q.all("SELECT * FROM products WHERE status='published' ORDER BY featured DESC, sales DESC LIMIT 4")).map((v) => ({ name: v.name, shape: v.shape, preview: v.preview }));
-  const rec = pv(q.all("SELECT * FROM products WHERE status='published' ORDER BY RANDOM() LIMIT 12")).filter((v) => v.orderable).slice(0, 4).map(brief);
+  // Select a short indexed ID window, then shuffle only that small sample.
+  // Avoid ORDER BY RANDOM(), which sorts the entire published catalog on every homepage request.
+  const recommendationBounds = q.get("SELECT MIN(id) AS min_id, MAX(id) AS max_id FROM products WHERE status='published'");
+  let recommendationRows = [];
+  if (recommendationBounds?.min_id != null && recommendationBounds?.max_id != null) {
+    const pivot = recommendationBounds.min_id + Math.floor(Math.random() * (recommendationBounds.max_id - recommendationBounds.min_id + 1));
+    recommendationRows = q.all("SELECT * FROM products WHERE status='published' AND id >= ? ORDER BY id LIMIT 12", pivot);
+    if (recommendationRows.length < 12) {
+      recommendationRows = recommendationRows.concat(q.all("SELECT * FROM products WHERE status='published' AND id < ? ORDER BY id LIMIT ?", pivot, 12 - recommendationRows.length));
+    }
+    for (let i = recommendationRows.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [recommendationRows[i], recommendationRows[j]] = [recommendationRows[j], recommendationRows[i]];
+    }
+  }
+  const rec = pv(recommendationRows).filter((v) => v.orderable).slice(0, 4).map(brief);
   res.json({ featured: base('featured DESC, sales DESC', 4, 'AND featured=1'), popular: base('sales DESC', 8), fresh: base('created DESC', 8, "AND status='published'"), coming: base('id DESC', 4, "AND status='coming_soon'"), limited: base('id DESC', 4, "AND limited=1 AND status='published'"), prints, printing, recommended: rec, bundles: bundleList() });
 }));
 function bundleList() {
