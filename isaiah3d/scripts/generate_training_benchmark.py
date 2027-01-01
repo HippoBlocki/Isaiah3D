@@ -21,6 +21,7 @@ def main():
     parser.add_argument("--samples-per-domain", type=int, default=2)
     parser.add_argument("--tokens", type=int, default=72)
     parser.add_argument("--seed", type=int, default=2027)
+    parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
     if not 1 <= args.samples_per_domain <= 8:
         parser.error("samples-per-domain must be between 1 and 8")
@@ -76,7 +77,11 @@ def main():
         "review_note": "Compare each generated answer with its held-out reference; fluent text alone is not evidence of factual correctness.",
         "samples": results,
     }
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    serialized = json.dumps(report, ensure_ascii=False, indent=2)
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(serialized + "\\n", encoding="utf-8")
+    print(serialized)
 
 
 if __name__ == "__main__":
