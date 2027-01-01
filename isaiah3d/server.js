@@ -12,6 +12,12 @@ const { orderMail, notifyAdmin, sendMail, BASE_URL, configured: mailConfigured, 
 const { assist, invalidateCatalog } = require('./lib/assistant');
 const { seedIfEmpty } = require('./lib/seed');
 const { toStl } = require('./lib/stl');
+const { decodeStlData } = require('./lib/model-file');
+const files = core.files;
+const REQUEST_UPLOAD_MAX = 300 * 1024 * 1024;
+const REQUEST_UPLOAD_CHUNK = 1024 * 1024;
+q.run(`CREATE TABLE IF NOT EXISTS request_uploads(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL,file_name TEXT NOT NULL,total_bytes INTEGER NOT NULL,chunk_count INTEGER NOT NULL,created INTEGER NOT NULL,expires INTEGER NOT NULL)`);
+q.run(`CREATE TABLE IF NOT EXISTS request_upload_chunks(upload_id TEXT NOT NULL,chunk_index INTEGER NOT NULL,bytes INTEGER NOT NULL,PRIMARY KEY(upload_id,chunk_index))`);
 const autofill = require('./lib/autofill');
 const aikb = require('./lib/aikb');
 const siteconfig = require('./lib/siteconfig');
@@ -34,7 +40,7 @@ const SECURE = BASE_URL().startsWith('https');
 const ORIGINS = (process.env.ALLOWED_ORIGIN || '').split(',').map((o) => { try { return new URL(o.trim()).origin; } catch { return ''; } }).filter(Boolean);
 app.use((req, res, next) => {
   const ip = req.headers['cf-connecting-ip']; if (ip) Object.defineProperty(req, 'ip', { value: ip }); /* real visitor address on Cloudflare (for the sign-in lockout and rate limits) */
-  const og = req.headers.origin; res.set({ 'Access-Control-Allow-Origin': !ORIGINS.length ? '*' : ORIGINS.includes(og) ? og : ORIGINS[0], 'Vary': 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS', 'Access-Control-Expose-Headers': 'X-Total-Count', 'Access-Control-Max-Age': '86400' });
+  const og = req.headers.origin; res.set({ 'Access-Control-Allow-Origin': !ORIGINS.length ? '*' : ORIGINS.includes(og) ? og : ORIGINS[0], 'Vary': 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Upload-Token', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS', 'Access-Control-Expose-Headers': 'X-Total-Count', 'Access-Control-Max-Age': '86400' });
   if (req.method === 'OPTIONS') return res.status(204).end();
   next();
 });
@@ -42,10 +48,16 @@ app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "frame-ancestors 'self' https://sites.google.com https://*.google.com https://*.googleusercontent.com", /* lets a Google Sites page embed the store; other sites still cannot frame it */ 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' });
   next();
 });
-const smallJson = express.json({ limit: '200kb' }), bigJson = express.json({ limit: '45mb' });
-app.use((req, res, next) => (req.path.includes('/upload') || req.path.includes('/model-upload') || req.path.endsWith('/ai-finish') ? bigJson : smallJson)(req, res, (err) => (err ? res.status(400).json({ error: 'Invalid or too large request.' }) : next())));
+const smallJson = express.json({ limit: '200kb' }), bigJson = express.json({ limit: '45mb' }), uploadChunkBody = express.raw({ type: 'application/octet-stream', limit: '1100kb' });
+app.use((req, res, next) => {
+  if (req.method === 'PUT' && /^\/api\/request-uploads\/[a-f0-9]{24}\/chunks\/\d+$/.test(req.path)) return uploadChunkBody(req, res, (err) => err ? res.status(400).json({ error: 'Upload chunk is invalid or too large.' }) : next());
+  const parser = req.path.includes('/upload') || req.path.includes('/model-upload') || req.path.endsWith('/ai-finish') || req.path === '/api/requests' ? bigJson : smallJson;
+  parser(req, res, (err) => err ? res.status(400).json({ error: 'Invalid or too large request.' }) : next());
+});
 app.use('/api', (req, res, next) => {
-  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !(req.headers['content-type'] || '').includes('application/json')) return res.status(415).json({ error: 'JSON required' });
+  const chunkPut = req.method === 'PUT' && /^\/request-uploads\/[a-f0-9]{24}\/chunks\/\d+$/.test(req.path);
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !chunkPut && !(req.headers['content-type'] || '').includes('application/json')) return res.status(415).json({ error: 'JSON required' });
+  if (chunkPut && !(req.headers['content-type'] || '').includes('application/octet-stream')) return res.status(415).json({ error: 'Binary upload chunk required' });
   res.set('Cache-Control', 'no-store'); next();
 });
 
@@ -441,7 +453,6 @@ app.post('/api/orders/cancel', wrap((req, res) => {
 
 /* ---------- reviews / requests / suggestions ---------- */
 function sniffImage(buf) { const h = buf.subarray(0, 12); if (h[0] === 0x89 && h[1] === 0x50) return 'png'; if (h[0] === 0xff && h[1] === 0xd8) return 'jpg'; if (h.subarray(0, 3).toString() === 'GIF') return 'gif'; if (h.subarray(0, 4).toString() === 'RIFF' && h.subarray(8, 12).toString() === 'WEBP') return 'webp'; return null; }
-const files = core.files;
 function saveUpload(b64, kind, maxBytes) {
   const buf = Buffer.from(String(b64 || '').replace(/^data:[^,]+,/, ''), 'base64'); if (!buf.length) throw bad('Empty file.'); if (buf.length > maxBytes) throw bad(`File is too large (max ${Math.round(maxBytes / 1048576)} MB).`);
   let ext = sniffImage(buf);
@@ -461,11 +472,105 @@ app.post('/api/reviews', wrap((req, res) => {
   res.json({ ok: true, verified: !!verified });
 }));
 const addRequest = (kind) => wrap((req, res) => {
-  if (limited(req, res, 'req', 10, 3600000)) return; const b = req.body || {};
-  const title = str(b.title || b.text, 100), body = str(b.body || b.text, 1000); if (title.length < 3) throw bad('Please describe your idea.');
-  q.run('INSERT INTO requests(kind,title,body,link,contact,created) VALUES(?,?,?,?,?,?)', kind, title, body, /^https?:\/\//.test(b.link || '') ? str(b.link, 300) : '', str(b.contact, 120), nowIso());
+  if (limited(req, res, 'req', 10, 3600000)) return;
+  const b = req.body || {};
+  const fileData = typeof b.fileData === 'string' ? b.fileData : '';
+  const fileName = str(b.fileName, 120).replace(/[\/\\]/g, '_').replace(/[\u0000-\u001f]/g, '_');
+  if (fileData && kind !== 'request') throw bad('File attachments are only available for product requests.');
+  if (fileData && !/\.stl$/i.test(fileName)) throw bad('Please choose an STL (.stl) file.');
+  const fallbackTitle = fileData ? (fileName.replace(/\.stl$/i, '').replace(/[_-]+/g, ' ').trim() || 'Uploaded STL model') : '';
+  const title = str(b.title || b.text, 100) || fallbackTitle;
+  const body = str(b.body || b.text, 1000);
+  if (title.length < 3) throw bad(fileData ? 'Please add a name for the uploaded model.' : 'Please describe your idea.');
+  let attachment = '', attachmentName = '';
+  if (fileData) {
+    let contents;
+    try { contents = decodeStlData(fileData); } catch (error) { throw bad(error.message || 'Please upload a valid STL file.'); }
+    const storedName = crypto.randomBytes(12).toString('hex') + '.stl';
+    files.put(storedName, contents); attachment = '/uploads/' + storedName; attachmentName = fileName;
+  }
+  try {
+    q.run('INSERT INTO requests(kind,title,body,link,contact,attachment,attachment_name,created) VALUES(?,?,?,?,?,?,?,?)',
+      kind, title, body, /^https?:\/\//.test(b.link || '') ? str(b.link, 300) : '', str(b.contact, 120), attachment, attachmentName, nowIso());
+  } catch (error) { if (attachment) files.del(path.basename(attachment)); throw error; }
   res.json({ ok: true });
 });
+const uploadTokenOk = (row, token) => !!row && typeof token === 'string' && token.length === 64 && sha(token) === row.token_hash && row.expires > Date.now();
+function removeRequestUpload(id, removeStored = true) {
+  if (removeStored) files.del(id + '.stl');
+  q.run('DELETE FROM request_upload_chunks WHERE upload_id=?', id);
+  q.run('DELETE FROM request_uploads WHERE id=?', id);
+}
+function cleanExpiredRequestUploads() {
+  for (const old of q.all('SELECT id FROM request_uploads WHERE expires<=?', Date.now())) removeRequestUpload(old.id);
+}
+function validateStoredStl(name, chunkCount, totalBytes) {
+  if (totalBytes < 15 || totalBytes > REQUEST_UPLOAD_MAX) throw bad('The STL file must be between 1 byte and 300 MB.');
+  const firstPart = files.getPart(name, 0);
+  const triangles = firstPart?.length >= 84 ? firstPart.readUInt32LE(80) : 0;
+  if (triangles > 0 && 84 + triangles * 50 === totalBytes) {
+    for (let i = 0; i < chunkCount; i++) if (!files.getPart(name, i)) throw bad('The upload is incomplete. Please retry the missing chunk.');
+    return;
+  }
+  let first = Buffer.alloc(0), last = Buffer.alloc(0), hasFacet = false, hasOuter = false, hasVertex = false, hasEndFacet = false, carry = '';
+  for (let i = 0; i < chunkCount; i++) {
+    const part = i === 0 ? firstPart : files.getPart(name, i); if (!part) throw bad('The upload is incomplete. Please retry the missing chunk.');
+    if (i === 0) first = part.subarray(0, 512);
+    last = part.subarray(Math.max(0, part.length - 512));
+    const scan = carry + part.toString('latin1');
+    hasFacet ||= /\bfacet\s+normal\b/i.test(scan); hasOuter ||= /\bouter\s+loop\b/i.test(scan);
+    hasVertex ||= /\bvertex\b/i.test(scan); hasEndFacet ||= /\bendfacet\b/i.test(scan);
+    carry = scan.slice(-128);
+  }
+  const ascii = /^\s*solid(?:\s|$)/i.test(first.toString('latin1')) && hasFacet && hasOuter && hasVertex && hasEndFacet && /\bendsolid\b/i.test(last.toString('latin1'));
+  if (!ascii) throw bad('That file does not appear to be a valid STL 3D model. Please upload a valid .stl file.');
+}
+app.post('/api/request-uploads', wrap((req, res) => {
+  if (limited(req, res, 'req-upload-start', 5, 3600000)) return;
+  const b = req.body || {}, size = Number(b.size), fileName = str(b.fileName, 120).replace(/[\/\\]/g, '_').replace(/[\u0000-\u001f]/g, '_');
+  if (!Number.isSafeInteger(size) || size < 1 || size > REQUEST_UPLOAD_MAX) throw bad('Choose an STL file no larger than 300 MB.');
+  if (!/\.stl$/i.test(fileName)) throw bad('Please choose an STL (.stl) file.');
+  const now = Date.now();
+  cleanExpiredRequestUploads();
+  const id = crypto.randomBytes(12).toString('hex'), token = crypto.randomBytes(32).toString('hex');
+  const chunkCount = Math.ceil(size / REQUEST_UPLOAD_CHUNK);
+  q.run('INSERT INTO request_uploads(id,token_hash,file_name,total_bytes,chunk_count,created,expires) VALUES(?,?,?,?,?,?,?)', id, sha(token), fileName, size, chunkCount, now, now + 6 * 3600000);
+  res.json({ id, token, chunkSize: REQUEST_UPLOAD_CHUNK, chunkCount, maxBytes: REQUEST_UPLOAD_MAX });
+}));
+app.put('/api/request-uploads/:id/chunks/:index', wrap((req, res) => {
+  const id = req.params.id, index = Number(req.params.index), row = q.get('SELECT * FROM request_uploads WHERE id=?', id);
+  if (!/^[a-f0-9]{24}$/.test(id) || !Number.isInteger(index) || index < 0 || !row || row.expires <= Date.now()) throw bad('This upload session expired. Please start again.', 410);
+  if (!uploadTokenOk(row, req.headers['x-upload-token'])) throw bad('Upload authorization failed.', 403);
+  const expected = index === row.chunk_count - 1 ? row.total_bytes - index * REQUEST_UPLOAD_CHUNK : REQUEST_UPLOAD_CHUNK;
+  if (index >= row.chunk_count || !(req.body instanceof Uint8Array) || req.body.length !== expected || req.body.length > REQUEST_UPLOAD_CHUNK) throw bad('This upload chunk has an invalid size.', 400);
+  files.putPart(id + '.stl', index, req.body);
+  q.run('INSERT INTO request_upload_chunks(upload_id,chunk_index,bytes) VALUES(?,?,?) ON CONFLICT(upload_id,chunk_index) DO UPDATE SET bytes=excluded.bytes', id, index, req.body.length);
+  res.json({ ok: true, index });
+}));
+app.post('/api/request-uploads/:id/complete', wrap((req, res) => {
+  if (limited(req, res, 'req', 10, 3600000)) return;
+  const id = req.params.id, row = q.get('SELECT * FROM request_uploads WHERE id=?', id), b = req.body || {};
+  if (!/^[a-f0-9]{24}$/.test(id) || !uploadTokenOk(row, b.token)) throw bad('This upload session expired or is invalid. Please upload the file again.', 410);
+  const chunks = q.all('SELECT chunk_index,bytes FROM request_upload_chunks WHERE upload_id=? ORDER BY chunk_index', id);
+  if (chunks.length !== row.chunk_count || chunks.some((x, i) => x.chunk_index !== i) || chunks.reduce((n, x) => n + x.bytes, 0) !== row.total_bytes) throw bad('The file has not finished uploading. Please retry the upload.');
+  const fileName = row.file_name, title = str(b.title, 100) || fileName.replace(/\.stl$/i, '').replace(/[_-]+/g, ' ').trim() || 'Uploaded STL model';
+  if (title.length < 3) throw bad('Please add a name for the uploaded model.');
+  validateStoredStl(id + '.stl', row.chunk_count, row.total_bytes);
+  const attachment = '/uploads/' + id + '.stl';
+  try {
+    q.run('INSERT INTO requests(kind,title,body,link,contact,attachment,attachment_name,created) VALUES(?,?,?,?,?,?,?,?)',
+      'request', title, str(b.body, 1000), /^https?:\/\//.test(b.link || '') ? str(b.link, 300) : '', str(b.contact, 120), attachment, fileName, nowIso());
+  } catch (error) { removeRequestUpload(id); throw error; }
+  q.run('DELETE FROM request_upload_chunks WHERE upload_id=?', id);
+  q.run('DELETE FROM request_uploads WHERE id=?', id);
+  res.json({ ok: true });
+}));
+app.delete('/api/request-uploads/:id', wrap((req, res) => {
+  const id = req.params.id, row = q.get('SELECT * FROM request_uploads WHERE id=?', id);
+  if (!row) return res.json({ ok: true });
+  if (!uploadTokenOk(row, req.headers['x-upload-token'])) throw bad('Upload authorization failed.', 403);
+  removeRequestUpload(id); res.json({ ok: true });
+}));
 app.post('/api/requests', addRequest('request')); app.post('/api/suggestions', addRequest('suggestion'));
 
 /* ---------- production queue ---------- */
@@ -495,6 +600,7 @@ function buildQueueRaw(vendor = 0) {
   out.calendar = alloc; return out;
 }
 function checkRed() {
+  cleanExpiredRequestUploads();
   const periods = core.pausePeriods();
   // Do not use a calendar-day cutoff here: store pauses and weekends can
   // stretch six active processing days over more than seven calendar days.
@@ -860,7 +966,7 @@ app.put('/api/admin/reviews/:id', adminRoute('reviews', (req, res) => { ownR(req
 app.delete('/api/admin/reviews/:id', adminRoute('reviews', (req, res) => { ownR(req, +req.params.id); q.run('DELETE FROM reviews WHERE id=?', +req.params.id); res.json({ ok: true }); }));
 app.get('/api/admin/requests', adminRoute('requests', (req, res) => res.json(q.all('SELECT * FROM requests ORDER BY (status=\'new\') DESC, id DESC LIMIT 300'))));
 app.put('/api/admin/requests/:id', adminRoute('requests', (req, res) => { q.run('UPDATE requests SET status=? WHERE id=?', ['new', 'reviewed', 'planned', 'done', 'declined'].includes(req.body.status) ? req.body.status : 'reviewed', +req.params.id); res.json({ ok: true }); }));
-app.delete('/api/admin/requests/:id', adminRoute('requests', (req, res) => { q.run('DELETE FROM requests WHERE id=?', +req.params.id); res.json({ ok: true }); }));
+app.delete('/api/admin/requests/:id', adminRoute('requests', (req, res) => { const id = +req.params.id; const row = q.get('SELECT attachment FROM requests WHERE id=?', id); if (row?.attachment && /^\/uploads\/[a-f0-9]{24}\.stl$/i.test(row.attachment)) files.del(path.basename(row.attachment)); q.run('DELETE FROM requests WHERE id=?', id); res.json({ ok: true }); }));
 
 /* ---------- admin: orders ---------- */
 const adminOrder = (o, periods) => ({ ...o, maker: core.makerName(o.vendor_id), items: J(o.items), timer: core.orderTimer(o, periods), designs: q.all('SELECT id,prompt,spec,est,price_cents,status FROM designs WHERE order_id=?', o.id).map((d) => ({ ...d, spec: J(d.spec, {}), est: J(d.est, {}) })) });
@@ -1148,10 +1254,25 @@ app.get('/p/:slug', wrap((req, res) => {
 app.get('/sitemap.xml', wrap((req, res) => { const urls = [BASE_URL() + '/'].concat(q.all(`SELECT slug FROM products WHERE status='published'`).map((p) => `${BASE_URL()}/p/${p.slug}`)); res.type('xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${esc(u)}</loc></url>`).join('')}</urlset>`); }));
 app.get('/robots.txt', (req, res) => res.type('text').send(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${BASE_URL()}/sitemap.xml\n`));
 const MIME = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm', stl: 'model/stl' };
-app.get('/uploads/:name', (req, res) => {
-  const n = req.params.name; const b = /^[\w.-]+$/.test(n) ? files.get(n) : null; if (!b) return res.status(404).type('text').send('Not found');
-  res.set({ 'Content-Type': MIME[n.split('.').pop().toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'public, max-age=604800', 'Content-Security-Policy': "default-src 'none'" }).send(b);
-});
+app.get('/uploads/:name', wrap(async (req, res) => {
+  const n = req.params.name; if (!/^[\w.-]+$/.test(n)) return res.status(404).type('text').send('Not found');
+  const info = files.info?.(n); const b = info ? null : files.get(n);
+  const total = info?.bytes ?? b?.length ?? 0; if (!total) return res.status(404).type('text').send('Not found');
+  const range = req.headers.range && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+  let start = 0, end = total - 1, status = 200;
+  if (range) { start = range[1] ? Number(range[1]) : Math.max(0, total - Number(range[2] || 0)); end = range[2] && range[1] ? Math.min(total - 1, Number(range[2])) : end; if (start > end || start >= total) return res.status(416).set('Content-Range', 'bytes */' + total).end(); status = 206; }
+  res.status(status).set({ 'Content-Type': MIME[n.split('.').pop().toLowerCase()] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Content-Length': String(end - start + 1), ...(status === 206 ? { 'Content-Range': `bytes ${start}-${end}/${total}` } : {}), 'Cache-Control': 'public, max-age=604800', 'Content-Security-Policy': "default-src 'none'" });
+  if (!info) return res.end(b.subarray(start, end + 1));
+  let offset = 0;
+  for (let i = 0; i < info.parts; i++) {
+    const part = files.getPart(n, i); if (!part) return res.destroy();
+    const partStart = offset, partEnd = offset + part.length - 1; offset += part.length;
+    if (partEnd < start || partStart > end) continue;
+    const slice = part.subarray(Math.max(0, start - partStart), Math.min(part.length, end - partStart + 1));
+    if (!res.write(slice)) await new Promise((resolve) => res.once('drain', resolve));
+  }
+  res.end();
+}));
 if (!CF) { app.use('/fonts', express.static(path.join(PUBLIC, 'fonts'), { maxAge: '365d', immutable: true, index: false })); app.use(express.static(PUBLIC, { maxAge: '1h', index: false })); }
 app.get('/', (req, res) => sendIndex(res));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
