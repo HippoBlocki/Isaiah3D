@@ -421,7 +421,79 @@ async function waitForServer() {
     assert.equal((await request('/api/requests', { body: { title: 'Audit request', body: 'Temporary smoke test' } })).body.ok, true);
     assert.equal((await request('/api/suggestions', { body: { title: 'Audit suggestion', body: 'Temporary smoke test' } })).body.ok, true);
     passed.push('customer product request and suggestion submissions');
+    const requestedStl = Buffer.from([
+      'solid audit-request',
+      ' facet normal 0 0 1',
+      '  outer loop',
+      '   vertex 0 0 0',
+      '   vertex 1 0 0',
+      '   vertex 0 1 0',
+      '  endloop',
+      ' endfacet',
+      'endsolid audit-request'
+    ].join('\n'), 'ascii');
+    const uploadedRequest = await request('/api/requests', { body: {
+      fileName: 'audit-model.stl',
+      fileData: 'data:model/stl;base64,' + requestedStl.toString('base64')
+    }});
+    assert.equal(uploadedRequest.body.ok, true, 'An STL-only model request should be accepted');
+    const requestsWithFile = await request('/api/admin/requests', { token });
+    const fileRequest = requestsWithFile.body.find((item) => item.title === 'audit model');
+    assert.ok(fileRequest?.attachment, 'Admin request list must include the stored STL attachment URL');
+    assert.equal(fileRequest.attachment_name, 'audit-model.stl', 'Admin request list must preserve the uploaded filename');
+    const storedStl = await fetch(base + fileRequest.attachment);
+    assert.equal(storedStl.status, 200, 'Admin download URL must serve the uploaded STL');
+    assert.deepEqual(Buffer.from(await storedStl.arrayBuffer()), requestedStl, 'Downloaded STL bytes must match the customer upload');
+    const badRequestFile = await request('/api/requests', { body: {
+      fileName: 'not-a-model.stl',
+      fileData: 'data:model/stl;base64,' + Buffer.from('not an STL model').toString('base64')
+    }, allowError: true });
+    assert.equal(badRequestFile.response.status, 400, 'Invalid STL uploads must be rejected');
+    await request('/api/admin/requests/' + fileRequest.id, { token, method: 'DELETE' });
+    const deletedStl = await fetch(base + fileRequest.attachment);
+    assert.equal(deletedStl.status, 404, 'Deleting a request must delete its uploaded STL file');
+    passed.push('customer STL request upload, admin download, invalid-file rejection and attachment cleanup');
 
+    // Exercise the large-file path across multiple raw binary chunks without
+    // allocating a 300 MB fixture. The same endpoints and storage path handle
+    // the full advertised size.
+    const largeTriangleCount = 21000;
+    const largeStl = Buffer.alloc(84 + largeTriangleCount * 50);
+    largeStl.write('Isaiah 3D chunked upload regression', 0, 'ascii');
+    largeStl.writeUInt32LE(largeTriangleCount, 80);
+    for (let i = 0; i < largeTriangleCount; i++) {
+      const offset = 84 + i * 50;
+      largeStl.writeFloatLE(0, offset); largeStl.writeFloatLE(0, offset + 4); largeStl.writeFloatLE(1, offset + 8);
+      for (let j = 0; j < 9; j++) largeStl.writeFloatLE((j % 3) * 10, offset + 12 + j * 4);
+      largeStl.writeUInt16LE(0, offset + 48);
+    }
+    const uploadSession = await request('/api/request-uploads', { body: { fileName: 'chunked-audit.stl', size: largeStl.length } });
+    assert.ok(uploadSession.body.id && uploadSession.body.token, 'Chunked upload session was not created');
+    assert.ok(uploadSession.body.maxBytes >= 300 * 1024 * 1024, 'Chunked upload endpoint must advertise the 300 MB limit');
+    for (let i = 0; i < uploadSession.body.chunkCount; i++) {
+      const chunk = largeStl.subarray(i * uploadSession.body.chunkSize, Math.min(largeStl.length, (i + 1) * uploadSession.body.chunkSize));
+      const response = await fetch(base + '/api/request-uploads/' + uploadSession.body.id + '/chunks/' + i, {
+        method: 'PUT', headers: { 'Content-Type': 'application/octet-stream', 'X-Upload-Token': uploadSession.body.token }, body: chunk
+      });
+      assert.equal(response.status, 200, 'Chunk ' + i + ' did not upload successfully');
+    }
+    const completedUpload = await request('/api/request-uploads/' + uploadSession.body.id + '/complete', {
+      body: { token: uploadSession.body.token, title: 'Chunked audit model' }
+    });
+    assert.equal(completedUpload.body.ok, true, 'Chunked STL upload did not complete');
+    const chunkedRows = await request('/api/admin/requests', { token });
+    const chunkedRow = chunkedRows.body.find((item) => item.title === 'Chunked audit model');
+    assert.ok(chunkedRow?.attachment, 'Admin request list did not show the chunked STL');
+    const rangeResponse = await fetch(base + chunkedRow.attachment, { headers: { Range: 'bytes=0-83' } });
+    assert.equal(rangeResponse.status, 206, 'Large STL download must support byte-range requests');
+    assert.deepEqual(Buffer.from(await rangeResponse.arrayBuffer()), largeStl.subarray(0, 84), 'STL range download returned incorrect bytes');
+    const completeDownload = await fetch(base + chunkedRow.attachment);
+    assert.equal(completeDownload.status, 200, 'Chunked STL download failed');
+    assert.deepEqual(Buffer.from(await completeDownload.arrayBuffer()), largeStl, 'Chunked STL download must preserve every byte');
+    await request('/api/admin/requests/' + chunkedRow.id, { token, method: 'DELETE' });
+    const oversizedSession = await request('/api/request-uploads', { body: { fileName: 'too-large.stl', size: 300 * 1048576 + 1 }, allowError: true });
+    assert.equal(oversizedSession.response.status, 400, 'Files above 300 MB must be rejected before upload starts');
+    passed.push('multi-chunk STL upload, streamed/range download, byte integrity and 300 MB cap');
 
     const stl = await request('/api/design/stl', { body: { shape: 'scratch', prompt: 'cupcake', size_mm: 80 } });
     assert.ok(stl.body instanceof ArrayBuffer && stl.body.byteLength > 84, 'STL generation returned an empty file');
