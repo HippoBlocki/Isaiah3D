@@ -1,4 +1,4 @@
-import { $, $, esc, money, mins, fmtDate, api, store as ls, toast, silhouette, shrinkImage, fileToB64 } from './util.js';
+import { $, $$, esc, money, mins, fmtDate, api, store as ls, toast, silhouette, shrinkImage, fileToB64 } from './util.js';
 import * as fx from './sitefx.js';
 
 const app = $('#app');
