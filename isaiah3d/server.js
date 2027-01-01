@@ -135,7 +135,7 @@ app.post('/api/admin/login', wrap((req, res) => {
   const life = req.body?.shared ? 12 * 3600000 : 365 * 86400000; /* signed in once per device; tick "shared computer" for a short session */
   q.run('INSERT INTO sessions(token,admin_id,expires) VALUES(?,?,?)', sha(t), a.id, Date.now() + life);
   q.run('DELETE FROM sessions WHERE expires<?', Date.now());
-  res.set('Set-Cookie', `i3d_admin=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.round(Math.max(life, 365 * 86400000 * (life > 4e7 ? 1.05 : 0)) / 1000)}${SECURE ? '; Secure' : ''}`);
+  res.set('Set-Cookie', `i3d_admin=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.round(life / 1000)}${SECURE ? '; Secure' : ''}`);
   logActivity(a.email, 'Signed in'); res.json({ ok: true, token: t });
 }));
 app.post('/api/admin/logout', wrap((req, res) => {
