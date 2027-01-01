@@ -79,6 +79,20 @@ if (!editorSource.includes('const safeRemoveSession =')
     || /(?<!window\.)sessionStorage\.removeItem\(/.test(editorSource)) {
   throw new Error('Site editor storage check failed: editor cleanup must not throw when browser storage is blocked.');
 }
+if (!editorSource.includes('id="pdel"')
+    || !editorSource.includes("draft.edits[key] = { ...(draft.edits[key] || {}), t: '' }")
+    || !editorSource.includes('if (t !== key) o.t = t;')
+    || !editorSource.includes("v.t === '' ? '(deleted text)'")
+    || !editorSource.includes("api('/admin/site-config', { method: 'PUT'")) {
+  throw new Error('Site editor text-edit check failed: text must be editable, explicitly deletable, and save empty text values.');
+}
+const siteConfigSource = fs.readFileSync(path.join(root, 'lib', 'siteconfig.js'), 'utf8');
+if (!siteConfigSource.includes("write('theme', next.theme)")
+    || !siteConfigSource.includes("write('edits', next.edits)")
+    || !siteConfigSource.includes("write('layout', next.layout)")
+    || !siteConfigSource.includes('INSERT INTO site_history')) {
+  throw new Error('Site editor persistence check failed: theme, text, and layout changes must be written to the database and versioned.');
+}
 const computeSource = fs.readFileSync(path.join(pub, 'compute.js'), 'utf8');
 if (!computeSource.includes('const JOB_TIMEOUT_MS = 120000')
     || !computeSource.includes('waiting.set(id, { res, rej, worker, timer })')
