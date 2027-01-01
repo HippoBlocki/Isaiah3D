@@ -186,6 +186,23 @@ assert.match(res.reply, /physical print free/i);
   assert.match(routed.reply, /60 × 40 × 30 mm/);
   assert.match(routed.reply, /1 hour 30 minutes/i);
 
+  // Missing catalog values must be disclosed, never rendered as undefined/NaN.
+  productRecord = {
+    id: 92, slug: 'incomplete-model', name: 'Incomplete Model',
+    price_cents: 425, colors: [], made_to_order: false,
+  };
+  routed = await customerAssistant.assist(
+    'What colors are available, what size is it, how long to print, what material, weight and price?',
+    { product_slug: 'incomplete-model' }
+  );
+  assert.match(routed.reply, /Color availability is not listed/i);
+  assert.match(routed.reply, /Dimensions are not listed/i);
+  assert.match(routed.reply, /print-time estimate is not listed/i);
+  assert.match(routed.reply, /material is not listed/i);
+  assert.match(routed.reply, /Weight and filament-use details are not listed/i);
+  assert.match(routed.reply, /\$4\.25/);
+  assert.doesNotMatch(routed.reply, /undefined|NaN/i);
+
   console.log('Assistant quality and difficult routing regression tests passed.');
 })().catch((error) => {
   console.error(error);
