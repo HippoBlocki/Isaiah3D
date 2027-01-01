@@ -99,7 +99,7 @@ def make_response_examples(rows, split, tokenizer):
         raise ValueError(f"The {split} response dataset is empty.")
     examples = []
     for row in selected:
-        prefix_ids = tokenizer.encode(f"User: {row['prompt']}\\nAssistant:")
+        prefix_ids = tokenizer.encode(f"User: {row['prompt']}\nAssistant:")
         response_ids = tokenizer.encode(" " + row["response"])
         if response_ids:
             examples.append((torch.tensor(prefix_ids + response_ids, dtype=torch.long), len(prefix_ids)))
