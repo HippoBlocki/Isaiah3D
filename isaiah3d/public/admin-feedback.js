@@ -328,9 +328,11 @@ async function settings(el) {
 /* ---------- health, activity ---------- */
 async function health(el) {
   const h = await api('/admin/health');
-  el.innerHTML = `${head('System health', '<button class="btn" id="bk">Back up now</button>')}<p>${h.ok ? pill('ok', 'Everything is working') : pill('warn', 'Some things need a look')}</p>
+  const backupAction = h.backupSupported ? '<button class="btn" id="bk">Back up now</button>' : '';
+  el.innerHTML = `${head('System health', backupAction)}<p>${h.ok ? pill('ok', 'Everything is working') : pill('warn', 'Some things need a look')}</p>
   <div class="grid two">${h.checks.map((c) => `<div class="panel ${c.level}"><h3 style="margin:0">${pill(c.level, c.level === 'ok' ? 'OK' : c.level === 'warn' ? 'Check' : 'Problem')} ${esc(c.name)}</h3><p style="margin:.4rem 0 0">${esc(c.message)}</p></div>`).join('')}</div>`;
-  $('#bk').onclick = async () => { if (await run(() => api('/admin/backup', { body: {} }), 'Backup created')) reload(); };
+  const backupButton = $('#bk');
+  if (backupButton) backupButton.onclick = async () => { if (await run(() => api('/admin/backup', { body: {} }), 'Backup created')) reload(); };
 }
 async function activity(el) { const a = await api('/admin/activity'); el.innerHTML = `${head('Admin activity log')}${table(['When', 'Who', 'Action', 'Details'], a.map((r) => `<tr><td class="small">${fmtAt(r.at)}</td><td>${esc(r.admin)}</td><td>${esc(r.action)}</td><td class="small">${esc(r.detail)}</td></tr>`))}`; }
 
