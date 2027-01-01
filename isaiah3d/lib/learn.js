@@ -4,11 +4,23 @@
 //  2. thumbs up/down: helpful answers teach new ways to phrase a question; unhelpful ones go on the owner's review list
 //  3. the conversation: preferences a visitor states (color, budget, size) and follow-ups like "cheaper" or "in green"
 //  4. the owner: answers taught in the admin panel (aikb) and the unanswered list
-// Only anonymous, scrubbed words are stored (no emails, numbers, links). Nothing identifies a visitor.
+// Visitor feedback is sanitized before storage; failed question/answer pairs stay private for owner review.
 const { db, q, nowIso } = require('./core');
 db.exec(`CREATE TABLE IF NOT EXISTS ai_learn(term TEXT, product_id INTEGER, n INTEGER DEFAULT 1, PRIMARY KEY(term, product_id));
 CREATE TABLE IF NOT EXISTS ai_alias(kb_id INTEGER, phrase TEXT, up INTEGER DEFAULT 0, PRIMARY KEY(kb_id, phrase));
-CREATE TABLE IF NOT EXISTS ai_feedback(id INTEGER PRIMARY KEY, question TEXT, answer TEXT, helpful INTEGER, ts TEXT);`);
+CREATE TABLE IF NOT EXISTS ai_feedback(id INTEGER PRIMARY KEY, question TEXT, answer TEXT, helpful INTEGER, ts TEXT);
+CREATE TABLE IF NOT EXISTS ai_corrections(
+  id INTEGER PRIMARY KEY,
+  question TEXT NOT NULL,
+  failed_answer TEXT NOT NULL,
+  status TEXT DEFAULT 'needs_review',
+  occurrences INTEGER DEFAULT 1,
+  first_seen TEXT,
+  last_seen TEXT,
+  taught_kb_id INTEGER DEFAULT 0,
+  reviewed_at TEXT,
+  UNIQUE(question, failed_answer)
+);`);
 
 const STOP = new Set('the and for you with this that have what how can does please show find want need looking look some any are was were from your our can could would should about there their them they get got let like love just also very much more most less than then into over under below above best good great nice cool thing things stuff something anything everything item items product products model models print printed printing'.split(' '));
 // Anything that tries to steer the assistant against the site (prices, discounts, admin, code, instructions to the bot) is never learned from.
@@ -34,19 +46,71 @@ function learnedIds(toks) { return toks.length ? q.all(`SELECT DISTINCT product_
 
 const norm = (t) => scrub(t).replace(/[$'.-]/g, '').split(' ').filter((w) => w && !STOP.has(w)).sort().join(' ');
 function aliasMatch(text) { const k = norm(text); if (!k) return null; const r = q.all('SELECT kb_id, phrase, up FROM ai_alias WHERE up>=3').find((x) => x.phrase === k); return r ? q.get('SELECT * FROM ai_kb WHERE id=? AND enabled=1', r.kb_id) : null; }
+// Keep the exact failed answer for the owner's review, while stripping obvious contact details and secrets.
+function reviewText(value, max = 1500) {
+  return String(value || '')
+    .replace(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi, '[link removed]')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email removed]')
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, '[number removed]')
+    .replace(/\b\d{1,5}\s+(?:[a-z'-]+\s+){0,3}(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct)\b/gi, '[address removed]')
+    .replace(/\b(password|passcode|api key|access token|token|secret key)\s*(?:is|=|:)\s*\S+/gi, '$1 [redacted]')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+}
 function recordFeedback({ question, answer, helpful, kb_id }) {
-  const qs = scrub(question).slice(0, 140); if (qs.length < 3) return; const learnable = safeToLearn(question);
-  q.run('INSERT INTO ai_feedback(question,answer,helpful,ts) VALUES(?,?,?,?)', qs, String(answer || '').slice(0, 200), helpful ? 1 : 0, nowIso());
+  const qs = scrub(reviewText(question, 300)).slice(0, 140);
+  if (qs.length < 3) return;
+  const learnable = safeToLearn(question);
+  const failedAnswer = reviewText(answer, 1500) || '(The assistant did not provide answer text.)';
+  const stamp = nowIso();
+  q.run('INSERT INTO ai_feedback(question,answer,helpful,ts) VALUES(?,?,?,?)', qs, failedAnswer, helpful ? 1 : 0, stamp);
   q.run('DELETE FROM ai_feedback WHERE id NOT IN (SELECT id FROM ai_feedback ORDER BY id DESC LIMIT 2000)');
-  if (helpful && kb_id && learnable) { const k = norm(qs); if (k) q.run('INSERT INTO ai_alias(kb_id,phrase,up) VALUES(?,?,1) ON CONFLICT(kb_id,phrase) DO UPDATE SET up=up+1', kb_id, k); }
-  if (!helpful && learnable) { const t = ('Not helpful: ' + qs).slice(0, 200); const r = q.get('SELECT id FROM ai_unanswered WHERE lower(text)=lower(?)', t); if (r) q.run('UPDATE ai_unanswered SET n=n+1,last=? WHERE id=?', nowIso(), r.id); else q.run('INSERT INTO ai_unanswered(text,n,first,last) VALUES(?,?,?,?)', t, 1, nowIso(), nowIso()); }
+  if (helpful && kb_id && learnable) {
+    const k = norm(qs);
+    if (k) q.run('INSERT INTO ai_alias(kb_id,phrase,up) VALUES(?,?,1) ON CONFLICT(kb_id,phrase) DO UPDATE SET up=up+1', kb_id, k);
+  }
+  if (!helpful) {
+    // A thumbs-down is evidence of a possible error, not a trusted correction.
+    // Preserve the full question/answer pair for the owner; never publish it automatically.
+    q.run(`INSERT INTO ai_corrections(question,failed_answer,status,occurrences,first_seen,last_seen)
+      VALUES(?,?,'needs_review',1,?,?)
+      ON CONFLICT(question,failed_answer) DO UPDATE SET
+        occurrences=MIN(ai_corrections.occurrences+1,1000),
+        last_seen=excluded.last_seen,
+        status=CASE WHEN ai_corrections.status='approved' THEN 'needs_review' ELSE ai_corrections.status END`,
+      qs, failedAnswer, stamp, stamp);
+    q.run('DELETE FROM ai_corrections WHERE id NOT IN (SELECT id FROM ai_corrections ORDER BY last_seen DESC LIMIT 500)');
+    if (learnable) {
+      const t = ('Not helpful: ' + qs).slice(0, 200);
+      const r = q.get('SELECT id FROM ai_unanswered WHERE lower(text)=lower(?)', t);
+      if (r) q.run('UPDATE ai_unanswered SET n=n+1,last=? WHERE id=?', stamp, r.id);
+      else q.run('INSERT INTO ai_unanswered(text,n,first,last) VALUES(?,?,?,?)', t, 1, stamp, stamp);
+    }
+  }
+}
+function corrections() {
+  return q.all(`SELECT id,question,failed_answer,status,occurrences,first_seen,last_seen
+    FROM ai_corrections WHERE status='needs_review'
+    ORDER BY occurrences DESC,last_seen DESC LIMIT 100`);
+}
+function getCorrection(id) {
+  if (!Number.isInteger(+id) || +id <= 0) return null;
+  return q.get("SELECT id,question,failed_answer,status,occurrences,first_seen,last_seen FROM ai_corrections WHERE id=? AND status='needs_review'", +id) || null;
+}
+function markCorrectionTaught(id, kbId) {
+  if (!Number.isInteger(+id) || +id <= 0 || !Number.isInteger(+kbId) || +kbId <= 0) return false;
+  const result = q.run("UPDATE ai_corrections SET status='approved',taught_kb_id=?,reviewed_at=? WHERE id=? AND status='needs_review'", +kbId, nowIso(), +id);
+  return Number(result?.changes || 0) > 0;
 }
 function stats() {
   const f = q.get('SELECT SUM(helpful=1) up, SUM(helpful=0) down, COUNT(*) total FROM ai_feedback');
   return { up: f.up || 0, down: f.down || 0, total: f.total || 0, tags: q.get('SELECT COUNT(*) c FROM ai_learn WHERE n>=2').c, aliases: q.get('SELECT COUNT(*) c FROM ai_alias WHERE up>=3').c,
+    pendingCorrections: q.get("SELECT COUNT(*) c FROM ai_corrections WHERE status='needs_review'").c,
     top: q.all('SELECT l.term, p.name, l.n FROM ai_learn l JOIN products p ON p.id=l.product_id WHERE l.n>=2 ORDER BY l.n DESC LIMIT 12') };
 }
-const reset = () => { q.run('DELETE FROM ai_learn'); q.run('DELETE FROM ai_alias'); q.run('DELETE FROM ai_feedback'); };
+const reset = () => { q.run('DELETE FROM ai_learn'); q.run('DELETE FROM ai_alias'); q.run('DELETE FROM ai_feedback'); q.run('DELETE FROM ai_corrections'); };
 
 /* ---- conversation memory (kept in the visitor's browser, sent back with each message) ---- */
 const clean = (m, colors) => { m = m && typeof m === 'object' ? m : {}; const o = {};
@@ -69,4 +133,4 @@ function statement(text, mem, colors) {
   return { mem, changed, rest: rest.replace(/\b(and|so|also|but|then)\b/g, ' ').replace(/[.,!]/g, ' ').trim() };
 }
 const FOLLOW = /^(and |what about |how about |what if |what else|anything else|something else|any (other|more)|other (ones|options|colou?rs)|show (me )?(more|others|another)|more( like (that|this|these))?\b|another( one)?\b|cheaper|less expensive|lower price|smaller|bigger|larger|(in|with) (a )?[a-z]+( colou?r)?\??$|(that )?but |not (that|those|these|this))/;
-module.exports = { safeToLearn, UNSAFE, recordClick, learnedBonus, learnedIds, tokens, aliasMatch, recordFeedback, stats, reset, clean, statement, FOLLOW, scrub };
+module.exports = { safeToLearn, UNSAFE, recordClick, learnedBonus, learnedIds, tokens, aliasMatch, recordFeedback, corrections, getCorrection, markCorrectionTaught, reviewText, stats, reset, clean, statement, FOLLOW, scrub };

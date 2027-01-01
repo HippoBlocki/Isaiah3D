@@ -230,44 +230,69 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
     else if (/\b(?:spiral|twist|wand|grip|handle)\b/.test(source)) add('clear spiral detail and textured handle grip', 'Feature-emphasis attempt: reinforced the requested spiral and grip details.');
     else add('clear defined head and recognizable details', 'Feature-emphasis attempt: strengthened the main recognizable features.');
   } else if (variant === 2) {
-    const preferred = arch === 'upright' ? 'tall body' :
-      ['quad', 'bird', 'fish', 'serpent', 'insect'].includes(arch) ? 'long slender body' :
-      ['vehicle', 'craft', 'vessel'].includes(arch) ? 'long body' :
-      ['building', 'plant'].includes(arch) ? 'tall body' : 'broad body';
-    const silhouette = directives.includes(preferred) ? (preferred === 'long slender body' ? 'tall body' : 'long slender body') : preferred;
-    add(silhouette, 'Silhouette-balance attempt: adjusted the overall proportions while preserving the original subject and requested parts.');
+    const focusedPart = ['wing', 'tail', 'horn', 'leg', 'head', 'arm', 'ear', 'eye', 'claw']
+      .find((part) => new RegExp('\\b' + part + 's?\\b', 'i').test(t));
+    if (focusedPart && !explicitlyMentionsBody) {
+      add('balanced placement of the ' + focusedPart + 's', 'Feature-balance attempt: adjusted the reported part while preserving the rest of the subject.');
+    } else {
+      const preferred = arch === 'upright' ? 'tall body' :
+        ['quad', 'bird', 'fish', 'serpent', 'insect'].includes(arch) ? 'long slender body' :
+        ['vehicle', 'craft', 'vessel'].includes(arch) ? 'long body' :
+        ['building', 'plant'].includes(arch) ? 'tall body' : 'broad body';
+      const silhouette = directives.includes(preferred) ? (preferred === 'long slender body' ? 'tall body' : 'long slender body') : preferred;
+      add(silhouette, 'Silhouette-balance attempt: adjusted the overall proportions while preserving the original subject and requested parts.');
+    }
   }
-  // Repeated reports must create a stronger variation while retaining earlier corrections.
+  // Read specific failure types instead of making every repeated correction larger.
+  // Counts and part-specific complaints must not accidentally resize the whole subject.
+  const partNames = ['wing', 'tail', 'horn', 'leg', 'head', 'arm', 'ear', 'eye', 'claw'];
+  const countName = (n) => NUM_WORDS[Math.max(0, Math.min(12, n))] || String(n);
+  const currentCount = (part) => {
+    const key = part === 'tail' ? 'tail' : part + 's';
+    const found = Number(baseline?.blueprint?.traits?.[key] ?? baseline?.blueprint?.traits?.[part]);
+    return Number.isFinite(found) && found > 0 ? Math.min(12, Math.round(found)) : (defaults[part] || 2);
+  };
+  for (const part of partNames) {
+    const plural = part + 's';
+    const tooMany = new RegExp('\\b(?:too many|too much|extra|duplicate|duplicated)\\b[^.!?]{0,40}\\b' + part + 's?\\b|\\b' + part + 's?\\b[^.!?]{0,40}\\b(?:too many|extra|duplicated)\\b').test(t);
+    const tooFew = new RegExp('\\b(?:too few|not enough|more)\\b[^.!?]{0,40}\\b' + part + 's?\\b|\\b' + part + 's?\\b[^.!?]{0,40}\\b(?:too few|not enough)\\b').test(t);
+    if (tooMany || tooFew) {
+      const next = Math.max(1, Math.min(12, currentCount(part) + (tooFew ? 1 : -1)));
+      add(countName(next) + ' ' + plural, (tooFew ? 'Increased' : 'Reduced') + ' the number of ' + plural + ' because the report said there were ' + (tooFew ? 'too few.' : 'too many.'));
+    }
+    const tooSmall = new RegExp('\\b' + part + 's?\\b[^.!?]{0,35}\\b(?:too small|too short|too thin|hard to see|barely visible)\\b|\\b(?:too small|too short|too thin|hard to see|barely visible)\\b[^.!?]{0,35}\\b' + part + 's?\\b').test(t);
+    const tooLarge = new RegExp('\\b' + part + 's?\\b[^.!?]{0,35}\\b(?:too big|too large|too long|too thick|too wide)\\b|\\b(?:too big|too large|too long|too thick|too wide)\\b[^.!?]{0,35}\\b' + part + 's?\\b').test(t);
+    if (tooSmall) add('larger more visible ' + plural, 'Enlarged only the ' + plural + ' because the report identified that feature as too small or hard to see.');
+    if (tooLarge) add('smaller more compact ' + plural, 'Reduced only the ' + plural + ' because the report identified that feature as too large.');
+  }
+  if (/\b(?:upside down|upside-down|backwards|backward|facing away|turned around)\b/.test(t)) {
+    add('upright model with the front facing forward', 'Corrected the model orientation because the report said it was upside down or facing the wrong way.');
+  }
+  if (/\b(?:sideways|tilted over|leaning over|lying on its side)\b/.test(t)) {
+    add('upright balanced orientation with a flat stable base', 'Corrected the orientation and stability because the model was described as sideways or tilted.');
+  }
+  if (/\b(?:floating|detached|disconnected|separate pieces|parts are separate|not connected|not attached)\b/.test(t)) {
+    add('one connected solid model with all requested parts attached to the main body', 'Connected separate or floating geometry so the result is a single printable model.');
+  }
+  if (/\b(?:duplicate objects?|extra objects?|objects? on both sides|missile[- ]like|missile shaped|rocket[- ]like side|repeated side pieces)\b/.test(t)) {
+    add('one central subject without duplicate side objects or missile-like side pods', 'Removed unrequested duplicate side objects and reinforced one central subject.');
+  }
+  if (/\b(?:not enough detail|too plain|missing details|hard to recognize|not recognizable|does not look like|doesn.t look like|looks nothing like)\b/.test(t)) {
+    add('clear recognizable silhouette with the defining details of the requested subject', 'Strengthened the recognizable subject silhouette and its defining details.');
+  }
+  if (/\b(?:too much detail|too detailed|cluttered|too complicated)\b/.test(t)) {
+    add('clean simplified silhouette without unnecessary extra details', 'Removed unnecessary complexity because the report said the model was too cluttered.');
+  }
+
+  // Later reports add clarity to the exact feature mentioned; they never blindly
+  // inflate unrelated geometry. Generic reports get a clearer silhouette cue.
   if (attemptNo > 1) {
-    const strength = attemptNo === 2 ? 'oversized' : attemptNo === 3 ? 'huge' : 'extra large';
-    const seen = new Set();
-    directives = directives.map((d) => {
-      const part = /\bwings?\b/.test(d) ? 'wings' : /\btail\b/.test(d) ? 'tail' : /\bneck\b/.test(d) ? 'neck' : /\bheads?\b/.test(d) ? 'head' : /\blegs?\b/.test(d) ? 'legs' : /\bbody\b/.test(d) ? 'body' : '';
-      if (part && seen.has(part)) {
-        // Keep the feature-emphasis candidate distinct even when the direct
-        // correction already targets that same body part.
-        if (variant === 1 && part === 'wings') return 'two wide ' + strength + ' wings';
-        if (variant === 1 && part === 'legs') return 'four broad ' + strength + ' legs';
-        if (variant === 1 && part === 'tail') return 'thick ' + strength + ' curved tail';
-        if (variant === 1 && part === 'head') return 'broad ' + strength + ' head';
-        if (variant === 1 && part === 'neck') return 'thick ' + strength + ' long neck';
-        if (variant === 1 && part === 'body') return 'wide ' + strength + ' body';
-        if (variant === 2 && part === 'body') return strength + ' long slender body';
-        return '';
-      }
-      if (part) seen.add(part);
-      const countMatch = d.match(/^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)\s+/);
-      const fallbackCount = part === 'wings' ? (baseline?.blueprint?.traits?.wings || 2) : part === 'legs' ? (baseline?.blueprint?.traits?.legs || 4) : 1;
-      const count = countMatch ? (Number.isFinite(Number(countMatch[1])) ? Number(countMatch[1]) : NUM_WORDS.indexOf(countMatch[1])) : fallbackCount;
-      const number = NUM_WORDS[Math.max(1, Math.min(12, count))];
-      if (part === 'wings' || part === 'legs') return number + ' ' + strength + ' ' + part;
-      if (part === 'tail') return strength + ' curved tail';
-      if (part === 'neck') return strength + ' long neck';
-      if (part === 'head') return strength + ' head';
-      if (part === 'body') return strength + (attemptNo === 2 ? ' elongated broad body' : ' stretched broad body');
-      return strength + ' ' + d;
-    }).filter(Boolean);
-    const extraReason = 'This is a stronger revision than the previous attempt (' + attemptNo + ').';
+    const target = partNames.find((part) => new RegExp('\\b' + part + 's?\\b', 'i').test(t));
+    const repeatDirective = target
+      ? 'clearly visible and well-defined ' + target + 's'
+      : 'clearer recognizable silhouette with distinct connected features';
+    add(repeatDirective, 'Repeat-feedback adjustment: made the reported feature easier to recognize without enlarging unrelated parts.');
+    const extraReason = 'This revision incorporates the earlier report and adds a targeted clarity adjustment (attempt ' + attemptNo + ').';
     if (!reasons.includes(extraReason)) reasons.push(extraReason);
   }
   const suffix = ' ' + directives.join(' ');
