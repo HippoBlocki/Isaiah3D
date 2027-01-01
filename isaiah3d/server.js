@@ -532,6 +532,7 @@ app.put('/api/admin/settings', adminRoute('settings', (req, res) => {
 app.post('/api/admin/pause', adminRoute('settings', (req, res) => {
   const on = !!req.body.active, today = localDate();
   if (typeof req.body.message === 'string' && req.body.message.trim()) setSetting('pause_message', str(req.body.message, 400));
+  if (typeof req.body.allow_orders === 'boolean') setSetting('allow_orders_when_paused', req.body.allow_orders ? '1' : '0');
   if (on && getSetting('pause_active') !== '1') { setSetting('pause_active', '1'); q.run('INSERT INTO pauses(start_date,end_date,reason) VALUES(?,?,?)', today, '', getSetting('pause_message')); if (req.body.notify) for (const o of q.all("SELECT * FROM orders WHERE status IN ('received','approved','printing','ready')")) orderMail('vacation_notice', o); }
   if (!on && getSetting('pause_active') === '1') { setSetting('pause_active', '0'); const open = q.get("SELECT * FROM pauses WHERE end_date='' ORDER BY id DESC"); if (open) { const end = addDays(today, -1); if (end < open.start_date) q.run('DELETE FROM pauses WHERE id=?', open.id); else q.run('UPDATE pauses SET end_date=? WHERE id=?', end, open.id); } }
   logActivity(req.admin.email, on ? 'Pause mode ON' : 'Pause mode OFF'); res.json({ ok: true, state: storeState() });
