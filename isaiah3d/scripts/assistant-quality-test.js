@@ -146,9 +146,10 @@ assert.match(res.reply, /physical print free/i);
   const customerAssistant = require('../lib/assistant');
 
   // A free STL search must not be mistaken for a question about payment/pickup.
-  let routed = await customerAssistant.assist('Where can I find free STL models?');
+  let routed = await customerAssistant.assist('Where can I find free STL models of a dragon?');
   assert.match(routed.reply, /Here are places to look/i);
   assert.ok(routed.links.some((link) => /Thingiverse/i.test(link.label)));
+  assert.ok(routed.links.some((link) => link.url.includes('free%20STL%20models%20of%20dragon')), 'External search links should preserve the requested model terms');
   assert.doesNotMatch(routed.reply, /PAYMENT_INFO_SENTINEL/);
 
   // The assistant and Studio are free, but the physical print is still priced.
