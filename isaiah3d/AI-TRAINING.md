@@ -1,29 +1,42 @@
-# Isaiah 3D trainable language foundation
+# Isaiah 3D trainable AI foundation
 
-This milestone adds a genuinely trained statistical component: a local multinomial Naive Bayes **intent classifier**. The model is trained from the authored dataset in `data/intent-training.json`, exported to `lib/intent-model.json`, and used through `lib/intent-classifier.js`.
+Isaiah 3D is being developed as an independent AI system. The current repository contains two different learned components. They are not equivalent to a large general-purpose assistant, and the distinction matters when measuring progress.
 
-## Commands
-- `npm run ai:train` — train using only the `train` split.
-- `npm run ai:evaluate` — score validation and held-out test examples.
-- `npm run test:ai` — run inference tests and the held-out evaluation.
+## 1. Learned intent classifier
 
-## What this is — and is not
-This is a learned model: its vocabulary, feature counts, and class probabilities are estimated from labeled examples. It can learn statistical associations and generalize to some new phrasings. It is **not** a generative language model, does not write original answers, and does not perform deep reasoning. It must not be used for security, account access, pricing, or permission decisions. Low-confidence messages are marked `unclear`.
+A local multinomial Naive Bayes intent classifier is trained from data/intent-training.json, exported to lib/intent-model.json, and used through lib/intent-classifier.js.
 
-Next stages: expand the reviewed corpus, add context-aware dialogue state, and benchmark broader held-out tasks. Customer messages must not be added to training automatically; any future feedback pipeline must be scrubbed, consent-aware, reviewed, and kept separate from validation/test data.
+- npm run ai:train trains only from the train split.
+- npm run ai:evaluate reports validation and held-out test accuracy.
+- npm run test:ai runs classifier tests and the held-out evaluation.
 
-Current starter corpus: 116 training examples, 16 validation examples, and 16 held-out test examples across eight intents. The latest local evaluation scored 15/16 on validation and 15/16 on held-out test. This is a small, hand-authored benchmark—not evidence of broad language understanding or production reliability. Keep the held-out set untouched when adding training examples.
+The current hand-authored benchmark has 116 training examples, 16 validation examples, and 16 held-out test examples across eight intents. The most recently recorded local result was 15/16 on validation and 15/16 on the held-out test. This small benchmark is not evidence of broad language understanding. The classifier should not make security, account-access, pricing, or permission decisions. Low-confidence messages are marked unclear.
 
-All examples in this starter dataset are original synthetic examples authored for this project. No customer conversations or personal data are included.
+## 2. Experimental neural text model trained from scratch
 
+scripts/train_small_language_model.py implements a small decoder-only character Transformer using PyTorch. It does not call an external language-model API.
 
-## Experimental neural text model
+- Reviewed starter corpus: data/language-model-corpus.jsonl (32 train, 8 validation, 8 held-out test examples).
+- Install the optional dependency: python -m pip install -r requirements-training.txt.
+- Train locally: npm run ai:train:lm.
+- Generate a local sample: npm run ai:generate:lm -- --prompt "What is an STL file?".
+- Re-evaluate a saved checkpoint: npm run ai:evaluate:lm.
+- Run architecture and corpus tests: npm run test:ai:lm.
 
-The repository also contains a from-scratch, decoder-only character Transformer:
-- Corpus: `data/language-model-corpus.jsonl` (32 train, 8 validation, 8 held-out test examples).
-- Training: `python scripts/train_small_language_model.py`.
-- Evaluation: `python scripts/evaluate_small_language_model.py`.
-- Local generation: `python scripts/generate_small_language_model.py --prompt "What is an STL file?"`.
-- Architecture tests: `python -m unittest discover -s test -p test_small_language_model.py`.
+The training script checks the corpus schema and rejects duplicate prompts across data splits, retains the checkpoint with the best validation loss, records a SHA-256 corpus fingerprint, and evaluates the held-out test split only after selecting the validation checkpoint. The evaluator refuses to score a checkpoint against a changed corpus. Generation now rejects an input longer than the model's configured context instead of silently discarding the beginning of the prompt.
 
-Install the optional training dependency with `python -m pip install -r requirements-training.txt`. The training script is configurable and defaults to a small CPU-friendly experiment. A local 600-step CPU experiment reduced character-level loss to about 3.0 on both validation and held-out test data (perplexity about 20). **Generated samples were still incoherent**, which is expected with only 32 short training conversations. This model is an architecture/training milestone, not a useful public chatbot yet; it is deliberately not wired into customer replies or deployed. It needs a much larger, carefully licensed corpus, more training, broader evaluation, and a separate inference deployment plan.
+A previous 600-step CPU experiment on the 32-example starter corpus reached character-level loss near 3.0 on validation and test, but its generated samples were incoherent. The newer pipeline improves reproducibility and catches invalid experiments; it does not magically make the tiny model fluent. It remains experimental and is deliberately not connected to customer-facing replies or deployed.
+
+## 3. Automated checks
+
+The root workflow .github/workflows/isaiah3d-ai.yml runs the intent classifier, text-normalization tests, neural architecture/corpus tests, and a short train → evaluate → generate smoke test on GitHub Actions. It also supports manual dispatch. The neural job installs CPU-only PyTorch; it does not require a GPU.
+
+Run the available AI checks locally with npm run test:ai:full from this directory. For a quick neural-model pipeline check, run npm run ai:train:lm:smoke, npm run ai:evaluate:lm:smoke, and npm run ai:generate:lm:smoke.
+
+## 4. Data and safety rules
+
+The current neural corpus is small and consists of original synthetic examples. Do not add copied books, articles, code repositories, private messages, or customer conversations without confirming the relevant rights and permissions. Customer feedback must not be added automatically: it needs consent, removal of personal information, quality review, and a separate untouched evaluation split.
+
+## 5. What is still required for a capable independent assistant
+
+This is an early engineering foundation, not a finished general-purpose assistant. The next major work is to build a much larger and carefully sourced training corpus, move beyond character-level tokenization, train at a useful scale, add multi-turn instruction and context examples, and create broad held-out evaluations for factual accuracy, reasoning, coding, refusal behavior, and instruction-following. Results must be compared on data not used during training or tuning. Until those evaluations demonstrate reliable quality, the experimental neural model must not answer customers.

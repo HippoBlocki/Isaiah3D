@@ -1,35 +1,91 @@
 name: Isaiah 3D AI model checks
+
 on:
   push:
     paths:
       - 'isaiah3d/data/intent-training.json'
+      - 'isaiah3d/data/language-model-corpus.jsonl'
       - 'isaiah3d/lib/intent-*.js'
       - 'isaiah3d/lib/ai-brain.js'
       - 'isaiah3d/lib/intent-model.json'
       - 'isaiah3d/scripts/*intent-model.js'
+      - 'isaiah3d/scripts/*small_language_model.py'
       - 'isaiah3d/test/intent-classifier.test.js'
+      - 'isaiah3d/test/test_small_language_model.py'
+      - 'isaiah3d/test/text-normalization.test.js'
+      - 'isaiah3d/test/multilingual-generator.test.js'
       - 'isaiah3d/package.json'
+      - 'isaiah3d/requirements-training.txt'
+      - 'isaiah3d/AI-TRAINING.md'
       - '.github/workflows/isaiah3d-ai.yml'
   pull_request:
     paths:
       - 'isaiah3d/data/intent-training.json'
+      - 'isaiah3d/data/language-model-corpus.jsonl'
       - 'isaiah3d/lib/intent-*.js'
+      - 'isaiah3d/lib/ai-brain.js'
       - 'isaiah3d/lib/intent-model.json'
       - 'isaiah3d/scripts/*intent-model.js'
+      - 'isaiah3d/scripts/*small_language_model.py'
       - 'isaiah3d/test/intent-classifier.test.js'
+      - 'isaiah3d/test/test_small_language_model.py'
+      - 'isaiah3d/test/text-normalization.test.js'
+      - 'isaiah3d/test/multilingual-generator.test.js'
       - 'isaiah3d/package.json'
+      - 'isaiah3d/requirements-training.txt'
+      - 'isaiah3d/AI-TRAINING.md'
       - '.github/workflows/isaiah3d-ai.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isaiah3d-ai-\${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  train-and-test:
+  intent-model:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Rebuild model from training split
+      - name: Rebuild classifier from training split
         working-directory: isaiah3d
         run: npm run ai:train
-      - name: Run classifier tests and held-out evaluation
+      - name: Test classifier and held-out intent evaluation
         working-directory: isaiah3d
         run: npm run test:ai
+      - name: Test shared text normalization
+        working-directory: isaiah3d
+        run: npm run test:language
+
+  neural-language-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: isaiah3d/requirements-training.txt
+      - name: Install CPU-only training dependency
+        working-directory: isaiah3d
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu -r requirements-training.txt
+      - name: Run architecture and corpus-integrity tests
+        working-directory: isaiah3d
+        run: npm run test:ai:lm
+      - name: Train a small smoke-test checkpoint
+        working-directory: isaiah3d
+        run: npm run ai:train:lm:smoke
+      - name: Re-evaluate the saved checkpoint
+        working-directory: isaiah3d
+        run: npm run ai:evaluate:lm:smoke
+      - name: Check the local generation interface
+        working-directory: isaiah3d
+        run: npm run ai:generate:lm:smoke

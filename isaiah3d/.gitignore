@@ -10,3 +10,6 @@ public/fonts/
 *.log
 .DS_Store
 .wrangler/
+artifacts/
+__pycache__/
+*.py[cod]

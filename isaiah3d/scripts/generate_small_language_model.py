@@ -1,21 +1,43 @@
 #!/usr/bin/env python3
-import argparse, torch
+"""Generate a local sample from an Isaiah 3D experimental checkpoint."""
+import argparse
 from pathlib import Path
+
+import torch
+
 from train_small_language_model import SmallLanguageModel
 
+
 def main():
-    p=argparse.ArgumentParser()
-    p.add_argument("--checkpoint",type=Path,default=Path(__file__).resolve().parents[1]/"artifacts"/"isaiah3d-small-lm.pt")
-    p.add_argument("--prompt",required=True)
-    p.add_argument("--tokens",type=int,default=220)
-    args=p.parse_args()
-    device="cuda" if torch.cuda.is_available() else "cpu"
-    saved=torch.load(args.checkpoint,map_location=device,weights_only=False)
-    model=SmallLanguageModel(**saved["config"]).to(device)
-    model.load_state_dict(saved["state_dict"]); model.eval()
-    vocab=saved["vocab"]; stoi={ch:i for i,ch in enumerate(vocab)}
-    prefix="User: "+args.prompt+"\nAssistant:"
-    ids=torch.tensor([[stoi.get(ch,stoi["<unk>"]) for ch in prefix]],dtype=torch.long,device=device)
-    output=model.generate(ids,args.tokens,temperature=0.75)[0].tolist()
-    print("".join(vocab[i] for i in output[len(ids[0]):]).split("\n\n")[0].strip())
-if __name__=="__main__": main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--checkpoint",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "artifacts" / "isaiah3d-small-lm.pt",
+    )
+    parser.add_argument("--prompt", required=True)
+    parser.add_argument("--tokens", type=int, default=220)
+    parser.add_argument("--temperature", type=float, default=0.75)
+    args = parser.parse_args()
+    if args.tokens < 0:
+        parser.error("tokens cannot be negative")
+    if args.temperature <= 0:
+        parser.error("temperature must be greater than zero")
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=True)
+    model = SmallLanguageModel(**checkpoint["config"]).to(device)
+    model.load_state_dict(checkpoint["state_dict"])
+    model.eval()
+    vocab = checkpoint["vocab"]
+    stoi = {char: index for index, char in enumerate(vocab)}
+    prefix = "User: " + args.prompt + "\nAssistant:"
+    ids = torch.tensor(
+        [[stoi.get(char, stoi["<unk>"]) for char in prefix]], dtype=torch.long, device=device
+    )
+    output = model.generate(ids, args.tokens, temperature=args.temperature)[0].tolist()
+    print("".join(vocab[index] for index in output[len(ids[0]):]).split("\n\n")[0].strip())
+
+
+if __name__ == "__main__":
+    main()
