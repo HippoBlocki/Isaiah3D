@@ -87,7 +87,7 @@ async function resolvePrompt(prompt) {
   if (designSafety.isRestrictedPrompt(text)) return { blocked: true };
   const understood = aiBrain.designPrompt(text);
   if (designSafety.isRestrictedPrompt(understood)) return { blocked: true };
-  const parsed = scratch.understand(understood, lessons()).bp;
+  const parsed = scratch.understand(understood, lessons(true)).bp;
   const hasSubject = Array.isArray(parsed.subjects) && parsed.subjects.length > 0;
   if (hasSubject && !/\b(?:holding|carrying)\b/i.test(text)) return { blocked: false };
   const rawWord = (parsed.unknown || []).find((word) => /^[a-z]{3,30}$/.test(word));
