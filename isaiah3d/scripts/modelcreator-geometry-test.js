@@ -451,6 +451,25 @@ const boundsForModel = g => g.parts.reduce((acc,p) => {
   const b=partBounds(p);
   return [Math.min(acc[0],b[0]),Math.min(acc[1],b[1]),Math.min(acc[2],b[2]),Math.max(acc[3],b[3]),Math.max(acc[4],b[4]),Math.max(acc[5],b[5])];
 },[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]);
+
+// Explicit animal-back accessory placement and surface emblems must become real geometry.
+const plainDog = scratch.generate('Create a dog', []);
+const superDog = scratch.generate('Generate a dog with a cape on his back with a lightning bolt on the cape', []);
+assert.equal(superDog.arch, 'quad', 'A caped dog must retain the quadruped body plan');
+assert.deepEqual(superDog.blueprint.subjects, ['dog'], 'The cape marking must not become an extra scene subject');
+assert.deepEqual(superDog.blueprint.acc, ['cape'], 'Mentioning the cape surface must not create a second cape');
+assert.equal(superDog.unknown.length, 0, 'Cape placement and lightning-bolt wording must be fully understood');
+assert.equal(superDog.blueprint.features.capeOnBack, true, 'The explicit on-his-back instruction must be retained');
+assert.equal(superDog.blueprint.features.lightningBolt, true, 'The lightning-bolt emblem must be retained as a feature');
+assert.ok(superDog.blueprint.builtFeatures.includes('cape anchored across the upper back behind the shoulders, clear of the tail'), 'Cape placement must be recorded as an upper-back attachment');
+assert.ok(superDog.blueprint.builtFeatures.includes('raised lightning bolt emblem attached to the cape surface'), 'The lightning bolt must be recorded as cape geometry');
+const dogCapeParts = superDog.parts.slice(plainDog.parts.length);
+assert.ok(dogCapeParts.filter(p => p[0] === 'w').length >= 6, 'A quadruped cape must include a dorsal panel and both draped side panels');
+assert.ok(dogCapeParts.filter(p => p[0] === 'k').length >= 10, 'The lightning bolt must add raised geometry on both cape sides');
+const dogCapeBounds = boundsForModel({ parts: dogCapeParts });
+assert.ok(dogCapeBounds[0] > -25, 'The cape must stop before the dog tail instead of being attached at the tail tip');
+assert.ok(dogCapeBounds[3] > 4, 'The cape must reach the shoulder/back attachment area');
+
 const crabBounds=boundsForModel(detailedCrab);
 assert.ok(crabBounds[5]-crabBounds[2] > (crabBounds[3]-crabBounds[0])*.8, 'Crab silhouette must be broad across its shell, not a long generic insect body');
 assert.ok(!detailedCrab.parts.some(p=>p[0]==='b'), 'Crab should stand on its legs without a display pedestal');
