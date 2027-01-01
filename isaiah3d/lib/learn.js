@@ -95,10 +95,14 @@ function corrections() {
     FROM ai_corrections WHERE status='needs_review'
     ORDER BY occurrences DESC,last_seen DESC LIMIT 100`);
 }
+function getCorrection(id) {
+  if (!Number.isInteger(+id) || +id <= 0) return null;
+  return q.get("SELECT id,question,failed_answer,status,occurrences,first_seen,last_seen FROM ai_corrections WHERE id=? AND status='needs_review'", +id) || null;
+}
 function markCorrectionTaught(id, kbId) {
   if (!Number.isInteger(+id) || +id <= 0 || !Number.isInteger(+kbId) || +kbId <= 0) return false;
-  q.run("UPDATE ai_corrections SET status='approved',taught_kb_id=?,reviewed_at=? WHERE id=? AND status='needs_review'", +kbId, nowIso(), +id);
-  return true;
+  const result = q.run("UPDATE ai_corrections SET status='approved',taught_kb_id=?,reviewed_at=? WHERE id=? AND status='needs_review'", +kbId, nowIso(), +id);
+  return Number(result?.changes || 0) > 0;
 }
 function stats() {
   const f = q.get('SELECT SUM(helpful=1) up, SUM(helpful=0) down, COUNT(*) total FROM ai_feedback');
@@ -129,4 +133,4 @@ function statement(text, mem, colors) {
   return { mem, changed, rest: rest.replace(/\b(and|so|also|but|then)\b/g, ' ').replace(/[.,!]/g, ' ').trim() };
 }
 const FOLLOW = /^(and |what about |how about |what if |what else|anything else|something else|any (other|more)|other (ones|options|colou?rs)|show (me )?(more|others|another)|more( like (that|this|these))?\b|another( one)?\b|cheaper|less expensive|lower price|smaller|bigger|larger|(in|with) (a )?[a-z]+( colou?r)?\??$|(that )?but |not (that|those|these|this))/;
-module.exports = { safeToLearn, UNSAFE, recordClick, learnedBonus, learnedIds, tokens, aliasMatch, recordFeedback, corrections, markCorrectionTaught, reviewText, stats, reset, clean, statement, FOLLOW, scrub };
+module.exports = { safeToLearn, UNSAFE, recordClick, learnedBonus, learnedIds, tokens, aliasMatch, recordFeedback, corrections, getCorrection, markCorrectionTaught, reviewText, stats, reset, clean, statement, FOLLOW, scrub };
