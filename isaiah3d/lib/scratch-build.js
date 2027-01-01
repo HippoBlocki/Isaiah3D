@@ -303,7 +303,7 @@ function speciesQuad(o, bp, M, species) {
         ? [[-15,24],[-8,27],[0,25],[8,24],[14,20],[-12,17],[-3,16],[6,17],[13,15]]
         : [[-15,24],[-8,27],[0,25],[8,24],[14,20],[-12,17],[-3,16],[6,17],[13,15],[-5,21]];
       for(const z of [-1,1]) for(const [x,y] of spots) {
-        const r=species==='jaguar'?1.55:species==='cheetah'?.85:1.05;
+        const r=species==='jaguar'?1.55:species==='cheetah' ? 0.85 : 1.05;
         o.e(x,y,z*8.0,r,r*1.15,1.05);
       }
     }
