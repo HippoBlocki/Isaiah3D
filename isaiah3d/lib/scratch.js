@@ -249,7 +249,7 @@ function lookup(word) {
     return species && !entry.species ? { ...entry, species } : entry;
   };
   if (LEX.has(word)) return attachSpecies(LEX.get(word), word); const s = stem(word); if (LEX.has(s)) return attachSpecies(LEX.get(s), s);
-  if (word.length >= 4) { let best = null, bd = 9; const lim = word.length >= 7 ? 2 : 1; for (const [k, v] of LEX) { if (k.length < 4) continue; const d = lev(s, k, lim); if (d <= lim && d < bd) { best = v; bd = d; } } if (best) return best; }
+  if (word.length >= 4) { let best = null, bd = 9; const lim = word.length >= 7 ? 2 : 1; for (const [k, v] of LEX) { if (k.length < 4) continue; const d = lev(s, k, lim); if (d <= lim && d < bd) { best = v; bd = d; } } if (best) return attachSpecies(best, word); }
   return null;
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
