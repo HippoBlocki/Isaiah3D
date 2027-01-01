@@ -46,3 +46,28 @@ The current neural corpus is small and consists of original synthetic examples. 
 ## 5. What is still required for a capable independent assistant
 
 This is an early engineering foundation, not a finished general-purpose assistant. The 157-example starter corpus is still far too small to train a broadly capable assistant. The next major work is to build a much larger and carefully sourced training corpus, add multi-turn instruction and context examples, train at a useful scale, and create broad held-out evaluations for factual accuracy, reasoning, coding, refusal behavior, and instruction-following. Results must be compared on data not used during training or tuning. Until those evaluations demonstrate reliable quality, the experimental neural model must not answer customers.
+
+
+## X10 knowledge sources and learning from mistakes
+
+X10's customer assistant and Model Creator use several complementary knowledge sources. Do not treat the small experimental Transformer as the only source of knowledge.
+
+- **Live product knowledge:** the assistant reads the current catalog and product records for model names, descriptions, available colors, stock, materials, sizes, and prices. Keep these facts in the product database; do not duplicate changing inventory facts in a static language-model corpus.
+- **Owner-approved answers:** `ai_kb` stores FAQs, store policies, and carefully written answers that the assistant can retrieve for matching questions. This is the place for durable Isaiah 3D-specific facts.
+- **Helpful-answer signals:** safe positive feedback can reinforce known answer aliases. Product clicks can strengthen product associations only through the existing repeated-signal rules.
+- **Model Creator corrections:** a report is converted into targeted, reviewable alternatives. The correction planner distinguishes missing/excess parts, part-specific size issues, orientation, disconnected geometry, duplicate side objects, and detail/recognition issues. Repeated reports refine the complained-about feature; they must not blindly enlarge unrelated geometry. Approved lessons and vocabulary are reloaded from persistent storage on later builds.
+- **Unhelpful customer-chat answers:** the exact question and answer are retained in a private `ai_corrections` review queue, with obvious contact details, links, and credential-like strings redacted. Repeated identical reports are consolidated and queue size is bounded. A negative rating is only a signal that an answer may be wrong; it is never treated as the correct answer.
+
+### Correction approval policy
+
+Only the store owner can access the private failed-answer queue and approve a correction. Staff who can teach ordinary answers may continue using the normal knowledge editor, but cannot inspect customer failure records or approve them. To teach from a failed answer, the owner should verify the facts, write a corrected answer, then use the approval action to add it to `ai_kb`. The old failed answer is not copied into the public knowledge base. The knowledge-base insertion and correction status update run in one database transaction.
+
+Never automatically learn factual content from a thumbs-down, an unverified customer statement, generated output alone, or a model's self-assessment. Keep feedback examples separate from the approved public knowledge base until a person verifies the correction. Retest corrected answers against the original question and nearby paraphrases, and monitor for regressions before broadening use.
+
+### Testing
+
+- `npm run test:assistant-learning` checks full failed-answer retention, privacy scrubbing, repeat-report consolidation, and the approval state.
+- `npm run test:model-reports` checks that reported 3D errors produce distinct, targeted candidates without global scaling.
+- The geometry workflow also smoke-tests the built storefront module graph and runs the broader model-generation, assistant-quality, and customer/admin integration suites.
+
+The experimental neural language model remains separate from live customer chat. The currently expanded corpus is still small, and low held-out language-model performance means it must not be promoted as a reliable general-purpose assistant merely because its training or smoke tests pass.

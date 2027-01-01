@@ -323,7 +323,9 @@ async function waitForServer() {
 
     const secondReport = await request('/api/design/report', { body: { prompt: 'Create a dragon', note: 'The wings are still too small' } });
     assert.equal(secondReport.body.ok, true);
-    assert.ok(secondReport.body.attempt.prompt.includes('oversized wings'), 'A repeat flag should try a stronger, different model');
+    assert.ok(secondReport.body.attempt.prompt.includes('larger more visible wings'), 'A repeat flag should strengthen the specifically reported wings');
+    assert.ok(secondReport.body.attempt.prompt.includes('clearly visible and well-defined wings'), 'A repeat flag should add a distinct targeted improvement');
+    assert.ok(!secondReport.body.attempt.prompt.includes('oversized'), 'Repeated feedback must not blindly oversize the model');
     const stateAfterSecond = await request('/api/admin/modelcreator', { token });
     const updatedReport = stateAfterSecond.body.reports.find(x => x.id === reportRow.id);
     assert.equal(updatedReport.attempt_count, 6, 'Repeated flags must record three more improvement attempts');

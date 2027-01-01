@@ -133,8 +133,10 @@ assert.equal(dragonImproved.unknown.length, 0, 'The attempted dragon must remain
 assert.ok(dragonImproved.parts.filter(p => p[0] === 'w').length >= 4, 'The corrected dragon must have visible wing membranes');
 const correctionAgain = modelcreator.correctionPlan('Create a dragon', 'The dragon is missing its wings and the tail is too short. The wings are still too small.', 2, dragonBase);
 assert.notEqual(correctionAgain.prompt, correction.prompt, 'A repeated report must produce a different attempt');
-assert.ok(correctionAgain.prompt.includes('oversized wings'), 'A repeated report should make a stronger wing correction');
-assert.ok(correctionAgain.prompt.includes('oversized curved tail'), 'A repeated report should strengthen the earlier tail correction');
+assert.ok(correctionAgain.prompt.includes('larger more visible wings'), 'A repeated report should make the specifically reported wings more visible');
+assert.ok(correctionAgain.prompt.includes('clearly visible and well-defined wings'), 'A repeat report should add a second targeted wing improvement');
+assert.ok(correctionAgain.prompt.includes('long curved tail'), 'The original short-tail correction should be preserved');
+assert.ok(!correctionAgain.prompt.includes('oversized'), 'Repeated feedback must not blindly enlarge unrelated geometry');
 const unknownHeld = scratch.generate('Create a person holding gizmo', []);
 assert.ok(unknownHeld.unknown.includes('gizmo'), 'An unrecognized held item should be reported as an unknown word');
 scratch.ACC.set('gizmo', { kind: 'held', at: 'hand', shape: 'box' });
