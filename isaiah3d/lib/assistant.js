@@ -133,12 +133,13 @@ const cleanQuery = (t) => String(t || '')
   .replace(/\b(?:in stock|available|out|left|currently|right now|any|some|please|find|search|look|for|me|a|an|the|online|on|thingiverse|creality|printables|google|stl|model|models|product|products|item|items|do|does|you|have|got|is|are|there|can|i|get|buy|want|need|show|tell|whether|if|we|sell|stocked|that|good|cool|to|my|of)\b/gi, ' ')
   .replace(/\s+/g, ' ').trim();
 
+const hasNumber = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
 function productAnswer(p, text) {
   const t = String(text || '').toLowerCase();
   const parts = [];
   const colors = Array.isArray(p.colors) ? p.colors : [];
   if (/how long|print time|time to print|take to print/.test(t)) {
-    parts.push(Number.isFinite(Number(p.print_min))
+    parts.push(hasNumber(p.print_min)
       ? `${p.name} takes about ${fmtMinutes(Number(p.print_min))} to print at Standard quality (Fast is quicker, High Quality is slower).`
       : 'A print-time estimate is not listed for this model.');
   }
@@ -155,25 +156,25 @@ function productAnswer(p, text) {
       : 'The material is not listed for this model.');
   }
   if (/size|dimension|big|tall|large|how wide/.test(t)) {
-    const size = p.dims || (Number.isFinite(Number(p.size_mm)) ? `${p.size_mm} mm` : '');
+    const size = p.dims || (hasNumber(p.size_mm) ? `${p.size_mm} mm` : '');
     parts.push(size ? `Size: ${size}.` : 'Dimensions are not listed for this model.');
   }
   if (/weight|gram|filament|heavy/.test(t)) {
     const details = [];
-    if (Number.isFinite(Number(p.weight_g))) details.push(`weight about ${p.weight_g} g`);
-    if (Number.isFinite(Number(p.filament_g))) details.push(`filament use about ${p.filament_g} g`);
-    if (Number.isFinite(Number(p.filament_m))) details.push(`${p.filament_m} m of filament`);
+    if (hasNumber(p.weight_g)) details.push(`weight about ${p.weight_g} g`);
+    if (hasNumber(p.filament_g)) details.push(`filament use about ${p.filament_g} g`);
+    if (hasNumber(p.filament_m)) details.push(`${p.filament_m} m of filament`);
     parts.push(details.length ? `For this model: ${details.join(', ')}.` : 'Weight and filament-use details are not listed for this model.');
   }
   if (/price|cost|how much/.test(t)) {
-    parts.push(Number.isFinite(Number(p.price_cents))
+    parts.push(hasNumber(p.price_cents)
       ? `${p.name} is ${money(Number(p.price_cents))} at Standard quality, paid in person at pickup.`
       : 'A price is not listed for this model yet.');
   }
   if (/stock|available|in stock|left/.test(t)) {
     parts.push(p.made_to_order
       ? 'It is made to order — we print it after you order.'
-      : Number.isFinite(Number(p.stock)) ? `${p.stock} in stock.` : 'Current stock quantity is not listed; check the product page for availability.');
+      : hasNumber(p.stock) ? `${p.stock} in stock.` : 'Current stock quantity is not listed; check the product page for availability.');
   }
   return parts.join(' ');
 }
