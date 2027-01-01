@@ -1,6 +1,15 @@
 name: Model Creator accessory placement regression
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/modelcreator-accessory-placement.yml"
+      - "isaiah3d/lib/scratch.js"
+      - "isaiah3d/lib/scratch-build.js"
+      - "isaiah3d/lib/scratch-build2.js"
+      - "isaiah3d/scripts/modelcreator-accessory-placement-test.js"
+      - "isaiah3d/package-lock.json"
   push:
     branches: [main]
     paths:
