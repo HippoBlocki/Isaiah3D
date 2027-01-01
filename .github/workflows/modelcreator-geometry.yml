@@ -51,6 +51,9 @@ jobs:
       - name: Validate the actual Wrangler production bundle without publishing
         working-directory: isaiah3d
         run: npx wrangler deploy --dry-run
+      - name: Test customer STL request file validation
+        working-directory: isaiah3d
+        run: npm run test:request-files
       - name: Check generator syntax
         run: |
           node --check isaiah3d/lib/scratch-build.js
