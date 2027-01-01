@@ -64,6 +64,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: modelcreator-geometry-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   geometry:
     runs-on: ubuntu-latest
