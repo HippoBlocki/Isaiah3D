@@ -16,7 +16,7 @@ The current hand-authored benchmark has 116 training examples, 16 validation exa
 
 scripts/train_small_language_model.py implements a small decoder-only Transformer using PyTorch and a project-owned UTF-8 byte-pair tokenizer. The tokenizer learns merges from training examples only and retains all 256 base byte values, so unseen characters can still be represented. It does not call an external language-model API.
 
-- Reviewed starter corpus: data/language-model-corpus.jsonl (148 train, 24 validation, 24 held-out test examples; 196 total). The 39 new training-only examples add original coding, debugging, database, web, reasoning, AI-evaluation, and 3D-printing tasks. Validation and held-out test examples were left unchanged.
+- Expanded reviewed corpus: data/language-model-corpus.jsonl (285 train, 48 validation, 56 held-out test examples; 389 total). The current expansion adds original coding, science, reasoning, and general-knowledge training examples plus fresh validation and held-out test items. Prompt duplicates across splits are rejected.
 - Install the optional dependency: python -m pip install -r requirements-training.txt.
 - Train locally: npm run ai:train:lm.
 - Generate a local sample: npm run ai:generate:lm -- --prompt "What is an STL file?".
@@ -45,6 +45,12 @@ The 196-example corpus completed a 1,200-step CPU training run using independent
 All three workflow jobs passed, and the checkpoint artifact was uploaded. This is a successful training-pipeline result, **not** a successful assistant-quality result. Keep this model disconnected from customer replies. The precise metrics, corpus hash, generated sample, and artifact metadata are recorded in `reports/response-only-baseline-run-53078747341.json`. The artifact is retained only until January 15, 2027.
 
 These metrics are tokenizer-dependent diagnostics and must not be treated as a direct intelligence score or as directly comparable to runs with a different tokenizer, context length, dataset, or objective.
+
+### Expanded multi-domain corpus and held-out checks
+
+The expanded corpus has 285 training, 48 validation, and 56 held-out test examples (389 total). The new training material covers practical Python and JavaScript, TypeScript, SQL, API design, testing, debugging, software security concepts, scientific literacy, biology, chemistry, physics, Earth and space science, quantitative reasoning, probability, causal reasoning, evidence evaluation, civics, economics, geography, history, media literacy, and general knowledge. The additional validation and test items are never used for gradient updates.
+
+The CI workflow now generates answers for held-out prompts from four domains—coding, science, reasoning, and general knowledge—and prints each generated answer beside its reference answer for review. This is a qualitative benchmark, not an automatic pass/fail intelligence score. Token-level loss and perplexity remain supporting diagnostics; human review is required to assess correctness, usefulness, and instruction following.
 
 ## 3. Automated checks
 
