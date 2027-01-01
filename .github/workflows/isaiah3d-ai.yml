@@ -61,6 +61,9 @@ jobs:
       - name: Test shared text normalization
         working-directory: isaiah3d
         run: npm run test:language
+      - name: Test multilingual prompt normalization
+        working-directory: isaiah3d
+        run: npm run test:multilingual
 
   neural-language-model:
     runs-on: ubuntu-latest
