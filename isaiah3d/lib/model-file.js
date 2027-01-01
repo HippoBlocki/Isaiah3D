@@ -23,7 +23,7 @@ function decodeStlData(value, maxBytes = DEFAULT_MAX_BYTES) {
   }
   const buffer = Buffer.from(encoded, 'base64');
   if (!buffer.length) throw new Error('The uploaded STL file is empty.');
-  if (buffer.length > maxBytes) throw new Error('The STL file must be 30 MB or smaller.');
+  if (buffer.length > maxBytes) throw new Error(limitMessage);
   let binaryStl = false;
   if (buffer.length >= 84) {
     const triangles = buffer.readUInt32LE(80);
