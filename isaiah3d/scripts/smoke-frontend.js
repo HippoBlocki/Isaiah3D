@@ -8,6 +8,10 @@ const esbuild = require('esbuild');
 
 const root = path.join(__dirname, '..');
 const pub = path.join(root, 'public');
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+if (packageJson.scripts?.deploy !== 'npm run build:gen && npm run test:frontend && wrangler deploy') {
+  throw new Error('Deployment safety check failed: npm run deploy must rebuild assets and pass frontend smoke tests before Wrangler deploys.');
+}
 const required = [
   'index.html', 'style.css', 'skin.css', 'theme-css.js', 'compute.js', 'app.js',
   'admin.js', 'modelcreator-ui.js', 'app-feedback.js', 'util.js', 'sitefx.js', 'admin-feedback.js',
