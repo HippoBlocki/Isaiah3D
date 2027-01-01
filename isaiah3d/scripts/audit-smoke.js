@@ -125,6 +125,40 @@ async function waitForServer() {
     }
     passed.push('admin dashboard, health, catalog, orders and operations APIs');
 
+    // Verify the admin health and dashboard endpoints stay bounded on a larger
+    // disposable spool catalog. Spools are created and removed only in this CI DB.
+    const serverAuditSource = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+    assert.ok(serverAuditSource.includes("SELECT placed_date,completed_date,status FROM orders WHERE status IN ('received','approved','printing','ready')"),
+      'Admin health overdue scan should select only the fields used by orderTimer');
+    assert.ok(serverAuditSource.includes('SELECT id,material,color,grams FROM spools WHERE grams<? ORDER BY grams ASC, id ASC LIMIT 50'),
+      'Dashboard low-filament scan must project only displayed fields and cap results in SQL');
+    const spoolPrefix = 'CI' + Date.now().toString(36).toUpperCase();
+    try {
+      const spoolFixtures = Array.from({ length: 55 }, (_, i) => ({
+        material: 'PLA', color: spoolPrefix + '-' + i, grams: 55 - i
+      }));
+      await request('/api/admin/spools-bulk', { token, body: { items: spoolFixtures.slice(0, 40) } });
+      await request('/api/admin/spools-bulk', { token, body: { items: spoolFixtures.slice(40) } });
+      const dashboard = await request('/api/admin/dashboard', { token });
+      const low = dashboard.body.low_filament;
+      assert.ok(Array.isArray(low), 'Admin dashboard must return a low-filament array');
+      assert.equal(low.length, 50, 'Low-filament dashboard results should be capped at 50 despite 55 eligible test spools');
+      assert.ok(low.every(row => Object.keys(row).sort().join(',') === 'color,grams,id,material'),
+        'Dashboard should return only the four fields needed to display a low-filament spool');
+      const grams = low.map(row => Number(row.grams));
+      assert.ok(grams.every((value, i) => i === 0 || value >= grams[i - 1]),
+        'Lowest-filament spools should appear first in the dashboard');
+      const health = await request('/api/admin/health', { token });
+      assert.ok(health.body.checks.some(check => check.name === 'Orders'),
+        'Health check must still calculate and return order status after narrowing its query');
+      passed.push('admin health narrow-column overdue scan and bounded, sorted low-filament dashboard results');
+    } finally {
+      const remaining = await request('/api/admin/spools', { token });
+      for (const spool of remaining.body.filter(row => String(row.color).startsWith(spoolPrefix))) {
+        await request('/api/admin/spools/' + spool.id, { token, method: 'DELETE' });
+      }
+    }
+
     // Exercise the vacation and printer-outage controls only in this disposable CI database.
     const adminUiSource = fs.readFileSync(path.join(root, 'public', 'admin.js'), 'utf8');
     assert.ok(adminUiSource.includes('id="pz"'), 'Vacation/pause control is missing from the admin panel');
