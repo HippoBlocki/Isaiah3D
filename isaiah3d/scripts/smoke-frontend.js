@@ -32,6 +32,13 @@ for (const [, asset] of html.matchAll(/(?:src|href)="\/([^"]+)"/g)) {
   }
 }
 
+const appSource = fs.readFileSync(path.join(pub, 'app.js'), 'utf8');
+if (!appSource.includes('async function safeNavigate()')
+    || !appSource.includes("window.addEventListener('hashchange', () => { void safeNavigate(); })")
+    || !appSource.includes('id="route-retry"')) {
+  throw new Error('Storefront route recovery smoke test failed: hash navigation must show a retry screen when a page module fails.');
+}
+
 const worker = fs.readFileSync(path.join(root, 'cf', 'worker.js'), 'utf8');
 const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
 if (!worker.includes("path.startsWith('/api/')") || !worker.includes("env.STORE.get(env.STORE.idFromName('main'))")) {
