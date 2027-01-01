@@ -111,7 +111,7 @@ function faq(t, res, options = {}) {
   const matches = FAQ.filter(([re, answer]) => {
     if (!answer || (!includePolicy && POLICY_FAQ.test(re.source))) return false;
     // Order-damage reports belong to order support, not generic material-strength advice.
-    if (/\\b(in my|my|the) order\\b|arrived|received|delivery|replacement|refund|return/i.test(text) &&
+    if (/\b(in my|my|the) order\b|arrived|received|delivery|replacement|refund|return/i.test(text) &&
         /infill|how strong|strong enough|durable|sturdy|unbreakable/i.test(re.source)) return false;
     return re.test(text);
   });
