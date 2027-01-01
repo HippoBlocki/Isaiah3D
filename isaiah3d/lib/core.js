@@ -345,7 +345,7 @@ function estimate(spec) {
   const cutsOut = cuts0.map((p) => { if (p[0] === 'k' || p[0] === 'w') return mv(p); const [t, x, y, z, a, b2, c] = p; return [t, f2((x - cx) * s), f2((y - bb.min[1]) * s), f2((z - cz) * s), f2(a * s), f2(b2 * s), c === undefined ? 0 : f2(c * s)]; });
   const out = parts.map((p) => { if (p[0] === 'k' || p[0] === 'w') return mv(p); const [t, x, y, z, a, b2, c] = p; return [t, +((x - cx) * s).toFixed(2), +((y - bb.min[1]) * s).toFixed(2), +((z - cz) * s).toFixed(2), +(a * s).toFixed(2), +(b2 * s).toFixed(2), c === undefined ? 0 : +(c * s).toFixed(2)]; });
   const priceCents = calcPrice({ grams, meters: lengthM });
-  return { shape, cuts: cutsOut, how: gen ? gen.how : null, gen_notes: gen ? gen.notes : null, scratch_key: gen ? gen.key : '', size_mm: +size.toFixed(1), dims, grams: +grams.toFixed(1), length_m: +lengthM.toFixed(1), minutes, quality, detail, material, price_cents: priceCents, checks, verdict, fitted, filament, parts: out, waste_g: wasteG, supports, difficulty };
+  return { shape, cuts: cutsOut, how: gen ? gen.how : null, gen_notes: gen ? gen.notes : null, generator_profile: gen ? gen.blueprint : null, scratch_key: gen ? gen.key : '', size_mm: +size.toFixed(1), dims, grams: +grams.toFixed(1), length_m: +lengthM.toFixed(1), minutes, quality, detail, material, price_cents: priceCents, checks, verdict, fitted, filament, parts: out, waste_g: wasteG, supports, difficulty };
 }
 function fmtMinutes(m) { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h ${r} min` : `${r} min`; }
 
