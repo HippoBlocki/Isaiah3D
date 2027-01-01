@@ -421,7 +421,7 @@ const speciesAliasChecks = [
 ];
 for (const [prompt, species] of speciesAliasChecks) {
   const understood = scratch.understand(prompt, []);
-  assert.equal(understood.unknown.length, 0, prompt + ': alias should be recognized');
+  assert.equal(understood.bp.unknown.length, 0, prompt + ': alias should be recognized');
   assert.equal(understood.bp.subject.species, species, prompt + ': alias should select dedicated species anatomy');
   const model = scratch.generate(prompt, []);
   assert.ok(model.parts.length >= 18, prompt + ': alias should generate detailed anatomy');
