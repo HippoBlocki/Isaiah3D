@@ -118,6 +118,16 @@ function isExternalModelSearch(value) {
   return /\b(online|thingiverse|creality|printables|google|stl|free model|download)\b/.test(text) &&
     /\b(find|search|look|get|where)\b/.test(text);
 }
+function cleanExternalQuery(value) {
+  const original = String(value || '').trim();
+  const query = original
+    .replace(/\b(?:where can i|where do i|can you|could you|please|find|search(?: for)?|look(?: for)?|show me|download|online|for|from|on)\b/gi, ' ')
+    .replace(/\b(?:thingiverse|creality(?: cloud)?|printables|google)\b/gi, ' ')
+    .replace(/\b(?:the|a|an)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return query || original;
+}
 const cleanQuery = (t) => String(t || '')
   .replace(/\b(?:do you have|have you got|have you|is there|are there|can i get|can i buy|looking for|i am looking for|i'm looking for)\b/gi, ' ')
   .replace(/\b(?:in stock|available|out|left|currently|right now|any|some|please|find|search|look|for|me|a|an|the|online|on|thingiverse|creality|printables|google|stl|model|models|product|products|item|items|do|does|you|have|got|is|are|there|can|i|get|buy|want|need|show|tell|whether|if|we|sell|stocked|that|good|cool|to|my|of)\b/gi, ' ')
@@ -225,7 +235,7 @@ async function assistInner(text, t, res, ctx, cfg = aikb.DEFAULT_CFG) {
   if (mem.color && nums.color == null) nums.color = mem.color; if (mem.maxPrice != null && nums.maxPrice == null) nums.maxPrice = mem.maxPrice; if (mem.material && !nums.material) nums.material = mem.material;
   if (extra.smart(text, t, res, nums, ctx)) return res;
   if (isExternalModelSearch(t)) {
-    const query = cleanQuery(text) || text;
+    const query = cleanExternalQuery(text);
     res.reply = `Here are places to look for "${query}". These are models found online, not Isaiah 3D products — if you find one you like, send us the link through Product Requests and we'll tell you if we can print it. I can also design something similar in the Design Studio.`;
     res.links = onlineLinks(query).concat([{ label: 'Request this model', url: '#/requests' }]);
     const mine = searchProducts(text, nums); res.products = mine.products.slice(0, 2);
