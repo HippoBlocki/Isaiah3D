@@ -41,7 +41,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: isaiah3d-ai-\${{ github.ref }}
+  group: isaiah3d-ai-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
