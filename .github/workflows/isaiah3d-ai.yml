@@ -43,8 +43,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: isaiah3d-ai-${{ github.ref }}
-  cancel-in-progress: true
+  group: isaiah3d-ai-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   intent-model:
