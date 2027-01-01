@@ -146,7 +146,7 @@ function productAnswer(p, text) {
 }
 
 // Words the store knows: product names/tags/categories, colors, materials, and the words we react to.
-const INTENT_WORDS = 'thingiverse creality printables google online search download model models order status track pickup payment price cost available availability color colors material filament weight dimension dimensions size print printing custom design generate create compare recommend cheaper cheapest cancel delay articulated detail quality fast standard high spool stock favorite wishlist review reviews photo photos picture pictures discount coupon bundle bundles limited release'.split(' ');
+const INTENT_WORDS = 'thingiverse creality printables google online search download free stl ai assistant bot chatbot model models order status track pickup payment price cost available availability color colors material filament weight dimension dimensions size print printing custom design generate create compare recommend cheaper cheapest cancel delay articulated detail quality fast standard high spool stock favorite wishlist review reviews photo photos picture pictures discount coupon bundle bundles limited release'.split(' ');
 let vocabCache = null, vocabAt = 0;
 function invalidateCatalog() { vocabCache = null; vocabAt = 0; }
 function vocabulary() {
@@ -276,7 +276,7 @@ async function assistInner(text, t, res, ctx, cfg = aikb.DEFAULT_CFG) {
     res.reply = `${extra.listReply(products.length > 1 ? 'Here are the best matches from our store:' : 'This is the best match from our store:', products)} ${notes.join(' ')}${nums.color && products.some((p) => p.colors.some((c) => c.name.toLowerCase() === nums.color.toLowerCase() && !c.available)) ? ` Suggested alternatives: ${[...new Set(products.flatMap((p) => p.colors.filter((c) => c.available).map((c) => c.name)))].slice(0, 4).join(', ')}.` : ''}`.trim();
   } else {
     const query = cleanQuery(text) || text;
-    const ignoredQuestionWords = new Set(['what','which','who','where','when','why','how','are','is','am','was','were','do','does','did','can','could','would','should','will','the','a','an','and','or','of','to','for','in','on','at','with','you','your','ye','we','our','me','my','today','now','please','best','top','popular','models','model','items','item','products','product']);
+    const ignoredQuestionWords = new Set(['what','which','who','where','when','why','how','are','is','am','was','were','do','does','did','can','could','would','should','will','the','a','an','and','or','of','to','for','in','on','at','with','you','your','ye','we','our','me','my','today','now','please','best','top','popular','models','model','items','item','products','product','ai','assistant','bot','chatbot','chatbots','llm','stl','3d','website','site']);
     const terms = (query.toLowerCase().match(/[a-z][a-z'-]{1,}/g) || []).filter((term) => !ignoredQuestionWords.has(term));
     let known = null;
     for (const term of terms.slice(0, 4)) { try { known = await language.lookupDefinition(term); } catch { known = null; } if (known && known.senses?.length) break; }
