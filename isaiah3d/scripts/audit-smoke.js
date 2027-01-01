@@ -98,6 +98,9 @@ async function waitForServer() {
     const login = await request('/api/admin/login', { body: { email: 'audit@example.invalid', password: 'Temporary-Audit-Password-123!' } });
     const token = login.body.token;
     assert.match(token, /^[a-f0-9]{64}$/);
+    assert.match(login.response.headers.get('set-cookie') || '', /Max-Age=31536000(?:;|$)/, 'Normal admin login cookie should match its one-year server session');
+    const sharedLogin = await request('/api/admin/login', { body: { email: 'audit@example.invalid', password: 'Temporary-Audit-Password-123!', shared: true } });
+    assert.match(sharedLogin.response.headers.get('set-cookie') || '', /Max-Age=43200(?:;|$)/, 'Shared-computer login cookie must expire after 12 hours');
     const state = await request('/api/admin/modelcreator', { token });
     assert.ok(Array.isArray(state.body.lessons) && Array.isArray(state.body.reports));
     passed.push('temporary admin setup, login and Model Creator state');
