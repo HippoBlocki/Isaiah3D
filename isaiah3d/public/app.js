@@ -2,6 +2,9 @@ import { $, $$, esc, money, mins, fmtDate, api, store as ls, toast, silhouette, 
 import * as fx from './sitefx.js';
 
 const app = $('#app');
+const safeSessionGet = (key) => { try { return window.sessionStorage.getItem(key); } catch { return null; } };
+const safeSessionSet = (key, value) => { try { window.sessionStorage.setItem(key, value); return true; } catch { return false; } };
+const safeSessionRemove = (key) => { try { window.sessionStorage.removeItem(key); return true; } catch { return false; } };
 let S = null; // store info: settings, state, announcements, categories
 let cart = ls.get('cart', []);
 let wish = ls.get('wish', []);
@@ -51,12 +54,12 @@ function parseHash() {
 }
 
 async function joinPage(page) {
-  const code = sessionStorage.getItem('i3d_join'); document.title = 'Worker sign-up | Isaiah 3D';
+  const code = safeSessionGet('i3d_join'); document.title = 'Worker sign-up | Isaiah 3D';
   if (!code) { location.hash = '#/'; return; }
   page.innerHTML = `<form class="panel" id="jf" style="max-width:440px;margin:30px auto" novalidate><h1>Create your worker account</h1><p class="muted">The owner gave you access. Choose your own email and password — the owner decides what you can see and change.</p>
   <label for="jn">Your name</label><input id="jn" autocomplete="name" required><label for="je">Email</label><input id="je" type="email" autocomplete="username" required><label for="jp">Password (10+ characters)</label><input id="jp" type="password" autocomplete="new-password" required>
   <label class="chip" style="margin:.8rem 0"><input type="checkbox" id="jsh"> This is a shared or public computer</label><p class="err small" id="jerr" role="alert"></p><button class="btn primary" style="width:100%">Create account</button></form>`;
-  $('#jf').onsubmit = async (e) => { e.preventDefault(); try { await api('/worker/join', { body: { code, name: $('#jn').value, email: $('#je').value, password: $('#jp').value, shared: $('#jsh').checked } }); sessionStorage.removeItem('i3d_join'); location.hash = '#/admin'; } catch (x) { $('#jerr').textContent = x.message; } };
+  $('#jf').onsubmit = async (e) => { e.preventDefault(); try { await api('/worker/join', { body: { code, name: $('#jn').value, email: $('#je').value, password: $('#jp').value, shared: $('#jsh').checked } }); safeSessionRemove('i3d_join'); location.hash = '#/admin'; } catch (x) { $('#jerr').textContent = x.message; } };
 }
 async function route() {
   if (viewer) { viewer.destroy(); viewer = null; }
@@ -157,8 +160,8 @@ function drawParts(ctx, parts, sc, ox, oy, upTo, color) {
 function runIntro(items) {
   return new Promise((done) => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || sessionStorage.getItem('i3d_intro')) return done();
-    try { sessionStorage.setItem('i3d_intro', '1'); } catch { /* ignore */ }
+    if (reduce || safeSessionGet('i3d_intro')) return done();
+    safeSessionSet('i3d_intro', '1');
     const el = document.createElement('div'); el.className = 'printer-intro'; el.setAttribute('role', 'status');
     el.innerHTML = '<div><canvas width="700" height="500" aria-label="A 3D printer printing models from the store"></canvas><div class="bar2"><i></i></div><p class="muted" id="pl">Warming up the printer…</p><button class="btn sm" id="skip">Skip</button></div>'; document.body.append(el);
     const cv = $('canvas', el), ctx = cv.getContext('2d'); const list = (items.length ? items : [{ name: 'Isaiah 3D', preview: [['s', 0, 30, 0, 24, 24, 20]] }]).slice(0, 3);
@@ -188,7 +191,7 @@ function runIntro(items) {
 /* ---------------- pages ---------------- */
 async function home(page) {
   const d = await api('/home'); window.__bundles = d.bundles;
-  if (!sessionStorage.getItem('i3d_intro')) runIntro(d.printing || []);
+  if (!safeSessionGet('i3d_intro')) runIntro(d.printing || []);
   const feat = d.featured[0] || d.popular[0];
   page.innerHTML = `<div class="hero"><div class="hero-copy"><span class="pill2">${ic('layers', 14)} Real printed models, made to order</span><h1>3D-printed models, <span>printed for you</span> — layer by layer.</h1>
   <p class="lead">${esc(S.settings.tagline)} Shop real printed dragons, organizers, lamps and more — or design your own with AI and we'll print it. No account needed, and you pay in person at pickup.</p>
@@ -474,7 +477,7 @@ async function cartPage(page, _s, qy) {
       try {
         const items = cart.map((i) => (i.type === 'design' ? { design: i.design, qty: i.qty } : i.type === 'bundle' ? { bundle_id: i.bundle_id, qty: i.qty } : { product_id: i.product_id, qty: i.qty, color: i.color, quality: i.quality }));
         const o = await api('/orders', { body: { name: $('#cname').value, email: $('#cemail').value, relation: $('#crel').value, relation_other: $('#co2').value, school: $('#csc').value, notes: $('#cnotes').value, discount_code: $('#cdisc').value, items } });
-        try { sessionStorage.setItem('i3d_last', JSON.stringify({ o, email: $('#cemail').value })); } catch { /* ignore */ }
+        safeSessionSet('i3d_last', JSON.stringify({ o, email: $('#cemail').value }));
         cart = []; saveCart(); location.hash = '#/confirmation';
       } catch (er) { $('#cerr').textContent = er.message; btn.disabled = false; }
     });
@@ -486,7 +489,7 @@ function orderSummary(o) {
 }
 const STATUS_LABEL = { received: 'Received', approved: 'Approved', printing: 'Printing', ready: 'Ready for pickup', completed: 'Completed', cancelled: 'Cancelled' };
 async function confirmation(page) {
-  let last; try { last = JSON.parse(sessionStorage.getItem('i3d_last')); } catch { /* ignore */ }
+  let last; try { last = JSON.parse(safeSessionGet('i3d_last')); } catch { /* ignore */ }
   if (!last) { page.innerHTML = `<div class="panel center"><h1>No recent order</h1><a class="btn primary" href="#/status">Check an order</a></div>`; return; }
   const o = last.o;
   page.innerHTML = `<div class="panel" style="max-width:720px;margin:auto"><p class="okmsg">✓ Order received</p><h1>Thank you, ${esc(o.name.split(' ')[0])}!</h1><p>Your order number is</p><p class="price" style="font-size:2.2rem;color:var(--neon)" id="onum">${esc(o.number)}</p><p class="muted">Save this number. You can check your order any time with this number and your email — no account needed. We sent a confirmation to your email.</p>
@@ -496,7 +499,7 @@ async function confirmation(page) {
   <div class="row" style="margin-top:16px"><a class="btn primary" href="#/status?number=${encodeURIComponent(o.number)}&prefill=1">View order status</a><a class="btn" href="#/shop">Keep shopping</a><button class="btn" onclick="print()">Print</button></div></div>`;
 }
 async function status(page, _s, q) {
-  let last = {}; try { last = JSON.parse(sessionStorage.getItem('i3d_last')) || {}; } catch { /* ignore */ }
+  let last = {}; try { last = JSON.parse(safeSessionGet('i3d_last')) || {}; } catch { /* ignore */ }
   const pre = q.prefill ? last : {};
   page.innerHTML = `<div class="narrow2"><h1>Check your order status</h1><p class="muted">No account needed — just your order number and email.</p><form class="panel statusform" id="lk"><div><label for="ln">Order number</label><input id="ln" placeholder="ISA-2026-00427" value="${esc(q.number || pre.o?.number || '')}" required></div><div><label for="le">Email on the order</label><input id="le" type="email" value="${esc(pre.email || '')}" required autocomplete="email"></div><button class="btn primary">${ic('search', 16)} Find order</button></form><p class="err" id="lerr" role="alert"></p><div id="lres" aria-live="polite"></div><section class="panel" style="margin-top:18px"><h2>Contact a seller</h2><p class="muted">Enter the private 10-digit buyer code from your order confirmation. Each seller group has its own code.</p><form id="buyer-code-form" class="row"><input id="buyer-code" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit buyer code" required style="flex:1"><button class="btn primary">Open messages</button></form><p class="err" id="buyer-err" role="alert"></p><div id="buyer-thread"></div></section></div>`;
   let cur = null;
@@ -740,10 +743,17 @@ async function boot() {
     $('#boot-retry')?.addEventListener('click', () => { void boot(); }, { once: true });
     return;
   }
-  shell();
+  try {
+    shell();
+  } catch (error) {
+    console.error('Isaiah 3D shell initialization failed:', error);
+    app.innerHTML = '<div class="wrap pad"><h1>Isaiah 3D</h1><p>The storefront could not finish initializing.</p><button class="btn primary" id="boot-retry" type="button">Retry loading the store</button></div>';
+    $('#boot-retry')?.addEventListener('click', () => { void boot(); }, { once: true });
+    return;
+  }
   await safeNavigate();
-  fx.start();
-  if (sessionStorage.getItem('i3d_edit')) import('./editor.js').then((m) => m.mountEditor()).catch((error) => console.error('Site editor failed to load:', error));
+  try { fx.start(); } catch (error) { console.error('Store visual effects could not start:', error); }
+  if (safeSessionGet('i3d_edit')) import('./editor.js').then((m) => m.mountEditor()).catch((error) => console.error('Site editor failed to load:', error));
   window.addEventListener('hashchange', safeNavigate);
   setInterval(async () => {
     try {
@@ -792,7 +802,7 @@ async function boot() {
     const el = e.target; if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
     if (!/^\d$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) { wbuf = ''; return; }
     wbuf = (wbuf + e.key).slice(-12); clearTimeout(wtimer);
-    wtimer = setTimeout(async () => { const c = wbuf; wbuf = ''; if (armed || c.length < 6 || c === STEP1 || c.endsWith(STEP1)) return; try { const r = await fetch('/api/worker/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) }).then((x) => x.json()); if (r.ok) { sessionStorage.setItem('i3d_join', c); location.hash = '#/join'; } } catch { /* ignore */ } }, 1400);
+    wtimer = setTimeout(async () => { const c = wbuf; wbuf = ''; if (armed || c.length < 6 || c === STEP1 || c.endsWith(STEP1)) return; try { const r = await fetch('/api/worker/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) }).then((x) => x.json()); if (r.ok) { safeSessionSet('i3d_join', c); location.hash = '#/join'; } } catch { /* ignore */ } }, 1400);
   });
   let taps = [];
   document.addEventListener('click', (e) => {
