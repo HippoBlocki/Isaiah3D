@@ -145,6 +145,8 @@ async function waitForServer() {
       return created.body.id;
     }
     const filterTarget = await addFallbackProduct('Target', { categoryId: categoryAResult.body.id });
+    const substringFallbackBaseline = await request('/api/products?q=udit');
+    assert.ok(substringFallbackBaseline.body.items.some(p => p.id === filterTarget), 'Substring search should find the fixture through the fallback search path');
     await addFallbackProduct('Wrong Category', { categoryId: categoryBResult.body.id });
     await addFallbackProduct('Wrong Limited Status', { categoryId: categoryAResult.body.id, limited: false });
     await addFallbackProduct('Wrong Price', { categoryId: categoryAResult.body.id, price: 30 });
