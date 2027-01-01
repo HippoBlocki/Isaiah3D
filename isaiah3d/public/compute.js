@@ -38,11 +38,12 @@
     catch (e) { waiting.delete(id); rej(e); }
   });
   const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  let cache = null; const getCache = async () => { try { return cache ||= await caches.open('i3d-gen-v3'); } catch { return null; } };
+  const CACHE_VERSION = 'i3d-gen-v4';
+  let cache = null; const getCache = async () => { try { return cache ||= await caches.open(CACHE_VERSION); } catch { return null; } };
   const inflight = new Map();
 
   async function runJob(job, init) {
-    const key = job.finish ? '' : await hash(JSON.stringify([job.file, job.data]));
+    const key = job.finish ? '' : await hash(JSON.stringify([CACHE_VERSION, job.file, job.data]));
     const c = key && await getCache(); const ck = '/__gen/' + key;
     if (c) { const hit = await c.match(ck); if (hit) return hit; }
     const r = await compute(job.file, job.data);
