@@ -5,7 +5,7 @@
 // Standalone: no database, so it can run inside a worker thread.
 
 const TIER = { low: 0, medium: 1, high: 2, ultra: 3, master: 4 };
-const RES = [64, 104, 150, 184, 270];           // grid cells along the longest side
+const RES = [64, 112, 180, 224, 270];           // denser sampling for smoother contours and finer printable detail
 const MASTER_MIN_PITCH = 0.1, MASTER_MAX_CELLS = 380;      // finest feature spacing (mm) and the most grid cells along the longest side at Master detail
 const TEX = [0, 0.55, 1, 1.6, 2];             // surface texture strength
 
@@ -271,10 +271,63 @@ function worleyEdge(x, y, z) { // returns 0 on a scale's face, up to 1 in the gr
 }
 
 /* ---------- surface texture, scaled to the model ---------- */
-function textureFor(shape, unit, tier, bb) {
+function textureFor(shape, unit, tier, bb, profile = null, meshStep = unit / RES[tier]) {
   if (!TEX[tier]) return null; const amp = TEX[tier] * unit * 0.0032, cell = unit * 0.06; const f = (Math.PI * 2) / cell;
   const groove = (u) => Math.max(0, 1 - Math.min(u, 1 - u) / 0.05);
   const fr = (v) => v - Math.floor(v);
+  if (shape === 'scratch' && profile && typeof profile === 'object') {
+    const subject = Array.isArray(profile.subjectProfiles) ? (profile.subjectProfiles[0] || {}) : {};
+    const arch = String(subject.arch || profile.arch || '').toLowerCase();
+    const species = String(subject.species || subject.word || profile.subject || '').toLowerCase();
+    const kind = String(subject.kind || '').toLowerCase();
+    let style = '';
+    if (['fish', 'serpent', 'insect'].includes(arch) || (arch === 'quad' && /dragon|crocodile|alligator|turtle|lizard|snake|komodo/.test(species))) style = 'scales';
+    else if (arch === 'quad') style = 'fur';
+    else if (arch === 'bird') style = 'feathers';
+    else if (arch === 'vehicle' || arch === 'craft' || (arch === 'object' && /phone|laptop|camera|binoculars|compass|flashlight/.test(kind))) style = 'panels';
+    else if (arch === 'building') style = 'masonry';
+    else if (arch === 'furniture' || arch === 'vessel') style = 'wood';
+    else if (arch === 'plant') style = 'bark';
+    else if (arch === 'food') style = 'food';
+    else if (arch === 'vessel2' || arch === 'container') style = 'ceramic';
+    if (style) {
+      const unitCell = Math.max(unit * 0.034, meshStep * 4.5);
+      const sf = (Math.PI * 2) / unitCell;
+      const a = Math.min(0.42, Math.max(meshStep * 0.22, amp * 0.72));
+      const bm = bb ? bb.mn : [0, 0, 0];
+      const seam = (v, pitch, offset = 0) => groove(fr(v / pitch + offset));
+      return (x, y, z) => {
+        const X = x - bm[0], Y = y - bm[1], Z = z - bm[2];
+        if (style === 'scales') {
+          const stagger = Math.floor(Y / unitCell) % 2 ? 0.5 : 0;
+          const u = Math.sin((X / unitCell + stagger) * Math.PI * 2);
+          const v = Math.sin((Y / unitCell * 0.86) * Math.PI * 2);
+          const w = Math.sin((Z / unitCell + stagger * 0.5) * Math.PI * 2);
+          return a * 0.72 * (u * v * 0.68 + v * w * 0.32);
+        }
+        if (style === 'fur') {
+          const fibers = Math.sin((X + Math.sin(Z * sf * 0.38) * unitCell * 0.16) * sf * 1.25 + Math.sin(Y * sf * 0.24));
+          return a * 0.42 * (fibers * 0.78 + Math.sin(Y * sf * 0.46 + Z * sf * 0.12) * 0.22);
+        }
+        if (style === 'feathers') {
+          const vane = Math.sin((X + Math.sin(Y * sf * 0.42) * unitCell * 0.2) * sf * 1.05);
+          return a * 0.48 * (vane * Math.cos(Y * sf * 0.35) + Math.sin(Z * sf * 0.38) * 0.18);
+        }
+        if (style === 'panels') return a * 0.72 * (seam(X, unitCell * 2.5) + seam(Y, unitCell * 3.2) * 0.55);
+        if (style === 'masonry') {
+          const row = Math.floor(Y / (unitCell * 1.45));
+          return a * 0.68 * (seam(Y, unitCell * 1.45) * 0.55 + seam(X, unitCell * 2.5, (row % 2) * 0.5));
+        }
+        if (style === 'wood') {
+          const grain = Math.sin((Z + Math.sin(Y * sf * 0.22) * unitCell * 0.13) * sf * 1.55 + Math.sin(X * sf * 0.2) * 0.25);
+          return a * 0.4 * (grain * 0.85 + Math.sin(Y * sf * 0.16) * 0.15);
+        }
+        if (style === 'bark') return a * 0.5 * (Math.sin(X * sf * 0.72 + Math.sin(Z * sf * 0.36) * 0.45) * 0.8 + Math.sin(Y * sf * 0.3 + X * sf * 0.17) * 0.2);
+        if (style === 'food') return a * 0.32 * Math.sin(X * sf * 0.82) * Math.sin(Y * sf * 0.76) * Math.sin(Z * sf * 0.7);
+        return a * 0.28 * Math.sin(Math.atan2(Z, X) * 14);
+      };
+    }
+  }
   switch (shape) {
     case 'dragon': { const cs = unit * 0.021, ics = 1 / cs; const scales = (x, y, z) => worleyEdge(x * ics, y * ics, z * ics); const k = unit / 130, bm = bb ? bb.mn : [0, 0, 0]; const g = (a) => Math.max(0, 1 - Math.min(fr(a), 1 - fr(a)) / 0.1); const P = 5.2; return (x, y, z) => { const xb = (x - bm[0]) / k - 65, yb = (y - bm[1]) / k, zb = (z - bm[2]) / k - 50; const m = Math.max(0, Math.min(1, (82 - yb) / 4)) * Math.max(0, Math.min(1, (yb - 9.5) / 2.5)) * Math.max(0, Math.min(1, (34 - Math.abs(zb)) / 3)) * (yb > 40 ? Math.max(0, Math.min(1, (15 - Math.abs(zb)) / 2.5)) : 1); if (m <= 0) return 0; return m * amp * 0.55 * scales(x, y, z); }; } // clean armor-scale engraving, body only
     case 'animal': return null; // kept smooth and clean (stripe fur read as layer lines and printed poorly)
@@ -331,7 +384,7 @@ function march({ o, h, nx, ny, nz, field, margin = 1e9 }) {
  * job: { parts (scaled, Y up), shape, s, off:[x,y,z], tier:'low'|'medium'|'high'|'ultra' }
  * returns Float32Array (9 numbers per triangle) in STL space (Z up), outward faces.
  */
-function buildMesh({ parts, shape, s = 1, off = [0, 0, 0], tier = 'high', cuts = [] }) {
+function buildMesh({ parts, shape, s = 1, off = [0, 0, 0], tier = 'high', cuts = [], profile = null }) {
   const T = TIER[tier] ?? 1; const adds = parts.map((p) => p.slice()), subs = (cuts || []).map((p) => p.slice()); /* cuts: hollows, windows and holes of from-scratch models, already in model units */
   const place = (e) => {
     const [t, op, p] = e; if (t > T) return; let q;
@@ -355,7 +408,7 @@ function buildMesh({ parts, shape, s = 1, off = [0, 0, 0], tier = 'high', cuts =
   const pad = h * 3 + size * 0.02;
   const o = [bb.mn[0] - pad, bb.mn[1] - pad, bb.mn[2] - pad]; const dim = [0, 1, 2].map((i) => Math.ceil((bb.mx[i] + pad - o[i]) / h) + 1);
   const [nx, ny, nz] = dim;
-  const iso = h * 0.0137; const blend = shape === 'dragon' || shape === 'boat' || shape === 'scratch' ? Math.max(size * 0.012, h * 1.5) : Math.max(size * 0.028, h * 2.2); const tex = textureFor(shape, size, T, bb);
+  const iso = h * 0.0137; const blend = shape === 'dragon' || shape === 'boat' || shape === 'scratch' ? Math.max(size * 0.012, h * 1.5) : Math.max(size * 0.028, h * 2.2); const tex = textureFor(shape, size, T, bb, profile, h);
   const sBox = subs.map(boxOf);
   const lb = (b, x, y, z) => { const dx = Math.max(b.lo[0] - x, 0, x - b.hi[0]), dy = Math.max(b.lo[1] - y, 0, y - b.hi[1]), dz = Math.max(b.lo[2] - z, 0, z - b.hi[2]); return Math.sqrt(dx * dx + dy * dy + dz * dz); };
   const field = (x, y, z) => {
