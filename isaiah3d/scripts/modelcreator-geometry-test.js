@@ -418,7 +418,7 @@ const detailedAnimalChecks = [
 ];
 const speciesAliasChecks = [
   ['Create a kitten', 'cat'], ['Create a housecat', 'cat'], ['Create an arctic fox', 'fox'],
-  ['Create a timber wolf', 'wolf'], ['Create a lioness', 'lion'], ['Create a puma', 'lion'],
+  ['Create a timber wolf', 'wolf'], ['Create a lioness', 'lion'], ['Create a puma', 'cougar'],
   ['Create a piglet', 'pig'], ['Create a calf', 'cow'], ['Create a heifer', 'cow'],
   ['Create a lamb', 'sheep'], ['Create a kid goat', 'goat'], ['Create a dromedary', 'camel'],
   ['Create a gharial', 'crocodile'], ['Create a colt', 'horse'], ['Create a filly', 'horse'],
