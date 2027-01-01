@@ -1103,7 +1103,8 @@ app.post('/api/admin/site-config/restore', adminRoute('design', (req, res) => { 
 app.post('/api/admin/site-upload', adminRoute('design', (req, res) => { res.json({ url: saveUpload(req.body?.data, 'image', 8 * 1048576) }); }));
 
 /* ---------- AI knowledge base ---------- */
-app.get('/api/admin/ai', adminRoute('aiteach', (req, res) => { const learn = require('./lib/learn'); res.json({ config: aikb.getCfg(), kb: aikb.list(), unanswered: aikb.unanswered(), corrections: learn.corrections(), cats: aikb.CATS }); }));
+app.get('/api/admin/ai', adminRoute('aiteach', (req, res) => res.json({ config: aikb.getCfg(), kb: aikb.list(), unanswered: aikb.unanswered(), cats: aikb.CATS })));
+app.get('/api/admin/ai/corrections', adminRoute('owner', (req, res) => res.json({ corrections: require('./lib/learn').corrections() })));
 app.put('/api/admin/ai/config', adminRoute('ai', (req, res) => { const c = aikb.saveCfg(req.body || {}); logActivity(req.admin.email, 'AI settings saved', ''); res.json(c); }));
 const validateAiModelAttachment = (body) => {
   const url = String(body?.model_file || '');
@@ -1112,7 +1113,20 @@ const validateAiModelAttachment = (body) => {
   if (!m || !files.has(m[1])) throw bad('Upload a valid STL model before saving this AI answer.', 400);
 };
 
-app.post('/api/admin/ai/kb', adminRoute('aiteach', (req, res) => { validateAiModelAttachment(req.body || {}); const id = aikb.add(req.body || {}); if (req.body?.from_unanswered) q.run('DELETE FROM ai_unanswered WHERE id=?', +req.body.from_unanswered); if (req.body?.from_correction) require('./lib/learn').markCorrectionTaught(+req.body.from_correction, id); logActivity(req.admin.email, 'AI knowledge added', String(id)); const learn = require('./lib/learn'); res.json({ id, kb: aikb.list(), unanswered: aikb.unanswered(), corrections: learn.corrections() }); }));
+app.post('/api/admin/ai/kb', adminRoute('aiteach', (req, res) => { validateAiModelAttachment(req.body || {}); const id = aikb.add(req.body || {}); if (req.body?.from_unanswered) q.run('DELETE FROM ai_unanswered WHERE id=?', +req.body.from_unanswered); logActivity(req.admin.email, 'AI knowledge added', String(id)); res.json({ id, kb: aikb.list(), unanswered: aikb.unanswered() }); }));
+app.post('/api/admin/ai/corrections/:id/approve', adminRoute('owner', (req, res) => {
+  validateAiModelAttachment(req.body || {});
+  const learn = require('./lib/learn');
+  const correctionId = Number(req.params.id);
+  if (!learn.getCorrection(correctionId)) throw bad('That correction is no longer waiting for review.', 404);
+  let id = 0;
+  tx(() => {
+    id = aikb.add(req.body || {});
+    if (!learn.markCorrectionTaught(correctionId, id)) throw bad('That correction changed before it could be approved. Please review it again.', 409);
+  });
+  logActivity(req.admin.email, 'AI correction approved', String(correctionId));
+  res.json({ id, kb: aikb.list(), corrections: learn.corrections() });
+}));
 app.post('/api/admin/ai/model-upload', adminRoute('aiteach', (req, res) => {
   const url = saveUpload(req.body?.data, 'any', 30 * 1048576);
   if (!/\.stl$/i.test(url)) { const m = /^\/uploads\/([a-f0-9]{24}\.[a-z0-9]+)$/i.exec(url); if (m) files.del(m[1]); throw bad('Please upload an STL 3D model file.'); }
