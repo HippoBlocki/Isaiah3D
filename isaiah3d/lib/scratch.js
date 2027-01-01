@@ -188,6 +188,7 @@ flag|flag|hand
 flower|flower|hand
 balloon|balloon|hand
 bone|bone|mouth
+saddle|saddle|back
 heart|heart|hand
 star|star|hand
 guitar|guitar|hand
@@ -197,7 +198,7 @@ cup mug|mug|hand
 const TRAIT_WORDS = {
   head: 'heads', wing: 'wings', leg: 'legs', arm: 'arms', eye: 'eyes', horn: 'horns', tail: 'tail', ear: 'ears', antenna: 'antenna', antennae: 'antenna', spike: 'spikes', spine: 'spikes',
   wheel: 'wheels', neck: 'neck', trunk: 'trunk', tusk: 'tusks', mane: 'mane', beak: 'beak', fin: 'fins', claw: 'claws', snout: 'snout', nose: 'snout', roof: 'roof', floor: 'floors', story: 'floors', storey: 'floors',
-  tower: 'towers', window: 'windows', chimney: 'chimney', door: 'door', sail: 'sails', mast: 'masts', funnel: 'funnels', hump: 'hump', shell: 'shell', foot: 'feet', feet: 'feet', hand: 'hands', body: 'body', belly: 'belly', wheel_: 'wheels', engine: 'engines', propeller: 'props', rotor: 'props', blade: 'blades', handle: 'handle', lid: 'lid', spout: 'spout', base: 'base', stand: 'base', pedestal: 'base', hole: 'holes', ring: 'rings', layer: 'layers', tier: 'layers', petal: 'petals', branch: 'branches', teeth: 'teeth', tooth: 'teeth', fang: 'teeth', crest: 'crest', fur: 'fur',
+  tower: 'towers', window: 'windows', chimney: 'chimney', door: 'doors', sail: 'sails', mast: 'masts', funnel: 'funnels', hump: 'hump', shell: 'shell', foot: 'feet', feet: 'feet', hand: 'hands', body: 'body', belly: 'belly', wheel_: 'wheels', engine: 'engines', propeller: 'props', rotor: 'props', blade: 'blades', handle: 'handle', lid: 'lid', spout: 'spout', base: 'base', stand: 'base', pedestal: 'base', hole: 'holes', ring: 'rings', layer: 'layers', tier: 'layers', petal: 'petals', branch: 'branches', teeth: 'teeth', tooth: 'teeth', fang: 'teeth', crest: 'crest', fur: 'fur',
 };
 const STYLE_WORDS = {
   floppy: ['ears', 'floppy'], droopy: ['ears', 'floppy'], pointy: ['ears', 'pointy'], pointed: ['ears', 'pointy'], bunny: ['ears', 'long'], curly: ['tail', 'curl'], curled: ['tail', 'curl'], fluffy: ['tail', 'fluffy'], bushy: ['tail', 'fluffy'], forked: ['tail', 'forked'],
@@ -211,7 +212,7 @@ const GLOBAL_ADJ = [
 const SIZE_UP = /^(big|large|huge|giant|enormous|massive|oversized|gigantic|great|long|extra-long|thick|wide|broad|tall)$/, SIZE_DOWN = /^(small|tiny|little|mini|miniature|short|stubby|petite|thin|narrow|slim|stunted)$/;
 const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft|cubic|voxel|lowpoly|low-poly|angular|geometric)$/, 'boxy'], [/^(spiky|spikey|spiked|thorny|prickly)$/, 'spiky'], [/^(winged)$/, 'wings'], [/^(flying)$/, 'flying'], [/^(horned)$/, 'horns'], [/^(armored|armoured|armor|armour)$/, 'armor'], [/^(scary|evil|angry|fierce|mean|monstrous|menacing)$/, 'fierce'], [/^(hollow|open|empty)$/, 'hollow'], [/^(smooth|simple|minimal)$/, 'simple'], [/^(articulated|articulating|flexi|flexible|flexible-print-in-place|print-in-place|print-in-place)$/, 'articulated']];
 const NOBASE = /\b(no|without)\s+(a\s+)?(base|stand|plinth|pedestal)\b/, WANTBASE = /\b(with|on)\s+(a\s+)?(base|stand|plinth|pedestal|platform)\b/;
-const STOP = new Set('a an the of for to in at by is are be it its this that these those who whom whose which what whatever whichever my your our their his her me i you we they he she please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant can could would should will then next also still another other same each every both either neither separate visible together apart around from into onto off out up down over through across behind near far above front back middle center centre there here where when as than so because if but or not without has have had do does did been being sitting standing resting positioned located leaning facing walking running'.split(' '));
+const STOP = new Set('a an the of for to in at by is are be it its this that these those who whom whose which what whatever whichever my your our their his her me i you we they he she please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant can could would should will then next also still another other same each every both either neither separate visible together apart around from into onto off out up down over through across behind near far above front back middle center centre there here where when as than so because if but or not without has have had do does did been being sitting standing resting positioned located leaning facing walking running run runs sleeping asleep awake friendly gentle happy cheerful playful watching watches watch rounded them'.split(' '));
 const COLORS = new Set('black white blue red green purple orange yellow pink grey gray silver gold golden teal brown cyan magenta navy maroon beige tan turquoise violet'.split(' '));
 const RELATION_WORDS = {
   holding: 'holding', hold: 'holding', holds: 'holding', held: 'holding', carry: 'holding', carries: 'holding', carrying: 'holding', carried: 'holding', grabbing: 'holding', gripping: 'holding', clutching: 'holding', grasping: 'holding',
@@ -260,19 +261,20 @@ function understand(text, lessons = []) {
     [/\b(?:attached to|connected to|joined to|stuck to|fastened to)\b/g, ' with '],
     [/\b(?:on top of|sitting on top of|standing on top of|placed on top of)\b/g, ' on '],
     [/\b(?:underneath|beneath|below)\b/g, ' under '],
-    [/\b(?:holding onto|holds|held by|being held by|carried by)\b/g, ' holding '],
-    [/\b(?:grabs|grabbed|gripping|clutching|grasps|grasping)\b/g, ' holding '],
-    [/\b(?:eats|ate|eaten|chews|chewed|chewing|chomps|chomped|chomping|munches|munched|gobbles|gobbled|nibbles|nibbled|devours|devoured|consumes|consumed|snacking on|takes a bite of|taking a bite of)\b/g, ' eating '],
-    [/\b(?:battles against|fights against|fought against|goes up against|going up against|duels with|duelled with)\b/g, ' fighting '],
-    [/\b(?:is chasing|are chasing|chases|chased|pursues|pursued|pursuing|follows|followed|following)\b/g, ' chasing '],
-    [/\b(?:faces|facing|looks at|looking at|stares at|staring at|gazes at|gazing at)\b/g, ' facing '],
-    [/\b(?:rides|rode|riding on|riding)\b/g, ' riding '],
+    [/\b(?:is holding|are holding|holding onto|holds|held by|being held by|carried by|is carrying|are carrying|carries|carrying around|carrying in its arms|carrying in their arms)\b/g, ' holding '],
+    [/\b(?:grabs|grabbed|gripping|clutching|grasps|grasping|clutches|clutched|takes hold of|took hold of)\b/g, ' holding '],
+    [/\b(?:is eating|are eating|eats|ate|eaten|chews|chewed|chewing|chomps|chomped|chomping|munches|munched|munching|gobbles|gobbled|nibbles|nibbled|devours|devoured|consumes|consumed|snacking on|takes a bite of|taking a bite of|takes bites of|taking bites of)\b/g, ' eating '],
+    [/\b(?:is fighting|are fighting|fights|fight with|fought with|battles|is battling|are battling|battles against|fights against|fought against|goes up against|going up against|duels with|duelled with|wrestles with|wrestled with)\b/g, ' fighting '],
+    [/\b(?:is chasing|are chasing|chases|chased|pursues|pursued|pursuing|follows|followed|following|runs after|run after|ran after|running after)\b/g, ' chasing '],
+    [/\b(?:faces|facing|looks at|looking at|looks toward|looking toward|stares at|staring at|gazes at|gazing at|turns to face|turned to face)\b/g, ' facing '],
+    [/\b(?:is riding|are riding|rides|rode|riding on|riding|sitting astride|seated astride)\b/g, ' riding '],
     [/\b(?:sits on|sitting on|stands on|standing on|rests on|resting on|perches on|perched on|placed on|positioned on|stacked on)\b/g, ' on '],
     [/\b(?:dressed in|dressed with|wears|wearing)\b/g, ' wearing '],
     [/\b(?:while|whilst|as it|as they|that is|which is|who is|who's|that's|which's)\b/g, ' '],
     [/\b(?:in front of|in the back of|at the side of)\b/g, ' with '],
   ];
   for (const [pattern, replacement] of bridgeAliases) raw = raw.replace(pattern, replacement);
+  raw = raw.replace(/\bwizard\s+hat\b/g, 'hat').replace(/\bwitch\s+hat\b/g, 'hat');
   raw = raw.replace(/\bprint[- ]in[- ]place\b/g, 'articulated');
   const applied = [];
   for (const L of lessons) { if (!L || L.active === 0) continue; const toks = String(L.phrase || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !STOP.has(x)).map(stem); if (!toks.length) continue; const have = new Set(raw.split(/[^a-z0-9]+/).map(stem)); if (toks.every((t) => have.has(t) || [...have].some((h) => h.length > 4 && t.length > 4 && lev(h, t, 1) <= 1))) applied.push(L); }
@@ -306,9 +308,9 @@ function understand(text, lessons = []) {
   const featureWords = new Set(['scar', 'forehead', 'tongue', 'forked', 'spiral', 'spirals', 'twisting', 'twisted', 'grip', 'handle', 'place', 'separate']);
   const bp = { subject: null, subjects: [], arch: 'generic', preset: {}, t: {}, p: {}, flags: {}, acc: [], unknown: [], relation: '', base: null, count: 1, size: null, features: requestedFeatures };
   const bump = (obj, k, f) => { obj[k] = (obj[k] || 1) * f; };
-  let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [];
+  let connector = '', pendNum = 0, pendAdj = [], last = null, globalPend = [], lastSubjectRelation = '';
   const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
-  const addSubject = (e, adj, cnt) => {
+  const addSubject = (e, adj, cnt, relation = '') => {
     const identity = String(e.word || e.name || '').toLowerCase();
     // Later descriptive clauses repeat a character's name without adding
     // another character ("A fighting B, with A having long arms").
@@ -318,9 +320,10 @@ function understand(text, lessons = []) {
     if (repeated) {
       repeated.adj = [...new Set([...(repeated.adj || []), ...adj])];
       repeated.cnt = Math.max(+repeated.cnt || 1, cnt || 1);
+      if (relation && !repeated.relation) repeated.relation = relation;
       return repeated;
     }
-    const s = { ...e, adj: adj.slice(), cnt: cnt || 1 };
+    const s = { ...e, adj: adj.slice(), cnt: cnt || 1, relation };
     bp.subjects.push(s);
     if (!bp.subject) { bp.subject = s; bp.arch = e.arch; bp.preset = { ...e.preset }; }
     return s;
@@ -332,8 +335,8 @@ function understand(text, lessons = []) {
     if (NUMW[w] && !(w === 'one' && ACC.has(tok[i + 1]))) { pendNum = NUMW[w]; globalPend.push(...pendAdj); pendAdj = []; continue; }
     if (CONNECT.has(w)) {
       connector = w;
-      if (RELATION_WORDS[w]) bp.relation = RELATION_WORDS[w];
-      else if (w === 'with' || w === 'beside' || w === 'alongside') bp.relation = bp.relation || 'with';
+      if (RELATION_WORDS[w] && !bp.relation) bp.relation = RELATION_WORDS[w];
+      else if (w === 'with' || w === 'beside' || w === 'alongside') { /* wait for a second subject before assigning a scene relation */ }
       pendAdj = []; globalPend = []; pendNum = 0; continue;
     }
     if (COLORS.has(w) || STOP.has(w)) { if (SIZE_UP.test(w) || SIZE_DOWN.test(w)) pendAdj.push(w); continue; }
@@ -350,10 +353,10 @@ function understand(text, lessons = []) {
       const cnt = pendNum; bp.t[tk] = tk === 'tail' || tk === 'neck' || tk === 'snout' || tk === 'trunk' || tk === 'beak' || tk === 'hump' || tk === 'shell' || tk === 'mane' || tk === 'roof' || tk === 'chimney' || tk === 'door' || tk === 'base' || tk === 'handle' || tk === 'lid' || tk === 'spout' || tk === 'crest' || tk === 'belly' || tk === 'body' ? (bp.t[tk] && typeof bp.t[tk] === 'string' ? bp.t[tk] : 1) : (cnt || bp.t[tk] || (tk === 'wings' || tk === 'horns' || tk === 'ears' || tk === 'antenna' || tk === 'arms' || tk === 'eyes' || tk === 'fins' || tk === 'tusks' || tk === 'blades' || tk === 'props' ? 2 : tk === 'spikes' ? 8 : tk === 'legs' ? 4 : tk === 'wheels' ? 4 : tk === 'heads' ? 1 : tk === 'floors' ? 2 : 2));
       if (tk === 'base') bp.base = true;
       if (tk === 'tail' || tk === 'neck') bp.t[tk] = bp.t[tk] || 1;
-      const sk = ({ heads: 'head', wings: 'wing', legs: 'leg', arms: 'arm', eyes: 'eye', horns: 'horn', ears: 'ear', spikes: 'spk', wheels: 'wheel', tusks: 'tusk', fins: 'fin', props: 'prop', blades: 'blade', antenna: 'ant', trunk: 'trunk', snout: 'snout', beak: 'beak', neck: 'neck', tail: 'tail', roof: 'roof', towers: 'tower', floors: 'floor', mane: 'mane', feet: 'feet', hands: 'hand', body: 'len', belly: 'belly', handle: 'handle', windows: 'win', claws: 'claw', teeth: 'teeth' })[tk];
+      const sk = ({ heads: 'head', wings: 'wing', legs: 'leg', arms: 'arm', eyes: 'eye', horns: 'horn', ears: 'ear', spikes: 'spk', wheels: 'wheel', tusks: 'tusk', fins: 'fin', props: 'prop', blades: 'blade', antenna: 'ant', trunk: 'trunk', snout: 'snout', beak: 'beak', neck: 'neck', tail: 'tail', roof: 'roof', towers: 'tower', floors: 'floor', mane: 'mane', feet: 'feet', hands: 'hand', body: 'len', belly: 'belly', handle: 'handle', windows: 'win', doors: 'door', claws: 'claw', teeth: 'teeth' })[tk];
       for (const a of pendAdj) { const up = SIZE_UP.test(a), dn = SIZE_DOWN.test(a); if (sk) { bump(bp.p, sk, up ? 1.55 : dn ? 0.62 : 1); } const gg = GLOBAL_ADJ.find(([re]) => re.test(a)); if (gg && sk && !up && !dn) { if (/^(fat|chubby|plump|round)/.test(a)) bump(bp.p, sk + 'T', 1.4); } }
       if (tk === 'body' || tk === 'belly') for (const a of pendAdj) { if (/^(fat|chubby|plump|round|big|large|huge|wide|thick|stocky)$/.test(a)) bump(bp.p, 'bulk', 1.3); if (/^(thin|skinny|slim|small|narrow)$/.test(a)) bump(bp.p, 'bulk', .75); if (/^(long)$/.test(a)) bump(bp.p, 'len', 1.3); }
-      if (cnt && ['heads', 'legs', 'arms', 'eyes', 'wings', 'horns', 'ears', 'spikes', 'wheels', 'tusks', 'fins', 'floors', 'towers', 'antenna', 'props', 'blades'].includes(tk)) bp.t[tk] = clamp(cnt, 0, tk === 'spikes' ? 30 : 12);
+      if (cnt && ['heads', 'legs', 'arms', 'eyes', 'wings', 'horns', 'ears', 'spikes', 'wheels', 'tusks', 'fins', 'floors', 'towers', 'doors', 'antenna', 'props', 'blades'].includes(tk)) bp.t[tk] = clamp(cnt, 0, tk === 'spikes' ? 30 : 12);
       pendNum = 0; pendAdj = []; continue;
     }
     const exactEnt = LEX.has(w) || LEX.has(stem(w));
@@ -371,11 +374,13 @@ function understand(text, lessons = []) {
         // discarding the second object (for example, "wizard dragon").
         (connector === '' && last && last.word && exactEnt)
       )) {
-        if (connector === 'under') bp.relation = 'under';
-        else if (RELATION_WORDS[connector]) bp.relation = RELATION_WORDS[connector];
+        if (connector === 'under') bp.relation = bp.relation || 'under';
+        else if (RELATION_WORDS[connector]) bp.relation = bp.relation || RELATION_WORDS[connector];
         else if (connector === '' || connector === 'with' || connector === 'beside' || connector === 'alongside') bp.relation = bp.relation || 'with';
         else if (connector === 'on') bp.relation = bp.relation || 'on';
-        addSubject(ent, adj, cnt);
+        const subjectRelation = RELATION_WORDS[connector] || (connector === 'under' ? 'under' : connector === 'on' ? 'on' : ['with', 'beside', 'alongside'].includes(connector) ? 'with' : connector === 'and' ? (lastSubjectRelation || 'with') : connector === '' && last ? (lastSubjectRelation || 'with') : '');
+        addSubject(ent, adj, cnt, subjectRelation);
+        if (subjectRelation) lastSubjectRelation = subjectRelation;
       }
       else notes.push(`I left out "${w}".`);
       connector = ''; continue;
@@ -585,8 +590,8 @@ function generate(text, lessons = []) {
   }
   /* Multiple subjects normally stand side by side. For "A under B", B is
      built first and A is placed in front of its lower section as one scene. */
-  const underLayout = bp.relation === 'under' && built.length === 2;
-  const onLayout = bp.relation === 'on' && built.length === 2;
+  const underLayout = bp.relation === 'under' && built.length >= 2;
+  const onLayout = bp.relation === 'on' && built.length >= 2;
   const holdingLayout = bp.relation === 'holding' && built.length > 1;
   const eatingLayout = bp.relation === 'eating' && built.length > 1;
   const ridingLayout = bp.relation === 'riding' && built.length > 1;
@@ -596,13 +601,14 @@ function generate(text, lessons = []) {
   const faceToFaceLayout = fightingLayout || facingLayout;
   const fightSpacing = faceToFaceLayout ? Math.max(24, ...built.map((item) => { const b = boundsOfParts(item.o.P); return b[3] - b[0]; })) + 8 : 0;
   const interactionScales = [];
+  const participatesIn = (index, relation) => index > 0 && (bp.subjects[index]?.relation ? bp.subjects[index].relation === relation : index === 1);
   let parts = [], cuts = [], radius = 0, needsBase = false, zoff = 0; const gap = 7;
   built.forEach((r, i) => {
     let shiftX = 0, shiftZ = 0, transform = null;
-    if (faceToFaceLayout) {
+    if (faceToFaceLayout && participatesIn(i, bp.relation)) {
       const sourceBounds = boundsOfParts(r.o.P);
       const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
-      const targetCenterX = (i - (built.length - 1) / 2) * fightSpacing;
+      const targetCenterX = (i - 0.5) * fightSpacing;
       const scale = 1;
       const dx = targetCenterX - centerX * scale;
       const dy = -sourceBounds[1] * scale;
@@ -614,10 +620,10 @@ function generate(text, lessons = []) {
       const turn = i % 2 === 1;
       transform = (part) => placeScaled(part, scale, dx, dy, dz, turn, centerX, turn, centerZ);
       interactionScales[i] = scale;
-    } else if (chasingLayout) {
+    } else if (chasingLayout && participatesIn(i, 'chasing')) {
       const sourceBounds = boundsOfParts(r.o.P);
       const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
-      const targetCenterX = (i - (built.length - 1) / 2) * (Math.max(24, ...built.map((item) => {
+      const targetCenterX = (i - 0.5) * (Math.max(24, ...built.slice(0, 2).map((item) => {
         const b = boundsOfParts(item.o.P); return b[3] - b[0];
       })) + 8);
       const dx = targetCenterX - centerX;
@@ -626,7 +632,7 @@ function generate(text, lessons = []) {
       const dz = -centerZ;
       transform = (part) => placeScaled(part, 1, dx, dy, dz);
       interactionScales[i] = 1;
-    } else if (onLayout && i > 0) {
+    } else if (onLayout && participatesIn(i, 'on')) {
       const support = boundsOfParts(built[0].o.P);
       const source = boundsOfParts(r.o.P);
       const supportWidth = Math.max(1, support[3] - support[0]);
@@ -645,7 +651,7 @@ function generate(text, lessons = []) {
         target[1] - ((source[1] + source[4]) / 2) * scale,
         target[2] - ((source[2] + source[5]) / 2) * scale);
       interactionScales[i] = scale;
-    } else if (holdingLayout && i > 0) {
+    } else if (holdingLayout && participatesIn(i, 'holding')) {
       const main = built[0].o.A || {};
       const fallback = [main.front || 8, main.torsoY || 26, main.side || 8];
       const anchor = (i === 1 ? main.hand : main.hand2) || main.hand || fallback;
@@ -659,7 +665,7 @@ function generate(text, lessons = []) {
       const target = [anchor[0] + 3 + extra * 10, anchor[1] + 4.5 + (extra % 2) * 3, anchor[2] + (anchor[2] >= 0 ? 3 : -3) + extra * 5];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
-    } else if (eatingLayout && i > 0) {
+    } else if (eatingLayout && participatesIn(i, 'eating')) {
       const main = built[0].o.A || {};
       const head = main.head || [main.front || 8, main.top || 30, 0];
       const hr = main.hr || 7;
@@ -674,7 +680,7 @@ function generate(text, lessons = []) {
       const target = [mouth[0] + mouthDirection * (foodHalfX - 3.5), mouth[1], (mouth[2] || 0) + (i - 1) * Math.max(5, hr * .85)];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
-    } else if (ridingLayout && i > 0) {
+    } else if (ridingLayout && participatesIn(i, 'riding')) {
       const main = built[0].o.A || {};
       const back = main.back || [main.backX || -10, main.torsoY || 24, 0];
       const sourceBounds = boundsOfParts(r.o.P);
@@ -691,7 +697,7 @@ function generate(text, lessons = []) {
       /* Keep the primary subject at its authored origin. All secondary subjects
          are positioned from its unshifted hand, mouth, or seat anchors. */
       shiftX = 0; shiftZ = 0;
-    } else if (underLayout) {
+    } else if (underLayout && participatesIn(i, 'under')) {
       if (i === 1) shiftX = Math.max(12, Math.min(20, (built[0].o.A?.radius || 18) * .62));
     } else {
       let lo = 1e9, hi = -1e9;
@@ -735,7 +741,7 @@ function generate(text, lessons = []) {
   if (chasingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' chasing ' + (bp.subjects[1]?.word || bp.subjects[1]?.name));
   if (wantBase) bits.push('Added a flat base so it stands and prints well');
   if (bp.flags.articulated) bits.push('Articulated flexi style: a flat, 2D-like silhouette with 15 mm vertical print height (not a tall upright sculpture)');
-  return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subject: bp.subject && (bp.subject.word || bp.subject.name) || nm, subjects: bp.subjects.map((s) => s.word || s.name), subjectProfiles: subs.map((s) => ({ word: s.word || s.name || '', arch: s.arch || bp.arch, species: s.species || null, kind: s.preset && s.preset.kind || null })), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind), features: bp.features, builtFeatures: featureNotes } };
+  return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subject: bp.subject && (bp.subject.word || bp.subject.name) || nm, subjects: bp.subjects.map((s) => s.word || s.name), subjectProfiles: subs.map((s) => ({ word: s.word || s.name || '', arch: s.arch || bp.arch, species: s.species || null, kind: s.preset && s.preset.kind || null })), subjectRelations: bp.subjects.map((s) => s.relation || ''), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind), features: bp.features, builtFeatures: featureNotes } };
 }
 
 module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem, catalogCount: MODEL_CATALOG.count };
