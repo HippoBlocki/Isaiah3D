@@ -9,8 +9,8 @@ const esbuild = require('esbuild');
 const root = path.join(__dirname, '..');
 const pub = path.join(root, 'public');
 const required = [
-  'index.html', 'style.css', 'skin.css', 'theme-css.js', 'compute.js',
-  'app-feedback.js', 'util.js', 'sitefx.js', 'admin-feedback.js',
+  'index.html', 'style.css', 'skin.css', 'theme-css.js', 'compute.js', 'app.js',
+  'admin.js', 'modelcreator-ui.js', 'app-feedback.js', 'util.js', 'sitefx.js', 'admin-feedback.js',
   'admin.js', 'viewer.js', 'editor.js', 'modelcreator-ui-feedback.js',
   'gen-worker.js', 'vendor/three.module.js', 'english-lexicon.json',
   'fonts/inter-latin-400-normal.woff2', 'fonts/inter-latin-500-normal.woff2',
@@ -25,6 +25,12 @@ if (missing.length) {
 }
 
 const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+if (!html.includes('<div id="app">')
+    || !html.includes('<script type="module" src="/app-feedback.js"></script>')
+    || html.indexOf('/theme-css.js') > html.indexOf('/app-feedback.js')
+    || html.indexOf('/compute.js') > html.indexOf('/app-feedback.js')) {
+  throw new Error('Homepage shell check failed: required root or frontend startup scripts are missing or out of order.');
+}
 for (const [, asset] of html.matchAll(/(?:src|href)="\/([^"]+)"/g)) {
   if (/^(?:style\.css|skin\.css|theme-css\.js|compute\.js|app-feedback\.js)$/.test(asset)
       && !fs.existsSync(path.join(pub, asset))) {
@@ -38,10 +44,39 @@ if (!appSource.includes('async function safeNavigate()')
     || !appSource.includes('id="route-retry"')) {
   throw new Error('Route recovery check failed: lazy-loaded page errors must show a retry option.');
 }
+if (!appSource.includes('const safeSessionGet =')
+    || !appSource.includes('const safeSessionSet =')
+    || /(?<!window\\.)sessionStorage\\.(?:getItem|setItem|removeItem)\\(/.test(appSource)) {
+  throw new Error('Startup storage check failed: browser storage access must be guarded when privacy settings block sessionStorage.');
+}
+
+// Assert that versioned browser entry files are the exact products of the current
+// source files. Existing files alone are not enough: an old generated file can
+// otherwise pass the existence check and be published over newer source code.
+function replaceExactly(source, from, to, label) {
+  const count = source.split(from).length - 1;
+  if (count !== 1) throw new Error(label + ': expected one source reference, found ' + count);
+  return source.replace(from, to);
+}
+const adminSource = fs.readFileSync(path.join(pub, 'admin.js'), 'utf8');
+const modelCreatorSource = fs.readFileSync(path.join(pub, 'modelcreator-ui.js'), 'utf8');
+const expectedApp = '/* Versioned customer entry for the automatic model feedback loop. */\\n'
+  + replaceExactly(appSource, "import('./admin.js')", "import('./admin-feedback.js')", 'customer admin import');
+const expectedAdmin = '/* Versioned admin entry for the automatic model feedback loop. */\\n'
+  + replaceExactly(adminSource, "import('./modelcreator-ui.js')", "import('./modelcreator-ui-feedback.js')", 'admin Model Creator import');
+const expectedModelCreator = '/* Versioned Model Creator module for the automatic model feedback loop. */\\n' + modelCreatorSource;
+for (const [file, expected] of [
+  ['app-feedback.js', expectedApp],
+  ['admin-feedback.js', expectedAdmin],
+  ['modelcreator-ui-feedback.js', expectedModelCreator],
+]) {
+  const actual = fs.readFileSync(path.join(pub, file), 'utf8');
+  if (actual !== expected) throw new Error('Generated frontend asset is out of sync with its source: ' + file);
+}
 
 const worker = fs.readFileSync(path.join(root, 'cf', 'worker.js'), 'utf8');
 const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
-if (!worker.includes("path.startsWith('/api/')") || !worker.includes("env.STORE.get(env.STORE.idFromName('main'))")) {
+if (!worker.includes("path === '/'") || !worker.includes("path.startsWith('/api/')") || !worker.includes("env.STORE.get(env.STORE.idFromName('main'))")) {
   throw new Error('Cloudflare routing smoke test failed: API requests must reach the primary Store Durable Object.');
 }
 for (const route of ["app.get('/api/store'", "app.get('/api/home'"]) {
