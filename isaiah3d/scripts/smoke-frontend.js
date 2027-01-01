@@ -9,8 +9,10 @@ const esbuild = require('esbuild');
 const root = path.join(__dirname, '..');
 const pub = path.join(root, 'public');
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-if (packageJson.scripts?.deploy !== 'npm run build:gen && npm run test:frontend && wrangler deploy') {
-  throw new Error('Deployment safety check failed: npm run deploy must rebuild assets and pass frontend smoke tests before Wrangler deploys.');
+const wranglerConfig = JSON.parse(fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8'));
+if (packageJson.scripts?.deploy !== 'wrangler deploy'
+    || wranglerConfig.build?.command !== 'npm run build:gen && npm run test:frontend') {
+  throw new Error('Deployment safety check failed: Wrangler itself must rebuild assets and pass frontend smoke tests before every deploy.');
 }
 const dockerfile = fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8');
 const dockerCopy = dockerfile.indexOf('COPY . .');
