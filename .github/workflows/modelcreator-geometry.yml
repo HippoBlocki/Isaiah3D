@@ -91,6 +91,9 @@ jobs:
       - name: Smoke test storefront frontend and Cloudflare routing
         working-directory: isaiah3d
         run: npm run test:frontend
+      - name: Test customer STL request file validation
+        working-directory: isaiah3d
+        run: npm run test:request-files
       - name: Check generator syntax
         run: |
           node --check isaiah3d/lib/scratch-build.js
