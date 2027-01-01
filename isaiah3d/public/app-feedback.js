@@ -718,19 +718,44 @@ async function assistantPage(page) {
 }
 
 /* ---------------- boot ---------------- */
+async function safeNavigate() {
+  try {
+    await route();
+  } catch (error) {
+    const page = $('#page');
+    if (!page) return;
+    page.innerHTML = '<div class="panel center"><h2>This page could not be opened</h2><p class="muted">' + esc(error?.message || 'A page component failed to load.') + '</p><button class="btn primary" id="route-retry" type="button">Try this page again</button> <a class="btn" href="#/">Back to home</a></div>';
+    $('#route-retry')?.addEventListener('click', () => { void safeNavigate(); }, { once: true });
+  }
+}
 async function boot() {
-  try { S = await api('/store'); } catch (err) {
-    const A = window.API_BASE || ''; const onPages = /\.github\.io$/.test(location.hostname) || (!A && location.protocol !== 'file:' && !window.__SITE?.ai);
+  try {
+    // The store request controls whether the entire interface can start. Bound
+    // it so a slow or stalled Durable Object never leaves the page loading forever.
+    S = await api('/store', { timeoutMs: 15000 });
+  } catch (err) {
+    const A = window.API_BASE || '';
     let why = '';
     if (!A && /\.github\.io$/.test(location.hostname)) why = 'This website does not know where its server is yet. Owner: add the repository variable <b>API_BASE</b> (your workers.dev address) in GitHub, then run <b>Actions → Deploy to GitHub Pages</b> again. Step 4 of GITHUB.md.';
     else if (A && /failed to fetch|networkerror|load failed/i.test(err.message || '')) why = 'Could not reach the server at <b>' + A.replace(/</g, '') + '</b>. Owner: check that address opens in a browser, and that <b>ALLOWED_ORIGIN</b> in Cloudflare is exactly <b>' + location.origin + '</b> (no path, no slash at the end).';
-    else if (A) why = 'The server at <b>' + A.replace(/</g, '') + '</b> answered with a problem (' + String(err.message || 'unknown').replace(/</g, '').slice(0, 120) + '). Owner: open that address directly to see the error.';
-    app.innerHTML = '<div class="wrap pad"><h1>Isaiah 3D</h1><p>The store is temporarily unavailable. Please try again soon.</p>' + (why ? '<p class="muted small" style="max-width:640px">' + why + '</p>' : '') + '</div>'; return;
+    else if (A) why = 'The server at <b>' + A.replace(/</g, '') + '</b> answered with a problem (' + String(err.message || 'unknown').replace(/</g, '').slice(0, 120) + ').';
+    app.innerHTML = '<div class="wrap pad"><h1>Isaiah 3D</h1><p>The store could not finish loading. Please try again.</p>' + (why ? '<p class="muted small" style="max-width:640px">' + why + '</p>' : '') + '<button class="btn primary" id="boot-retry" type="button">Retry loading the store</button></div>';
+    $('#boot-retry')?.addEventListener('click', () => { void boot(); }, { once: true });
+    return;
   }
-  shell(); await route(); fx.start();
-  if (sessionStorage.getItem('i3d_edit')) import('./editor.js').then((m) => m.mountEditor());
-  window.addEventListener('hashchange', route);
-  setInterval(async () => { try { const s = await api('/store'); S.state = s.state; S.announcements = s.announcements; renderNotices(); } catch { /* offline */ } }, 120000);
+  shell();
+  await safeNavigate();
+  fx.start();
+  if (sessionStorage.getItem('i3d_edit')) import('./editor.js').then((m) => m.mountEditor()).catch((error) => console.error('Isaiah 3D editor failed to load:', error));
+  window.addEventListener('hashchange', () => { void safeNavigate(); });
+  setInterval(async () => {
+    try {
+      const s = await api('/store', { timeoutMs: 10000 });
+      S.state = s.state;
+      S.announcements = s.announcements;
+      renderNotices();
+    } catch { /* temporary network or server delay; next refresh will retry */ }
+  }, 120000);
 }
 /* Hidden shortcut (it only navigates; you still have to sign in, so it is not a password):
    1) type 00004221 anywhere outside a text field -> a bubble appears telling you to type 11114221 (a trick)
