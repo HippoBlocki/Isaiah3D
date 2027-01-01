@@ -80,4 +80,28 @@ assert.equal(eating.blueprint.relation, 'eating');
 assert.deepEqual(eating.blueprint.subjects, ['yoshi', 'apple']);
 assert.equal(eating.unknown.length, 0);
 
+
+// More conversational verb forms and paraphrases should preserve the same scene plan.
+for (const prompt of [
+  'Create a wizard who is holding a wand',
+  'Create a wizard carrying a wand in its arms',
+  'Create a dog that clutches a bone',
+  'Create Yoshi is eating an apple',
+  'Create a Yoshi that is munching on an apple',
+  'Create a dragon that is battling a robot',
+  'Create a dragon that fights with a robot',
+  'Create a fox running after a rabbit',
+  'Create a fox that ran after a rabbit',
+  'Create a dog looking toward a cat',
+  'Create a child sitting astride a horse'
+]) {
+  const bp = parse(prompt);
+  assert.ok(bp.subjects.length >= 2, prompt + ' should preserve both scene subjects');
+  assert.ok(['holding', 'eating', 'fighting', 'chasing', 'facing', 'riding'].includes(bp.relation), prompt + ' should resolve a supported relation');
+}
+check('Create a fox running after a rabbit', { relation: 'chasing', subjects: ['fox', 'rabbit'] });
+check('Create a dragon that fights with a robot', { relation: 'fighting', subjects: ['dragon', 'robot'] });
+check('Create a dog looking toward a cat', { relation: 'facing', subjects: ['dog', 'cat'] });
+check('Create a child sitting astride a horse', { relation: 'riding', subjects: ['horse', 'child'] });
+
 console.log('Model Creator natural-language understanding tests passed.');
