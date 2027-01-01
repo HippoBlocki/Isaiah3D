@@ -19,7 +19,11 @@ cat kitten kitty lynx|quad|ears=pointy snout=.5 tail=long leg=.9
 fox|quad|ears=pointy snout=1.2 tail=fluffy
 bear panda grizzly|quad|ears=round snout=.8 tail=short bulk=1.4 leg=.8 len=.9
 teddy teddybear|upright|ears=round snout=.6 tail=none bulk=1.3 head=1.3 arm=.8 leg=.7
-lion tiger leopard cheetah panther jaguar cougar|quad|ears=round snout=.7 tail=long mane=1
+lion|quad|ears=round snout=.7 tail=long mane=1
+tiger|quad|ears=round snout=.8 tail=long bulk=1.15
+leopard jaguar panther|quad|ears=round snout=.7 tail=long bulk=1.05
+cougar puma|quad|ears=round snout=.8 tail=long
+cheetah|quad|ears=round snout=.8 tail=long len=1.1 leg=1.2 bulk=.85
 horse pony stallion mare donkey mule|quad|ears=pointy snout=1.4 tail=long leg=1.5 neck=1.8 mane=1 hgt=1.1
 unicorn|quad|ears=pointy snout=1.3 tail=long leg=1.5 neck=1.8 mane=1 horns=unicorn
 zebra|quad|ears=pointy snout=1.3 tail=long leg=1.4 neck=1.6 mane=1
