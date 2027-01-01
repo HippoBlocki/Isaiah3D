@@ -25,21 +25,22 @@ const THEMES = [
 ];
 
 const FAQ = [
-  [/\b(pla)\b.*\b(petg)\b|\b(petg)\b.*\b(pla)\b|difference between (pla|petg|abs|tpu)|which (material|filament)|pla or petg|best material/, 'PLA is the everyday choice: crisp detail, lots of colors, easy to print, a little brittle, and it softens in a hot car (about 55–60 °C). PETG is tougher and a bit flexible, handles heat and moisture better, and is great for functional parts, with slightly less fine detail. ABS handles more heat but needs an enclosure and smells while printing. TPU is rubbery and flexible, for grips and bumpers. Not sure? Tell me what it will be used for and I will suggest one.'],
+  [/\b(pla)\b.*\b(petg)\b|\b(petg)\b.*\b(pla)\b|difference between (pla|petg|abs|tpu)|which (material|filament)|pla or petg|best material/, 'PLA is usually easier to print and can show crisp detail, but it can be brittle and soften in warm conditions. PETG is generally tougher and more flexible, and is often a better starting point for functional parts exposed to moisture. Neither material is automatically waterproof, food-safe, UV-stable, or suitable for a safety-critical part; the exact result depends on the filament, design, print settings, and environment. ABS and other materials have different heat, ventilation, and printer requirements. Tell me what the object will do and where it will be used, and I can help compare the trade-offs.'],
   [/\bwarp|curling|lifting (off|from)|corner(s)? lift|not sticking|bed adhesion|first layer/, "Warping happens when plastic cools and contracts unevenly, which can pull the corners away from the build surface. It is affected by first-layer adhesion, the condition of the build surface, drafts, and the material's temperature requirements. Follow the printer manufacturer's guidance for that filament. If an Isaiah 3D print arrived warped, send us a photo so we can review it."],
   [/\bstring(s|ing|y)?\b|\bwhiskers|oozing|hair(s)? on (my )?print/, "Stringing is thin strands of plastic left between parts as the nozzle travels. Common causes include moisture in filament, a nozzle temperature that is too high for that material, and printer-specific travel or retraction settings. Use the filament maker's storage guidance and the correct material preset for your printer rather than copying settings from another machine. Do not use a flame or heat gun to remove strands. If an Isaiah 3D print has stringing, send us a photo so we can check it."],
-  [/\bsupport(s)?\b|overhang|bridge/, 'Supports are thin temporary structures that hold up overhangs steeper than about 45°. Our models are designed to print with as few as possible, and we remove and clean them before pickup. If you design something in the Design Studio, the printability check tells you if it needs supports.'],
-  [/\binfill|how strong|strong enough|durable|break|sturdy|unbreakable|hold (my )?(phone|weight)|weight limit/, 'Strength depends on material, wall thickness and infill. PETG is tougher than PLA, thicker walls help more than extra infill, and prints are weakest between layers, so they resist pressing down better than bending apart. For something load-bearing like a phone stand, ask for PETG and a thicker wall in a custom order and we will tell you what is realistic.'],
-  [/\bfood( |-)?safe|eat (off|from)|dishwasher|microwave|drink(ing)?/, 'We do not recommend 3D prints for food contact. Layer lines can trap bacteria and filament is not certified food-grade. Decor, desk items and toys are fine; for anything that touches food, please use a proper food-safe product.'],
-  [/\bwaterproof|outdoor|\brain\b|\bsun(light)?\b|\buv\b|\bheat\b|hot car|melt/, 'PLA is fine indoors but can soften in a hot car or direct summer sun. PETG handles outdoors, moisture and moderate heat much better, so ask for PETG for anything that will sit outside or in a car.'],
+  [/\boverhangs?\b|\bbridges?\b|\bsupport structures?\b|\bsupports?\b(?=.{0,80}\b(print|printing|model|slicer|filament)\b)|\b(print|printing|model|slicer|filament)\b(?=.{0,80}\bsupports?\b)/, 'Supports are temporary structures a slicer can add beneath parts that would otherwise print in mid-air. A 45° overhang is only a rough rule of thumb: the real limit depends on the printer, material, cooling, orientation, and shape. The slicer preview and the Design Studio printability check are better guides for a specific model. Supports can leave marks and may need careful removal.'],
+  [/\binfill\b|how strong|strong enough|durable|sturdy|unbreakable|hold (my )?(phone|weight)|weight limit/, 'A print’s strength depends on its material, wall thickness, geometry, layer direction, infill, and print quality. PETG is often tougher than PLA, but neither is guaranteed to carry a particular load. Layer bonds can be weaker than the material within a layer, so bending and pulling can cause failure even when a part supports a light downward load. I cannot give a safe weight rating from a chat description; for a stand or bracket, share the dimensions and intended use so the design can be reviewed before printing.'],
+  [/\bfood( |-)?safe|eat (off|from)|dishwasher|microwave|drink(ing)?/, 'Do not assume an ordinary FDM print is food-safe, even if the filament package uses that phrase. Layer lines, nozzle condition, additives, and cleaning make food-contact safety difficult to establish. We do not recommend Isaiah 3D prints for food or drink contact, dishwashers, or microwaves. Use a product specifically certified for the intended food-contact use instead.'],
+  [/\bwaterproof|outdoor|\brain\b|\bsun(light)?\b|\buv\b|hot car|\bheat[- ]resistant\b|\bheat resistance\b|\bmelt\b/, 'Outdoor suitability depends on sunlight/UV exposure, temperature, water exposure, mechanical load, and the exact filament. PLA can soften in warm conditions; PETG is often a better starting point for moisture and moderate warmth, but it is not a guarantee of waterproofing or long-term UV resistance. A printed part can also leak through layer lines. Tell me the material, dimensions, and environment before relying on it outdoors.'],
   [/\bpaint|sand|glue|finish|smooth|post.?process|clean/, 'Prints can be sanded (start around 220 grit), primed and painted with acrylics. Glue PLA/PETG pieces with CA (super) glue. To clean a print, wash with warm soapy water and a soft brush; do not use hot water on PLA.'],
-  [/\blayer height|resolution|how detailed|quality (levels?|options?)|fast|standard|high quality|ultra|master/, 'Print quality sets the layer height: Fast (quickest, visible layers), Standard (the best all-round balance), High Quality (finer layers, slower), and for the Design Studio even finer detail tiers. Higher quality costs more because it takes longer. Tiny details such as text or scales look best at High Quality.'],
-  [/\bhow (do|does) (a )?(3d )?print(er|ing)? work|what is 3d print|fdm/, '3D printing here is FDM: a heated nozzle melts plastic filament and draws your model one thin layer at a time, hundreds of layers stacked into the finished object. A typical small figure takes 1–4 hours.'],
+  [/\blayer height|resolution|how detailed|quality (levels?|options?)|fast|standard|high quality|ultra|master/, 'Print quality is a trade-off between detail, surface finish, strength, and time. Finer layers can improve the appearance of sloped or curved surfaces, but they do not automatically make every feature sharper or stronger. The actual options and estimate shown on the product page or in the Design Studio are the reliable choices for that model. Very tiny text, thin walls, and small gaps may not print clearly at any quality setting.'],
+  [/\bhow (do|does) (a )?(3d )?print(er|ing)? work|what is 3d print|fdm/, 'FDM printing feeds a thermoplastic filament through a heated nozzle, which deposits the material in planned paths and builds the object layer by layer. A slicer turns the 3D model into those paths and estimates time and material use. Actual print time depends on the model size, layer height, supports, material, and printer settings, so a generic time estimate is not reliable for a particular item.'],
   [/\b(how (do|can) i (use|order|buy)|how does (this|it|the (site|website)) work|getting started|how to order)\b/, 'Four steps: 1) pick a ready-made model, or describe your own in the Design Studio. 2) Choose a color we have in stock and a print quality. 3) Check out as a guest with no account, just your name and email. 4) We print it, tell you when it is ready, and you pay in person at pickup.'],
   [/\b(refund|return|cancel|wrong|damaged|broken|defect|problem with my order|(change|modify|edit|update) (my|an|the) order)\b/, 'If an order is wrong or damaged, tell us at pickup and we will make it right. You can ask to change or cancel an order before it starts printing: check it on the Order Status page with your order number and email, and see the Refunds & Cancellations page for the details. I cannot change orders myself.'],
   [/\b(discount|coupon|promo|promo ?code|deal|sale|bundle|bundles|offer|save money|cheaper)\b/, "Current bundle prices and any discounts are shown on the relevant store page and at checkout. I cannot create or promise a discount, sale, or promo code. Check the current store listings for offers that are actually available."],
   [/\b(shipping|ship |deliver(y|ed)?)\b/, 'Orders are handed over in person at pickup, with no shipping and no online payment. Ask about the pickup arrangement on the Payment & Pickup page.'],
-  [/\bhow much (for|to make|to print|to get|would|will|do you charge)\b.*\b(custom|name|design|personali[sz]ed|my own)\b|\b(how much (do|does|is|are)|price|pricing|cost) .*\b(custom|design|made|studio)\b|\bhow (is|are) (the )?(price|prices|pricing) (worked out|calculated|set)|how do you (price|charge)/, 'Prices are worked out from the real print: how much filament it uses, how long it takes to print, the material and the quality level you choose. Small simple things start around a couple of dollars. The Design Studio shows an exact price estimate before you order, free.'],
+  [/\bhow much (for|to make|to print|to get|would|will|do you charge)\b.*\b(custom|name|design|personali[sz]ed|my own)\b|\b(how much (do|does|is|are)|price|pricing|cost) .*\b(custom|design|made|studio)\b|\bhow (is|are) (the )?(price|prices|pricing) (worked out|calculated|set)|how do you (price|charge)/, 'The Design Studio calculates an estimate from the current model, material, quality, filament use, and print time. The estimate shown before checkout is the source to trust; I should not guess a price from a short description. You can adjust the design and options to see how the estimate changes before placing an order.'],
+  [/\b(?:is|are|do|does)\b.{0,45}\b(?:ai|assistant|design studio|model generator|stl download)\b.{0,25}\bfree\b|\bfree\b.{0,35}\b(?:ai assistant|design studio|model generator|stl download)\b/, 'The Isaiah 3D chat assistant and Design Studio are free to use. Free AI use does not make a physical print free: the current print estimate is shown before checkout, and payment is handled in person at pickup. STL downloads are free where the product page or Studio offers a download.'],
   [/\bcolou?r(s)? (do you|are|can)|what colou?rs\b/, null],
 ];
 
@@ -63,8 +64,9 @@ function rank(list, kind) {
 // returns true if it answered
 function smart(text, t, res, nums, ctx) {
   for (const [re, ans] of SMALL) if (re.test(t)) { res.reply = ans; return true; }
-  for (const [re, ans] of FAQ) if (ans && re.test(t)) {
-    res.reply = ans; if (/refund|cancel/.test(t)) res.links.push({ label: 'Refunds & cancellations', url: '#/info/refunds' }); if (/price|cost|charge/.test(t)) res.links.push({ label: 'Open the Design Studio', url: '#/studio' });
+  if (faq(t, res, { includePolicy: true })) {
+    if (/refund|cancel/.test(t)) res.links.push({ label: 'Refunds & cancellations', url: '#/info/refunds' });
+    if (/price|cost|charge/.test(t)) res.links.push({ label: 'Open the Design Studio', url: '#/studio' });
     return true;
   }
   if (ctx.product_slug) return false;
@@ -101,6 +103,24 @@ function smart(text, t, res, nums, ctx) {
   if (top.length > 1) res.reply += ` If you tell me a color, budget or size I can narrow it down.`;
   return true;
 }
-const GENERAL = FAQ.filter(([re, a]) => a && /warp|string|support|infill|food|waterproof|paint|layer height|pla|how \(do\|does\) \(a\)/.test(re.source));
+const POLICY_FAQ = /refund|cancel|shipping|deliver|how to order|getting started|discount/;
+function faq(t, res, options = {}) {
+  const text = String(t || '').toLowerCase();
+  if (!text.trim()) return false;
+  const includePolicy = options.includePolicy === true;
+  const matches = FAQ.filter(([re, answer]) => {
+    if (!answer || (!includePolicy && POLICY_FAQ.test(re.source))) return false;
+    // Order-damage reports belong to order support, not generic material-strength advice.
+    if (/\\b(in my|my|the) order\\b|arrived|received|delivery|replacement|refund|return/i.test(text) &&
+        /infill|how strong|strong enough|durable|sturdy|unbreakable/i.test(re.source)) return false;
+    return re.test(text);
+  });
+  const answers = [...new Set(matches.map(([, answer]) => answer))].slice(0, 4);
+  if (!answers.length) return false;
+  res.reply = answers.length === 1
+    ? answers[0]
+    : 'Here are the relevant parts of your question:\\n\\n' + answers.map((answer, index) => `${index + 1}. ${answer}`).join('\\n\\n');
+  return true;
+}
 function faq(t, res) { for (const [re, ans] of FAQ) if (ans && re.test(t) && !/refund|cancel|shipping|deliver|how to order|getting started/.test(re.source) && !/discount/.test(re.source)) { res.reply = ans; return true; } return false; }
 module.exports = { smart, line, listReply, faq };
