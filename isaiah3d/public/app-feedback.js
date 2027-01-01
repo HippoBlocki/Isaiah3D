@@ -719,13 +719,16 @@ async function assistantPage(page) {
 
 /* ---------------- boot ---------------- */
 async function boot() {
-  try { S = await api('/store'); } catch (err) {
-    const A = window.API_BASE || ''; const onPages = /\.github\.io$/.test(location.hostname) || (!A && location.protocol !== 'file:' && !window.__SITE?.ai);
+  try { S = await api('/store', { timeoutMs: 12000 }); } catch (err) {
+    const A = window.API_BASE || ''; const onPages = /\\.github\\.io$/.test(location.hostname) || (!A && location.protocol !== 'file:' && !window.__SITE?.ai);
     let why = '';
-    if (!A && /\.github\.io$/.test(location.hostname)) why = 'This website does not know where its server is yet. Owner: add the repository variable <b>API_BASE</b> (your workers.dev address) in GitHub, then run <b>Actions → Deploy to GitHub Pages</b> again. Step 4 of GITHUB.md.';
-    else if (A && /failed to fetch|networkerror|load failed/i.test(err.message || '')) why = 'Could not reach the server at <b>' + A.replace(/</g, '') + '</b>. Owner: check that address opens in a browser, and that <b>ALLOWED_ORIGIN</b> in Cloudflare is exactly <b>' + location.origin + '</b> (no path, no slash at the end).';
-    else if (A) why = 'The server at <b>' + A.replace(/</g, '') + '</b> answered with a problem (' + String(err.message || 'unknown').replace(/</g, '').slice(0, 120) + '). Owner: open that address directly to see the error.';
-    app.innerHTML = '<div class="wrap pad"><h1>Isaiah 3D</h1><p>The store is temporarily unavailable. Please try again soon.</p>' + (why ? '<p class="muted small" style="max-width:640px">' + why + '</p>' : '') + '</div>'; return;
+    if (err.code === 'API_TIMEOUT') why = 'The store server did not respond within 12 seconds. This usually means the server is still starting, is overloaded, or its store API is stuck. The page can be retried without refreshing.';
+    else if (!A && /\\.github\\.io$/.test(location.hostname)) why = 'This website does not know where its server is yet. Owner: add the repository variable <b>API_BASE</b> (your workers.dev address) in GitHub, then run <b>Actions → Deploy to GitHub Pages</b> again. Step 4 of GITHUB.md.';
+    else if (A && /failed to fetch|networkerror|load failed/i.test(err.message || '')) why = 'Could not reach the server at <b>' + A.replace(/</g, '') + '</b>. Check the server address and its allowed-origin setting.';
+    else if (err.message) why = 'The store server returned an error: <b>' + String(err.message).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])).slice(0, 240) + '</b>.';
+    app.innerHTML = '<div class="wrap pad"><h1>Isaiah 3D</h1><p>The store is temporarily unavailable. Please try again soon.</p>' + (why ? '<p class="muted small" style="max-width:640px">' + why + '</p>' : '') + '<button type="button" class="btn primary" id="retry-store">Try again</button></div>';
+    $('#retry-store')?.addEventListener('click', () => { const b = $('#retry-store'); if (b) { b.disabled = true; b.textContent = 'Retrying…'; } boot(); });
+    return;
   }
   shell(); await route(); fx.start();
   if (sessionStorage.getItem('i3d_edit')) import('./editor.js').then((m) => m.mountEditor());
