@@ -153,7 +153,35 @@ export default {
       path.startsWith('/p/');
 
     if (!dynamicRoute && env.ASSETS) {
-      const assetResponse = await env.ASSETS.fetch(request);
+      const retryable = request.method === 'GET' || request.method === 'HEAD';
+      let assetResponse;
+      try {
+        assetResponse = await env.ASSETS.fetch(request);
+      } catch (error) {
+        if (!retryable || request.signal.aborted) throw error;
+        console.error('Isaiah 3D asset request failed; retrying once:', error?.message || error);
+        try {
+          assetResponse = await env.ASSETS.fetch(request);
+        } catch (retryError) {
+          console.error('Isaiah 3D asset retry failed:', retryError?.message || retryError);
+          return new Response('Isaiah 3D assets are temporarily unavailable. Please reload the page.', {
+            status: 503,
+            headers: {
+              'Content-Type': 'text/plain; charset=utf-8',
+              'Cache-Control': 'no-store',
+              'Retry-After': '5',
+            },
+          });
+        }
+      }
+      if (retryable && assetResponse.status >= 500) {
+        try {
+          const retryResponse = await env.ASSETS.fetch(request);
+          if (retryResponse.status < 500) assetResponse = retryResponse;
+        } catch (retryError) {
+          console.error('Isaiah 3D asset response retry failed:', retryError?.message || retryError);
+        }
+      }
       if (assetResponse.status !== 404) return assetResponse;
     }
 
