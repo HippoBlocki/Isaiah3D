@@ -37,6 +37,10 @@ assert.equal(multiPart.t.heads, 3);
 assert.equal(multiPart.t.legs, 6);
 assert.equal(multiPart.t.wings, 2);
 
+const adjectiveParts = check('Create a six-legged, two-headed dragon', {});
+assert.equal(adjectiveParts.t.legs, 6, 'Hyphenated six-legged modifier must preserve its count');
+assert.equal(adjectiveParts.t.heads, 2, 'Hyphenated two-headed modifier must preserve its count');
+
 const castle = check('Create a very tall castle with two towers', {});
 assert.equal(castle.arch, 'building');
 assert.equal(castle.t.towers, 2);
