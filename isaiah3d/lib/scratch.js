@@ -587,7 +587,7 @@ function generate(text, lessons = []) {
   }
   /* Multiple subjects normally stand side by side. For "A under B", B is
      built first and A is placed in front of its lower section as one scene. */
-  const underLayout = bp.relation === 'under' && built.length === 2;
+  const underLayout = bp.relation === 'under' && built.length >= 2;
   const onLayout = bp.relation === 'on' && built.length === 2;
   const holdingLayout = bp.relation === 'holding' && built.length > 1;
   const eatingLayout = bp.relation === 'eating' && built.length > 1;
@@ -601,7 +601,7 @@ function generate(text, lessons = []) {
   let parts = [], cuts = [], radius = 0, needsBase = false, zoff = 0; const gap = 7;
   built.forEach((r, i) => {
     let shiftX = 0, shiftZ = 0, transform = null;
-    if (faceToFaceLayout) {
+    if (faceToFaceLayout && i < 2) {
       const sourceBounds = boundsOfParts(r.o.P);
       const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
       const targetCenterX = (i - (built.length - 1) / 2) * fightSpacing;
@@ -616,7 +616,7 @@ function generate(text, lessons = []) {
       const turn = i % 2 === 1;
       transform = (part) => placeScaled(part, scale, dx, dy, dz, turn, centerX, turn, centerZ);
       interactionScales[i] = scale;
-    } else if (chasingLayout) {
+    } else if (chasingLayout && i === 1) {
       const sourceBounds = boundsOfParts(r.o.P);
       const centerX = (sourceBounds[0] + sourceBounds[3]) / 2;
       const targetCenterX = (i - (built.length - 1) / 2) * (Math.max(24, ...built.map((item) => {
@@ -628,7 +628,7 @@ function generate(text, lessons = []) {
       const dz = -centerZ;
       transform = (part) => placeScaled(part, 1, dx, dy, dz);
       interactionScales[i] = 1;
-    } else if (onLayout && i > 0) {
+    } else if (onLayout && i === 1) {
       const support = boundsOfParts(built[0].o.P);
       const source = boundsOfParts(r.o.P);
       const supportWidth = Math.max(1, support[3] - support[0]);
@@ -647,7 +647,7 @@ function generate(text, lessons = []) {
         target[1] - ((source[1] + source[4]) / 2) * scale,
         target[2] - ((source[2] + source[5]) / 2) * scale);
       interactionScales[i] = scale;
-    } else if (holdingLayout && i > 0) {
+    } else if (holdingLayout && i === 1) {
       const main = built[0].o.A || {};
       const fallback = [main.front || 8, main.torsoY || 26, main.side || 8];
       const anchor = (i === 1 ? main.hand : main.hand2) || main.hand || fallback;
@@ -661,7 +661,7 @@ function generate(text, lessons = []) {
       const target = [anchor[0] + 3 + extra * 10, anchor[1] + 4.5 + (extra % 2) * 3, anchor[2] + (anchor[2] >= 0 ? 3 : -3) + extra * 5];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
-    } else if (eatingLayout && i > 0) {
+    } else if (eatingLayout && i === 1) {
       const main = built[0].o.A || {};
       const head = main.head || [main.front || 8, main.top || 30, 0];
       const hr = main.hr || 7;
@@ -676,7 +676,7 @@ function generate(text, lessons = []) {
       const target = [mouth[0] + mouthDirection * (foodHalfX - 3.5), mouth[1], (mouth[2] || 0) + (i - 1) * Math.max(5, hr * .85)];
       transform = (part) => placeScaled(part, scale, target[0] - center[0] * scale, target[1] - center[1] * scale, target[2] - center[2] * scale);
       interactionScales[i] = scale;
-    } else if (ridingLayout && i > 0) {
+    } else if (ridingLayout && i === 1) {
       const main = built[0].o.A || {};
       const back = main.back || [main.backX || -10, main.torsoY || 24, 0];
       const sourceBounds = boundsOfParts(r.o.P);
@@ -693,7 +693,7 @@ function generate(text, lessons = []) {
       /* Keep the primary subject at its authored origin. All secondary subjects
          are positioned from its unshifted hand, mouth, or seat anchors. */
       shiftX = 0; shiftZ = 0;
-    } else if (underLayout) {
+    } else if (underLayout && i === 1) {
       if (i === 1) shiftX = Math.max(12, Math.min(20, (built[0].o.A?.radius || 18) * .62));
     } else {
       let lo = 1e9, hi = -1e9;
