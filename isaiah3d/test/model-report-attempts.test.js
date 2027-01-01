@@ -134,3 +134,16 @@ test('keeps all candidate corrections distinct and within the prompt limit after
     assert.doesNotMatch(plan.prompt, /oversized|huge|extra large/i);
   }
 });
+
+test('a short tail gets lengthened without a contradictory generic size correction', () => {
+  const plan = correctionPlan(
+    'Create a dragon',
+    'The dragon is missing its wings and the tail is too short.',
+    1,
+    baseline,
+    0
+  );
+  assert.ok(plan.directives.includes('long curved tail'));
+  assert.ok(!plan.directives.includes('larger more visible tails'));
+  assert.ok(!plan.directives.includes('smaller more compact tails'));
+});
