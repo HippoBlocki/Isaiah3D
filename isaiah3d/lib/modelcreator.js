@@ -8,7 +8,9 @@ const crypto = require('crypto');
 const scratch = require('./scratch');
 const language = require('./shared-vocabulary');
 const designSafety = require('./design-safety');
-const aiBrain = require('./ai-brain');
+// Load the AI brain only when needed. It imports modules that use core.js,
+// so eager loading here would create a core -> modelcreator -> ai-brain -> core cycle.
+const getAiBrain = () => require('./ai-brain');
 
 let Q = null, cache = null, ver = 0; const memo = new Map();
 const J = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
@@ -85,7 +87,7 @@ function hasPhysicalNoun(entry) {
 async function resolvePrompt(prompt) {
   const text = String(prompt || '');
   if (designSafety.isRestrictedPrompt(text)) return { blocked: true };
-  const understood = aiBrain.designPrompt(text);
+  const understood = getAiBrain().designPrompt(text);
   if (designSafety.isRestrictedPrompt(understood)) return { blocked: true };
   const parsed = scratch.understand(understood, lessons()).bp;
   const hasSubject = Array.isArray(parsed.subjects) && parsed.subjects.length > 0;
@@ -271,7 +273,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
 
 /** Builds the parts for a description (from scratch). `draft` lets the owner preview an unsaved lesson. */
 function build(prompt, draft) {
-  prompt = aiBrain.designPrompt(String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim());
+  prompt = getAiBrain().designPrompt(String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim());
   const learned = lessons(true);
   const L = draft ? [{ ...draft, id: 0 }].concat(learned) : learned;
   // Include the live lesson snapshot in the memo key so a newly approved
