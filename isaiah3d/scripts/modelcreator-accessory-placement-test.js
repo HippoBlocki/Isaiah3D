@@ -109,16 +109,19 @@ const legShield = scratch.generate('Create a dog with a shield on its leg', []);
 assert.deepEqual(legShield.blueprint.accPositions, ['leg'], 'Leg placement must resolve to a leg anchor');
 assertOnePrintableMesh(legShield, 'Dog with leg-mounted shield');
 
-const leftGrip = scratch.generate('Create a person holding a sword in his left hand', []);
-assert.equal(leftGrip.unknown.length, 0, 'Left-hand grip wording must be understood');
-assert.deepEqual(leftGrip.blueprint.acc, ['sword'], 'Left-hand grip must retain one sword');
-assert.equal(leftGrip.blueprint.accPlacements[0].handSide, 'left', 'Sword must retain explicit left-hand intent');
-assert.equal(leftGrip.blueprint.accPlacements[0].at, 'hand2', 'Left-hand sword must use the second hand anchor');
-assertOnePrintableMesh(leftGrip, 'Person holding a sword in the left hand');
+const leftHandFlower = scratch.generate('Create a person holding a flower in his left hand', []);
+assert.equal(leftHandFlower.unknown.length, 0, 'Left-hand decorative placement wording must be understood');
+assert.deepEqual(leftHandFlower.blueprint.acc, ['flower'], 'Left-hand placement must retain the flower accessory');
+assert.equal(leftHandFlower.blueprint.accPlacements[0].handSide, 'left', 'Flower must retain explicit left-hand intent');
+assert.equal(leftHandFlower.blueprint.accPlacements[0].at, 'hand2', 'Left-hand flower must use the second hand anchor');
+assertOnePrintableMesh(leftHandFlower, 'Person holding a flower in the left hand');
 
-const rightGrip = scratch.generate('Create a person holding a shield in his right hand', []);
-assert.equal(rightGrip.blueprint.accPlacements[0].handSide, 'right', 'Shield must retain explicit right-hand intent');
-assert.equal(rightGrip.blueprint.accPlacements[0].at, 'hand', 'Right-hand shield must use the primary hand anchor');
+const rightHandBalloon = scratch.generate('Create a person holding a balloon in his right hand', []);
+assert.equal(rightHandBalloon.unknown.length, 0, 'Right-hand decorative placement wording must be understood');
+assert.deepEqual(rightHandBalloon.blueprint.acc, ['balloon'], 'Right-hand placement must retain the balloon accessory');
+assert.equal(rightHandBalloon.blueprint.accPlacements[0].handSide, 'right', 'Balloon must retain explicit right-hand intent');
+assert.equal(rightHandBalloon.blueprint.accPlacements[0].at, 'hand', 'Right-hand balloon must use the primary hand anchor');
+assertOnePrintableMesh(rightHandBalloon, 'Person holding a balloon in the right hand');
 
 const badgeOverCape = scratch.generate('Create a dog wearing a cape with a badge over the cape', []);
 assert.equal(badgeOverCape.unknown.length, 0, 'Layered accessory wording must be understood');
