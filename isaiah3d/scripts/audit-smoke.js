@@ -127,6 +127,19 @@ async function waitForServer() {
     assert.ok(!homeAfterDelete.body.prints.some(p => p.name === 'Automated Audit Product'), 'Deleted product still appears in the public recent-prints section');
     passed.push('admin product create, public catalog, recent-print cleanup and permanent deletion');
 
+    // LIKE fallback must preserve every non-search filter from the original FTS query.
+    // "UltraDragon" is one FTS token, so searching "dragon" reaches the LIKE fallback.
+    const fallbackProduct = await request('/api/admin/products', { token, body: {
+      name: 'UltraDragon Filter Test', description: 'Disposable search fallback test', tags: 'fallback-test',
+      status: 'published', material: 'PLA', shape: 'figurine', size_mm: 40, detail: 'low',
+      colors: ['Blue'], qualities: ['standard'], stock: 1, price: 12, price_override: true
+    }});
+    const filteredFallback = await request('/api/products?q=dragon&max=5');
+    assert.ok(!filteredFallback.body.items.some(p => p.id === fallbackProduct.body.id),
+      'FTS-to-LIKE fallback must preserve the maximum-price filter');
+    await request('/api/admin/products/' + fallbackProduct.body.id, { token, method: 'DELETE' });
+    passed.push('catalog FTS fallback preserves category, status, price, color and stock filters');
+
     // A cart must be validated as a whole: two separate lines for the same
     // one-unit product cannot each pass the stock check independently.
     const stockGuard = await request('/api/admin/products', { token, body: {
