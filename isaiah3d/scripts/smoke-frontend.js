@@ -12,6 +12,16 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 
 if (packageJson.scripts?.deploy !== 'npm run build:gen && npm run test:frontend && wrangler deploy') {
   throw new Error('Deployment safety check failed: npm run deploy must rebuild assets and pass frontend smoke tests before Wrangler deploys.');
 }
+const dockerfile = fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8');
+const dockerCopy = dockerfile.indexOf('COPY . .');
+const dockerInstall = dockerfile.indexOf('RUN npm ci');
+const dockerBuild = dockerfile.indexOf('npm run build:gen');
+const dockerSmoke = dockerfile.indexOf('npm run test:frontend');
+const dockerPrune = dockerfile.indexOf('npm prune --omit=dev --ignore-scripts');
+if (dockerCopy < 0 || dockerInstall < dockerCopy || dockerBuild < dockerInstall
+    || dockerSmoke < dockerBuild || dockerPrune < dockerSmoke) {
+  throw new Error('Container deployment safety check failed: Fly images must copy the bundled sources, build and smoke-test assets, then prune development tools.');
+}
 const required = [
   'index.html', 'style.css', 'skin.css', 'theme-css.js', 'compute.js', 'app.js',
   'admin.js', 'modelcreator-ui.js', 'app-feedback.js', 'util.js', 'sitefx.js', 'admin-feedback.js',
