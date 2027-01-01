@@ -38,8 +38,21 @@ function startServerOnce(ctx) {
       const app = mod.default || mod;
 
       await new Promise((resolve, reject) => {
-        const server = app.listen(3000, () => resolve(server));
-        server.once('error', reject);
+        const server = app.listen(3000);
+        const timer = setTimeout(() => {
+          const error = new Error('Isaiah 3D HTTP listener did not become ready within 10 seconds.');
+          server.close(() => {});
+          reject(error);
+        }, 10000);
+        server.once('listening', () => {
+          clearTimeout(timer);
+          resolve(server);
+        });
+        server.once('error', (error) => {
+          clearTimeout(timer);
+          server.close(() => {});
+          reject(error);
+        });
       });
 
       return app;
