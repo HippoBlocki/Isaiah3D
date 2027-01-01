@@ -110,6 +110,9 @@ export class Store extends DurableObject {
   }
 
   async fetch(request) {
+    // Keep generated sitemap, canonical, QR, and email links on the public host
+    // that received this request instead of falling back to localhost in Workers.
+    globalThis.__BASE_URL = new URL(request.url).origin;
     if (!this.isPrimary) {
       return Response.json({ error: 'Not found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
