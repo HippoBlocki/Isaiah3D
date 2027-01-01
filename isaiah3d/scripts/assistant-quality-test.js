@@ -81,4 +81,35 @@ for (const question of [
   assert.match(res.reply, /not a connected general-purpose AI model/i, question);
 }
 
+
+/* Difficult-question coverage: answer every relevant FAQ topic, without confusing
+   an unrelated word such as "support" with 3D-print support structures. */
+res = result();
+assert.equal(assistant.faq(
+  'Can I use PLA outdoors, is it food safe, and will it be strong enough for a phone stand?',
+  res
+), true);
+assert.match(res.reply, /Outdoor suitability depends/i);
+assert.match(res.reply, /Do not assume an ordinary FDM print is food-safe/i);
+assert.match(res.reply, /cannot give a safe weight rating/i);
+assert.ok((res.reply.match(/\\n\\n/g) || []).length >= 2, 'Multi-topic answer should keep the topics separate');
+
+res = result();
+assert.equal(assistant.faq('The website support team has not replied yet.', res), false,
+  'Generic customer-support wording must not trigger slicer-support advice');
+
+res = result();
+assert.equal(assistant.faq('My order arrived damaged and the print broke.', res), false,
+  'Order damage must be routed to order support, not generic strength advice');
+
+res = result();
+assert.equal(assistant.faq('Can I use PETG outdoors and do I need supports for an overhang?', res), true);
+assert.match(res.reply, /Outdoor suitability depends/i);
+assert.match(res.reply, /temporary structures/i);
+
+res = result();
+assert.equal(assistant.faq('Is the AI assistant free, and does that mean the physical print is free?', res), true);
+assert.match(res.reply, /free to use/i);
+assert.match(res.reply, /physical print free/i);
+
 console.log('Assistant quality regression tests passed.');
