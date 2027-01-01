@@ -6,12 +6,22 @@ export const money = (c) => '$' + ((Number(c) || 0) / 100).toFixed(2);
 export const mins = (m) => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h ${r} min` : `${r} min`; };
 export const fmtDate = (d) => { if (!d) return '—'; const x = new Date(String(d).length === 10 ? d + 'T12:00:00' : d); return x.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); };
 
-export async function api(path, { method, body } = {}) {
+export async function api(path, { method, body, signal, timeoutMs } = {}) {
   const m = method || (body !== undefined ? 'POST' : 'GET');
-  const r = await fetch('/api' + path, { method: m, credentials: 'same-origin', headers: m === 'GET' ? {} : { 'Content-Type': 'application/json' }, body: body !== undefined ? JSON.stringify(body) : undefined });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Please try again.'), { status: r.status });
-  return j;
+  const controller = timeoutMs > 0 && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(new DOMException('The request timed out.', 'TimeoutError')), timeoutMs) : null;
+  const requestSignal = signal || controller?.signal;
+  try {
+    const r = await fetch('/api' + path, { method: m, credentials: 'same-origin', headers: m === 'GET' ? {} : { 'Content-Type': 'application/json' }, body: body !== undefined ? JSON.stringify(body) : undefined, ...(requestSignal ? { signal: requestSignal } : {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error([j.error || 'Something went wrong. Please try again.', j.detail].filter(Boolean).join(' — ')), { status: r.status, detail: j.detail });
+    return j;
+  } catch (error) {
+    if (controller?.signal.aborted && !signal) throw Object.assign(new Error('The server took too long to respond. Please try again.'), { code: 'API_TIMEOUT' });
+    throw error;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 export async function apiPage(path) {
   const r = await fetch('/api' + path, { credentials: 'same-origin' });
