@@ -11,7 +11,7 @@ const pub = path.join(root, 'public');
 const required = [
   'index.html', 'style.css', 'skin.css', 'theme-css.js', 'compute.js', 'app.js',
   'admin.js', 'modelcreator-ui.js', 'app-feedback.js', 'util.js', 'sitefx.js', 'admin-feedback.js',
-  'admin.js', 'viewer.js', 'editor.js', 'modelcreator-ui-feedback.js',
+  'viewer.js', 'editor.js', 'modelcreator-ui-feedback.js',
   'gen-worker.js', 'vendor/three.module.js', 'english-lexicon.json',
   'fonts/inter-latin-400-normal.woff2', 'fonts/inter-latin-500-normal.woff2',
   'fonts/inter-latin-600-normal.woff2', 'fonts/inter-latin-700-normal.woff2',
@@ -44,9 +44,14 @@ if (!appSource.includes('async function safeNavigate()')
     || !appSource.includes('id="route-retry"')) {
   throw new Error('Route recovery check failed: lazy-loaded page errors must show a retry option.');
 }
+const storageAccessLines = appSource.split('\\n').filter((line) =>
+  line.includes('sessionStorage.getItem(')
+  || line.includes('sessionStorage.setItem(')
+  || line.includes('sessionStorage.removeItem(')
+);
 if (!appSource.includes('const safeSessionGet =')
     || !appSource.includes('const safeSessionSet =')
-    || /(?<!window\\.)sessionStorage\\.(?:getItem|setItem|removeItem)\\(/.test(appSource)) {
+    || storageAccessLines.some((line) => !line.includes('window.sessionStorage.'))) {
   throw new Error('Startup storage check failed: browser storage access must be guarded when privacy settings block sessionStorage.');
 }
 
@@ -60,11 +65,12 @@ function replaceExactly(source, from, to, label) {
 }
 const adminSource = fs.readFileSync(path.join(pub, 'admin.js'), 'utf8');
 const modelCreatorSource = fs.readFileSync(path.join(pub, 'modelcreator-ui.js'), 'utf8');
-const expectedApp = '/* Versioned customer entry for the automatic model feedback loop. */\\n'
+const newline = String.fromCharCode(10);
+const expectedApp = '/* Versioned customer entry for the automatic model feedback loop. */' + newline
   + replaceExactly(appSource, "import('./admin.js')", "import('./admin-feedback.js')", 'customer admin import');
-const expectedAdmin = '/* Versioned admin entry for the automatic model feedback loop. */\\n'
+const expectedAdmin = '/* Versioned admin entry for the automatic model feedback loop. */' + newline
   + replaceExactly(adminSource, "import('./modelcreator-ui.js')", "import('./modelcreator-ui-feedback.js')", 'admin Model Creator import');
-const expectedModelCreator = '/* Versioned Model Creator module for the automatic model feedback loop. */\\n' + modelCreatorSource;
+const expectedModelCreator = '/* Versioned Model Creator module for the automatic model feedback loop. */' + newline + modelCreatorSource;
 for (const [file, expected] of [
   ['app-feedback.js', expectedApp],
   ['admin-feedback.js', expectedAdmin],
