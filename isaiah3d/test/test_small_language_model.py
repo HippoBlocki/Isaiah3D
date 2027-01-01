@@ -29,9 +29,9 @@ class SmallLanguageModelTests(unittest.TestCase):
         self.assertGreaterEqual(counts["test"], 56)
         prompts = {row["prompt"] for row in rows if row["split"] == "train"}
         self.assertIn("What causes ocean tides?", prompts)
-        self.assertIn("What is opportunity cost?", prompts)
+        self.assertIn("What is a cooperative business?", prompts)
         self.assertTrue(any("second-largest distinct number" in prompt for prompt in prompts))
-        self.assertTrue(any("correlation" in prompt.lower() for prompt in prompts))
+        self.assertTrue(any("confounding variable" in prompt.lower() for prompt in prompts))
 
     def test_expanded_validation_and_test_sets_have_distinct_prompts(self):
         rows = load_corpus()
