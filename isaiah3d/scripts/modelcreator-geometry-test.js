@@ -478,6 +478,10 @@ assert.ok(dogCapeParts.filter(p => p[0] === 'k').length >= 10, 'The lightning bo
 const dogCapeBounds = boundsForModel({ parts: dogCapeParts });
 assert.ok(dogCapeBounds[0] > -25, 'The cape must stop before the dog tail instead of being attached at the tail tip');
 assert.ok(dogCapeBounds[3] > 4, 'The cape must reach the shoulder/back attachment area');
+const dogCapeMesh = buildMesh({ parts: superDog.parts, cuts: superDog.cuts, shape: 'scratch', tier: 'low', profile: superDog.blueprint });
+assert.ok(dogCapeMesh.length > 0, 'The dog cape and lightning bolt must generate a printable mesh');
+assert.equal(meshComponentSizes(dogCapeMesh).length, 1, 'The cape, emblem, and dog must form one connected printable mesh');
+fs.writeFileSync('/tmp/modelcreator-dog-cape-lightning.png', render.renderPng(dogCapeMesh, { color: '#2f6bff', yaw: 0.7, pitch: 0.32, size: 520, stage: true }));
 
 const dogPack = scratch.generate('Create a dog wearing a backpack on its back', []);
 assert.equal(dogPack.unknown.length, 0, 'A dog wearing a backpack must be fully understood');
@@ -495,6 +499,9 @@ const dogPackParts = dogPack.parts.filter((part) => {
 const dogPackBounds = boundsForModel({ parts: dogPackParts });
 assert.ok(dogPackBounds[1] >= 30, "The backpack must sit on the dog's upper back rather than near the tail or underneath the body");
 assert.ok(dogPackBounds[0] > -26, 'The backpack must not be placed at the tail tip');
+const dogPackMesh = buildMesh({ parts: dogPack.parts, cuts: dogPack.cuts, shape: 'scratch', tier: 'low', profile: dogPack.blueprint });
+assert.ok(dogPackMesh.length > 0, 'The dog backpack must generate a printable mesh');
+assert.equal(meshComponentSizes(dogPackMesh).length, 1, 'The backpack and dog must form one connected printable mesh');
 
 const crabBounds=boundsForModel(detailedCrab);
 assert.ok(crabBounds[5]-crabBounds[2] > (crabBounds[3]-crabBounds[0])*.8, 'Crab silhouette must be broad across its shell, not a long generic insect body');
