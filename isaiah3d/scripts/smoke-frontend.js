@@ -34,9 +34,9 @@ for (const [, asset] of html.matchAll(/(?:src|href)="\/([^"]+)"/g)) {
 
 const appSource = fs.readFileSync(path.join(pub, 'app.js'), 'utf8');
 if (!appSource.includes('async function safeNavigate()')
-    || !appSource.includes("window.addEventListener('hashchange', () => { void safeNavigate(); })")
+    || !appSource.includes("window.addEventListener('hashchange', safeNavigate)")
     || !appSource.includes('id="route-retry"')) {
-  throw new Error('Route recovery check failed: page navigation must show a retry option if a lazy-loaded page fails.');
+  throw new Error('Route recovery check failed: lazy-loaded page errors must show a retry option.');
 }
 
 const worker = fs.readFileSync(path.join(root, 'cf', 'worker.js'), 'utf8');
