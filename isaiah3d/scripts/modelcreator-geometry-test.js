@@ -134,7 +134,7 @@ assert.ok(browserGenSource.includes("tier: w.tier || 'high'"), 'Browser preview 
 assert.ok(artWorkerSource.includes("tier: w.tier || 'high'"), 'Server preview rendering must default to high geometric detail');
 assert.ok(RES[2] >= 180 && RES[3] >= 220, 'High and Ultra detail must use the denser geometry sampling grid');
 const computeSource = fs.readFileSync(require.resolve('../public/compute.js'), 'utf8');
-assert.ok(computeSource.includes('i3d-gen-v3'), 'Browser generation cache must be versioned so old previews cannot override updated model code');
+assert.ok(computeSource.includes("const CACHE_VERSION = 'i3d-gen-v4'") && computeSource.includes('JSON.stringify([CACHE_VERSION, job.file, job.data])'), 'Browser generation cache must include a version in its name and cache key so old previews cannot override updated model code');
 assert.ok(reportServer.includes("app.post('/api/design/report'"), 'Report submission endpoint is missing');
 const aiKbSource = fs.readFileSync(require.resolve('../lib/aikb.js'), 'utf8');
 const assistantSource = fs.readFileSync(require.resolve('../lib/assistant.js'), 'utf8');
