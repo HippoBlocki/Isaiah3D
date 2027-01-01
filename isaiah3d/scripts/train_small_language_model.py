@@ -90,6 +90,55 @@ def make_stream(rows, split, tokenizer):
     return torch.tensor(ids, dtype=torch.long)
 
 
+def make_response_examples(rows, split, tokenizer):
+    """Encode each conversation independently and mark the assistant answer boundary."""
+    if split not in VALID_SPLITS:
+        raise ValueError(f"Unknown split: {split}")
+    selected = [row for row in rows if row["split"] == split]
+    if not selected:
+        raise ValueError(f"The {split} response dataset is empty.")
+    examples = []
+    for row in selected:
+        prefix_ids = tokenizer.encode(f"User: {row['prompt']}\\nAssistant:")
+        response_ids = tokenizer.encode(" " + row["response"])
+        if response_ids:
+            examples.append((torch.tensor(prefix_ids + response_ids, dtype=torch.long), len(prefix_ids)))
+    if not examples:
+        raise ValueError(f"The {split} response dataset has no answer tokens.")
+    return examples
+
+
+def sample_response_batch(examples, block_size, batch_size, device, rng=None):
+    """Sample separate conversations and calculate loss on assistant tokens only."""
+    if block_size < 2 or batch_size < 1:
+        raise ValueError("block_size must be at least 2 and batch_size must be positive.")
+    if not examples:
+        raise ValueError("At least one encoded response example is required.")
+    chooser = rng or random
+    input_rows, target_rows = [], []
+    for _ in range(batch_size):
+        tokens, response_start = chooser.choice(examples)
+        if tokens.ndim != 1 or len(tokens) < 2 or not 0 < response_start < len(tokens):
+            raise ValueError("Each example must contain prompt context and at least one response token.")
+        target_center = chooser.randrange(response_start, len(tokens))
+        if len(tokens) <= block_size + 1:
+            context_start = 0
+        else:
+            context_start = min(max(0, target_center - block_size // 2), len(tokens) - block_size - 1)
+        stop = min(len(tokens), context_start + block_size + 1)
+        x = tokens[context_start:stop - 1].clone()
+        y = tokens[context_start + 1:stop].clone()
+        first_response_target = max(0, response_start - (context_start + 1))
+        if first_response_target:
+            y[:first_response_target] = -100
+        if y.numel() == 0 or not torch.any(y != -100):
+            raise RuntimeError("A sampled window contained no assistant-response targets.")
+        x = F.pad(x, (0, block_size - x.numel()), value=0)
+        y = F.pad(y, (0, block_size - y.numel()), value=-100)
+        input_rows.append(x)
+        target_rows.append(y)
+    return torch.stack(input_rows).to(device), torch.stack(target_rows).to(device)
+
 class Block(nn.Module):
     def __init__(self, width, heads, dropout):
         super().__init__()
@@ -139,7 +188,13 @@ class SmallLanguageModel(nn.Module):
         positions = torch.arange(idx.size(1), device=idx.device)
         x = self.token(idx) + self.position(positions)[None, :, :]
         logits = self.head(self.norm(self.blocks(x)))
-        loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), targets.reshape(-1)) if targets is not None else None
+        if targets is not None:
+            flat_targets = targets.reshape(-1)
+            if not torch.any(flat_targets != -100):
+                raise ValueError("At least one non-masked target token is required.")
+            loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), flat_targets, ignore_index=-100)
+        else:
+            loss = None
         return logits, loss
 
     @torch.no_grad()
@@ -300,7 +355,8 @@ def main():
         tokenizer.vocab_size, args.width, args.heads, args.layers, args.block_size, args.dropout
     ).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=0.01)
-    train = streams["train"]
+    train_examples = make_response_examples(rows, "train", tokenizer)
+    training_response_tokens = sum(len(tokens) - response_start for tokens, response_start in train_examples)
     eval_every = args.eval_every or max(1, args.steps // 8)
     warmup_steps = args.warmup_steps or max(1, min(100, args.steps // 20))
     warmup_steps = min(warmup_steps, args.steps)
@@ -320,9 +376,9 @@ def main():
         for group in optimizer.param_groups:
             group["lr"] = current_lr
         model.train()
-        starts = torch.randint(0, len(train) - args.block_size - 1, (args.batch_size,))
-        x = torch.stack([train[int(start):int(start) + args.block_size] for start in starts]).to(device)
-        y = torch.stack([train[int(start) + 1:int(start) + args.block_size + 1] for start in starts]).to(device)
+        x, y = sample_response_batch(
+            train_examples, args.block_size, args.batch_size, device, rng=random
+        )
         _, loss = model(x, y)
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
@@ -368,7 +424,9 @@ def main():
         "assistant_response_test_tokens": response_test_tokens,
         "test_loss": test_loss,
         "training_examples": sum(row["split"] == "train" for row in rows),
-        "training_tokens": len(train),
+        "training_tokens": sum(len(tokens) for tokens, _ in train_examples),
+        "training_response_tokens": training_response_tokens,
+        "training_loss_objective": "assistant-response-only",
         "training_steps": args.steps,
         "best_step": best_step,
         "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
@@ -385,7 +443,9 @@ def main():
         "training_steps": args.steps,
         "best_step": best_step,
         "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
-        "training_tokens": len(train),
+        "training_tokens": sum(len(tokens) for tokens, _ in train_examples),
+        "training_response_tokens": training_response_tokens,
+        "training_loss_objective": "assistant-response-only",
         "tokenizer_vocab_size": tokenizer.vocab_size,
         "tokenizer_merges": len(tokenizer.merges),
         "validation_loss": checkpoint["validation_loss"],
