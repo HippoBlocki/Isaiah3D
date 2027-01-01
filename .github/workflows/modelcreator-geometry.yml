@@ -100,6 +100,9 @@ jobs:
       - name: Test natural-language model understanding and scene relationships
         working-directory: isaiah3d
         run: node scripts/modelcreator-understanding-test.js
+      - name: Test accessory placement, hand selection, and layered badges
+        working-directory: isaiah3d
+        run: node scripts/modelcreator-accessory-placement-test.js
       - name: Test shared dictionary and slang behavior
         working-directory: isaiah3d
         run: node scripts/shared-vocabulary-test.js
