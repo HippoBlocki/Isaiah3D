@@ -8,7 +8,7 @@
     "postinstall": "node scripts/postinstall.js",
     "cf:dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "build:gen": "node scripts/build-gen.js",
+    "build:gen": "node scripts/build-gen.js && node scripts/build-feedback-assets.js",
     "test:multilingual": "node --test test/multilingual-generator.test.js",
     "test:language": "node --test test/text-normalization.test.js",
     "ai:train": "node scripts/train-intent-model.js",
