@@ -279,7 +279,7 @@ function understand(text, lessons = []) {
   applied.sort((a, b) => String(b.phrase).length - String(a.phrase).length);
   for (const L of applied.slice(0, 2)) if (L.fix_text) raw += ' ' + String(L.fix_text).toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ');
   raw = raw.replace(/\bkomodo\s+dragon\b/g, 'komodo').replace(/\bcomoto\s+dragon\b/g, 'komodo');
-  for (const [phrase, token] of CHARACTER_VOCAB.phraseAliases) {
+  for (const [phrase, token] of [...CHARACTER_VOCAB.phraseAliases, ...(MODEL_CATALOG.phraseAliases || [])]) {
     const pattern = phrase.split(/\s+/).join('\\s+');
     raw = raw.replace(new RegExp('\\b' + pattern + '\\b', 'g'), token);
   }
