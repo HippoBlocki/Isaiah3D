@@ -185,15 +185,16 @@ const GROUPS = [
 ];
 
 const SPECIES = {
-  dog:'dog', puppy:'dog', pup:'dog', hound:'dog', wolf:'wolf', coyote:'wolf',
-  cow:'cow', bull:'cow', ox:'cow', buffalo:'cow', bison:'cow', sheep:'sheep', lamb:'sheep', goat:'goat', ram:'sheep',
-  camel:'camel', llama:'camel', alpaca:'camel', crocodile:'crocodile', alligator:'crocodile', croc:'crocodile', triceratops:'triceratops',
-  horse:'horse', donkey:'donkey', pony:'horse', stallion:'horse', mare:'horse', foal:'horse', mustang:'horse', zebra:'horse',
-  elephant:'elephant', mammoth:'elephant', giraffe:'giraffe', rabbit:'rabbit', bunny:'rabbit', hare:'rabbit', jackrabbit:'rabbit', cottontail:'rabbit',
-  bear:'bear', panda:'bear', koala:'bear', grizzly:'bear', polarbear:'bear', blackbear:'bear', brownbear:'bear', sunbear:'bear', slothbear:'bear',
-  turtle:'turtle', tortoise:'turtle', terrapin:'turtle', pig:'pig', hog:'pig', boar:'pig', warthog:'pig',
-  deer:'deer', elk:'deer', moose:'deer', reindeer:'deer', caribou:'deer', stag:'deer', fawn:'deer',
-  fox:'fox', lynx:'cat', cougar:'lion', panther:'lion', jaguar:'lion', cheetah:'lion', leopard:'lion', tiger:'lion', ocelot:'cat', serval:'cat', bobcat:'cat', cat:'cat', lion:'lion', dragon:'dragon', wyvern:'dragon', drake:'dragon',
+  // Exact synonyms and life-stage names reuse the closest dedicated anatomy builder.
+  dog:'dog', puppy:'dog', pup:'dog', hound:'dog', pooch:'dog', wolf:'wolf', coyote:'wolf', timberwolf:'wolf', greywolf:'wolf', graywolf:'wolf',
+  cow:'cow', bull:'cow', ox:'cow', buffalo:'cow', bison:'cow', calf:'cow', heifer:'cow', steer:'cow', sheep:'sheep', lamb:'sheep', ewe:'sheep', ram:'sheep', goat:'goat', kid:'goat',
+  camel:'camel', dromedary:'camel', bactriancamel:'camel', llama:'camel', alpaca:'camel', crocodile:'crocodile', alligator:'crocodile', croc:'crocodile', caiman:'crocodile', gharial:'crocodile', triceratops:'triceratops',
+  horse:'horse', donkey:'donkey', pony:'horse', stallion:'horse', mare:'horse', foal:'horse', colt:'horse', filly:'horse', mustang:'horse',
+  elephant:'elephant', mammoth:'elephant', giraffe:'giraffe', giraffecalf:'giraffe', rabbit:'rabbit', bunny:'rabbit', hare:'rabbit', jackrabbit:'rabbit', cottontail:'rabbit', kit:'rabbit',
+  bear:'bear', panda:'bear', koala:'bear', grizzly:'bear', polarbear:'bear', blackbear:'bear', brownbear:'bear', sunbear:'bear', slothbear:'bear', cub:'bear',
+  turtle:'turtle', tortoise:'turtle', terrapin:'turtle', pig:'pig', hog:'pig', boar:'pig', warthog:'pig', piglet:'pig', sow:'pig',
+  deer:'deer', elk:'deer', moose:'deer', reindeer:'deer', caribou:'deer', stag:'deer', fawn:'deer', buck:'deer', doe:'deer',
+  fox:'fox', redfox:'fox', arcticfox:'fox', fennecfox:'fox', lynx:'cat', cougar:'lion', puma:'lion', panther:'lion', jaguar:'lion', cheetah:'lion', leopard:'lion', tiger:'lion', ocelot:'cat', serval:'cat', bobcat:'cat', housecat:'cat', kitten:'cat', tomcat:'cat', cat:'cat', lion:'lion', lioness:'lion', dragon:'dragon', wyvern:'dragon', drake:'dragon',
   platypus:'platypus', sloth:'sloth', raccoon:'raccoon', otter:'otter', beaver:'beaver', capybara:'capybara',
   owl:'owl', penguin:'penguin', peacock:'peacock', flamingo:'flamingo', eagle:'eagle', hawk:'eagle', falcon:'eagle', parrot:'parrot', macaw:'parrot', cockatoo:'parrot', budgie:'parrot', duck:'duck', goose:'duck', swan:'duck',
   shark:'shark', hammerhead:'shark', thresher:'shark', sawfish:'shark', dolphin:'dolphin', whale:'whale', orca:'whale', narwhal:'whale', beluga:'whale', octopus:'octopus', squid:'squid', jellyfish:'jellyfish', seahorse:'seahorse', stingray:'stingray', manta:'stingray',
