@@ -92,7 +92,7 @@ assert.equal(assistant.faq(
 assert.match(res.reply, /Outdoor suitability depends/i);
 assert.match(res.reply, /Do not assume an ordinary FDM print is food-safe/i);
 assert.match(res.reply, /cannot give a safe weight rating/i);
-assert.ok((res.reply.match(/\\n\\n/g) || []).length >= 2, 'Multi-topic answer should keep the topics separate');
+assert.ok((res.reply.match(/\n\n/g) || []).length >= 2, 'Multi-topic answer should keep the topics separate');
 
 res = result();
 assert.equal(assistant.faq('The website support team has not replied yet.', res), false,
@@ -106,6 +106,12 @@ res = result();
 assert.equal(assistant.faq('Can I use PETG outdoors and do I need supports for an overhang?', res), true);
 assert.match(res.reply, /Outdoor suitability depends/i);
 assert.match(res.reply, /temporary structures/i);
+
+res = result();
+assert.equal(assistant.faq('Is the AI assistant free, and does that mean the physical print is free?', res), true);
+assert.match(res.reply, /free to use/i);
+assert.match(res.reply, /physical print free/i);
+
 
 res = result();
 assert.equal(assistant.faq('Is the AI assistant free, and does that mean the physical print is free?', res), true);
