@@ -115,4 +115,58 @@ check('Create a dragon that fights with a robot', { relation: 'fighting', subjec
 check('Create a dog looking toward a cat', { relation: 'facing', subjects: ['dog', 'cat'] });
 check('Create a child sitting astride a horse', { relation: 'riding', subjects: ['horse', 'child'] });
 
+
+// Complicated prompts must preserve the main action while retaining every
+// additional subject, count, accessory, and recognized descriptive word.
+const detailedDragon = check(
+  'Create a tiny purple dragon with three heads, four wings, six legs, a curled tail, and a wizard hat',
+  { relation: '', subjects: ['dragon'] }
+);
+assert.equal(detailedDragon.t.heads, 3);
+assert.equal(detailedDragon.t.wings, 4);
+assert.equal(detailedDragon.t.legs, 6);
+assert.equal(detailedDragon.t.tail, 'curl');
+assert.ok(detailedDragon.acc.some((item) => item.kind === 'hat'));
+
+const layeredScene = check(
+  'Make a friendly robot holding a small dragon while standing beside a tall castle with two towers',
+  { relation: 'holding', subjects: ['robot', 'dragon', 'castle'] }
+);
+assert.equal(layeredScene.unknown.length, 0);
+assert.equal(layeredScene.t.towers, 2);
+
+const multiAction = check(
+  'Create a dog looking toward a cat while holding a bone',
+  { relation: 'facing', subjects: ['dog', 'cat'] }
+);
+assert.ok(multiAction.acc.some((item) => item.kind === 'bone'));
+assert.equal(multiAction.unknown.length, 0);
+
+const riderScene = check(
+  'Create a child sitting astride a horse with a saddle, while a dog runs beside them',
+  { relation: 'riding', subjects: ['child', 'horse', 'dog'] }
+);
+assert.ok(riderScene.acc.some((item) => item.kind === 'saddle'));
+assert.equal(riderScene.unknown.length, 0);
+
+const chasingScene = check(
+  'Create a fox running after a rabbit beneath a tree, with a mushroom next to the tree',
+  { relation: 'chasing', subjects: ['fox', 'rabbit', 'tree', 'mushroom'] }
+);
+assert.equal(chasingScene.unknown.length, 0);
+
+const detailedCastle = check(
+  'Build a tall castle with four towers, twelve windows, two doors, and a flag on top',
+  { relation: '', subjects: ['castle'] }
+);
+assert.equal(detailedCastle.t.towers, 4);
+assert.equal(detailedCastle.t.windows, 12);
+assert.equal(detailedCastle.t.doors, 2);
+assert.ok(detailedCastle.acc.some((item) => item.kind === 'flag'));
+
+const saddleModel = scratch.generate('Create a child riding a horse with a saddle');
+assert.ok(saddleModel.blueprint.acc.includes('saddle'));
+assert.equal(saddleModel.unknown.length, 0);
+assert.ok(saddleModel.how.some((line) => /saddle/i.test(line)));
+
 console.log('Model Creator natural-language understanding tests passed.');
