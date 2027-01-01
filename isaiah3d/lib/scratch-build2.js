@@ -496,7 +496,76 @@ function accessory(o, bp, a, i) {
   else if (a.kind === 'hood') o.e(hx, hy - hr * .8, 0, hr * 1.18, hr * 1.18, hr * 1.18);
   else if (a.kind === 'glasses') { const f = (A.head ? A.head[0] : 0) + hr * .85, y = A.head ? A.head[1] + hr * .22 : hy - 3; for (const z of [1, -1]) o.ring(f, y, z * hr * .4, hr * .3, .5, 8, 'yz', 1.6); o.k([f + .5, y + .3, -hr * .12], [f + .5, y + .3, hr * .12], .6, .6); }
   else if (a.kind === 'bow') { for (const z of [1, -1]) o.e(hx, hy + .5, z * hr * .6, hr * .6, hr * .45, hr * .55); o.e(hx, hy + .5, 0, hr * .25, hr * .25, hr * .25); }
-  else if (a.kind === 'cape') { const bx = (A.backX || -8), by = (A.backY || 20), h = Math.max(14, (A.top || 40) * .5); o.w([bx + 3, by + h * .5, hr * .9], [bx - 6, 3, hr * 2.0], [bx - 6, 3, -hr * 2.0], 1.8); o.w([bx + 3, by + h * .5, hr * .9], [bx + 3, by + h * .5, -hr * .9], [bx - 6, 3, -hr * 2.0], 1.8); }
+  else if (a.kind === 'cape') {
+    if (bp.arch === 'quad') {
+      // Quadrupeds run along +X (head) to -X (tail). Anchor the cape at
+      // the upper shoulder/back and let it drape along the two body sides.
+      // Do not use A.backX here: on many animals that value is the tail tip.
+      const back = A.back || [0, A.backY || 24, 0];
+      const rx = Math.max(18, Math.abs(A.rx || 26));
+      const rz = Math.max(8, Math.abs(A.rz || 12));
+      const frontX = back[0] + rx * .34;
+      const rearX = back[0] - rx * .52;
+      const shoulderY = back[1] - 1;
+      const rearY = back[1] - rz * .46;
+      const innerZ = rz * .62;
+      const outerZ = rz * 1.22;
+      const lowerBackY = Math.max(7, back[1] - rz * 1.28);
+      const lowerFrontY = Math.max(lowerBackY + 2, back[1] - rz * .94);
+      // Two connected panels lie over the dorsal back, then wrap down each side.
+      o.w([frontX, shoulderY, -innerZ], [frontX, shoulderY, innerZ], [rearX, rearY, innerZ], 2);
+      o.w([frontX, shoulderY, -innerZ], [rearX, rearY, innerZ], [rearX, rearY, -innerZ], 2);
+      for (const side of [1, -1]) {
+        const shoulder = [frontX, shoulderY, side * innerZ];
+        const rear = [rearX, rearY, side * innerZ];
+        const lowerRear = [rearX - 1, lowerBackY, side * outerZ];
+        const lowerFront = [frontX - 2, lowerFrontY, side * outerZ];
+        o.w(shoulder, rear, lowerRear, 2);
+        o.w(shoulder, lowerRear, lowerFront, 2);
+      }
+      if (bp.features?.lightningBolt) {
+        // A raised zig-zag follows the outside of each cape panel, not the dog's tail.
+        const bolt = [
+          [frontX - 2.5, shoulderY - rz * .19],
+          [frontX - 7.2, shoulderY - rz * .47],
+          [frontX - 4.0, shoulderY - rz * .47],
+          [frontX - 10.0, shoulderY - rz * .91],
+          [frontX - 2.0, shoulderY - rz * .65],
+          [frontX - 5.3, shoulderY - rz * .65]
+        ];
+        for (const side of [1, -1]) {
+          const zOnCape = (y) => side * (innerZ + (outerZ - innerZ) *
+            clamp((shoulderY - y) / Math.max(1, shoulderY - lowerBackY), .08, .92) + .65);
+          for (let j = 0; j + 1 < bolt.length; j++) {
+            const a = bolt[j], b = bolt[j + 1];
+            o.k([a[0], a[1], zOnCape(a[1])], [b[0], b[1], zOnCape(b[1])], 1.65, 1.35);
+          }
+        }
+      }
+    } else {
+      // Upright figures keep a hanging cape, attached behind the shoulders.
+      const bx = (A.backX || -8), by = (A.backY || 20), h = Math.max(14, (A.top || 40) * .5);
+      const topY = by + h * .5, topZ = hr * .9, edgeZ = hr * 2.0;
+      o.w([bx + 3, topY, topZ], [bx - 6, 3, edgeZ], [bx - 6, 3, -edgeZ], 1.8);
+      o.w([bx + 3, topY, topZ], [bx + 3, topY, -topZ], [bx - 6, 3, -edgeZ], 1.8);
+      if (bp.features?.lightningBolt) {
+        const bolt = [
+          [bx + 1.7, topY - 3],
+          [bx - 1.8, topY - 7],
+          [bx + 1.0, topY - 7],
+          [bx - 3.5, topY - 13],
+          [bx + 2.0, topY - 10],
+          [bx - .5, topY - 10]
+        ];
+        const zOnCape = (y) => topZ + (edgeZ - topZ) *
+          clamp((topY - y) / Math.max(1, topY - 3), .08, .92) + .65;
+        for (let j = 0; j + 1 < bolt.length; j++) {
+          const a = bolt[j], b = bolt[j + 1];
+          o.k([a[0], a[1], zOnCape(a[1])], [b[0], b[1], zOnCape(b[1])], 1.45, 1.25);
+        }
+      }
+    }
+  }
   else if (a.kind === 'scarf') { const nk = A.neck || [0, hy - hr, 0]; o.ring(nk[0], nk[1], 0, hr * .8, 1.9, 10, 'xz', 1.9); o.k([nk[0] + 1, nk[1] - 1, hr * .8], [nk[0] + 2, nk[1] - 10, hr * .9], 1.9, 1.4); }
   else if (a.kind === 'pack') { const bx = A.backX || -8, by = A.backY || 20; o.b(bx - 4, by + 1, 0, 8, 16 * S, 14 * S); }
   else if (a.kind === 'sword' || a.kind === 'staff' || a.kind === 'wand' || a.kind === 'book' || a.kind === 'axe' || a.kind === 'hammer' || a.kind === 'umbrella' || a.kind === 'flag' || a.kind === 'balloon' || a.kind === 'flower' || a.kind === 'heart' || a.kind === 'star' || a.kind === 'guitar' || a.kind === 'mug' || a.kind === 'shield' || a.kind === 'bone' || a.kind === 'held') {
