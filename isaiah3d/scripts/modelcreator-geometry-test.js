@@ -411,6 +411,21 @@ const detailedAnimalChecks = [
   ['Create an otter', 'otter'],
   ['Create a beaver', 'beaver'],
 ];
+const speciesAliasChecks = [
+  ['Create a kitten', 'cat'], ['Create a housecat', 'cat'], ['Create an arctic fox', 'fox'],
+  ['Create a timber wolf', 'wolf'], ['Create a lioness', 'lion'], ['Create a puma', 'lion'],
+  ['Create a piglet', 'pig'], ['Create a calf', 'cow'], ['Create a heifer', 'cow'],
+  ['Create a lamb', 'sheep'], ['Create a kid goat', 'goat'], ['Create a dromedary', 'camel'],
+  ['Create a gharial', 'crocodile'], ['Create a colt', 'horse'], ['Create a filly', 'horse'],
+  ['Create a fawn', 'deer'], ['Create a cub', 'bear'], ['Create a tortoise', 'turtle']
+];
+for (const [prompt, species] of speciesAliasChecks) {
+  const understood = scratch.understand(prompt, []);
+  assert.equal(understood.unknown.length, 0, prompt + ': alias should be recognized');
+  assert.equal(understood.bp.subject.species, species, prompt + ': alias should select dedicated species anatomy');
+  const model = scratch.generate(prompt, []);
+  assert.ok(model.parts.length >= 18, prompt + ': alias should generate detailed anatomy');
+}
 for (const [prompt, species] of detailedAnimalChecks) {
   const g=scratch.generate(prompt, []);
   assert.equal(g.unknown.length,0,prompt+': animal must be recognized');
