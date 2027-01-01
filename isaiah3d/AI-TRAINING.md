@@ -16,7 +16,7 @@ The current hand-authored benchmark has 116 training examples, 16 validation exa
 
 scripts/train_small_language_model.py implements a small decoder-only Transformer using PyTorch and a project-owned UTF-8 byte-pair tokenizer. The tokenizer learns merges from training examples only and retains all 256 base byte values, so unseen characters can still be represented. It does not call an external language-model API.
 
-- Reviewed starter corpus: data/language-model-corpus.jsonl (93 train, 19 validation, 20 held-out test examples in the expanded starter corpus, including multi-turn dialogue prompts).
+- Reviewed starter corpus: data/language-model-corpus.jsonl (109 train, 23 validation, 24 held-out test examples (156 total) in the expanded starter corpus, including multi-turn dialogue prompts).
 - Install the optional dependency: python -m pip install -r requirements-training.txt.
 - Train locally: npm run ai:train:lm.
 - Generate a local sample: npm run ai:generate:lm -- --prompt "What is an STL file?".
