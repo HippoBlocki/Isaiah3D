@@ -265,22 +265,22 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
     if (tooSmall) add('larger more visible ' + plural, 'Enlarged only the ' + plural + ' because the report identified that feature as too small or hard to see.');
     if (tooLarge) add('smaller more compact ' + plural, 'Reduced only the ' + plural + ' because the report identified that feature as too large.');
   }
-  if (/\\b(?:upside down|upside-down|backwards|backward|facing away|turned around)\\b/.test(t)) {
+  if (/\b(?:upside down|upside-down|backwards|backward|facing away|turned around)\b/.test(t)) {
     add('upright model with the front facing forward', 'Corrected the model orientation because the report said it was upside down or facing the wrong way.');
   }
-  if (/\\b(?:sideways|tilted over|leaning over|lying on its side)\\b/.test(t)) {
+  if (/\b(?:sideways|tilted over|leaning over|lying on its side)\b/.test(t)) {
     add('upright balanced orientation with a flat stable base', 'Corrected the orientation and stability because the model was described as sideways or tilted.');
   }
-  if (/\\b(?:floating|detached|disconnected|separate pieces|parts are separate|not connected|not attached)\\b/.test(t)) {
+  if (/\b(?:floating|detached|disconnected|separate pieces|parts are separate|not connected|not attached)\b/.test(t)) {
     add('one connected solid model with all requested parts attached to the main body', 'Connected separate or floating geometry so the result is a single printable model.');
   }
-  if (/\\b(?:duplicate objects?|extra objects?|objects? on both sides|missile[- ]like|missile shaped|rocket[- ]like side|repeated side pieces)\\b/.test(t)) {
+  if (/\b(?:duplicate objects?|extra objects?|objects? on both sides|missile[- ]like|missile shaped|rocket[- ]like side|repeated side pieces)\b/.test(t)) {
     add('one central subject without duplicate side objects or missile-like side pods', 'Removed unrequested duplicate side objects and reinforced one central subject.');
   }
-  if (/\\b(?:not enough detail|too plain|missing details|hard to recognize|not recognizable|does not look like|doesn.t look like|looks nothing like)\\b/.test(t)) {
+  if (/\b(?:not enough detail|too plain|missing details|hard to recognize|not recognizable|does not look like|doesn.t look like|looks nothing like)\b/.test(t)) {
     add('clear recognizable silhouette with the defining details of the requested subject', 'Strengthened the recognizable subject silhouette and its defining details.');
   }
-  if (/\\b(?:too much detail|too detailed|cluttered|too complicated)\\b/.test(t)) {
+  if (/\b(?:too much detail|too detailed|cluttered|too complicated)\b/.test(t)) {
     add('clean simplified silhouette without unnecessary extra details', 'Removed unnecessary complexity because the report said the model was too cluttered.');
   }
 
