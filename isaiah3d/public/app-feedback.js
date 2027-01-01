@@ -672,7 +672,7 @@ function initChat(box, form, input, o = {}) {
   const speak = (text) => {
     if (!canSpeak || !talkBack || !text) return;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(text).replace(/https?:\\/\\/\\S+/g, '').replace(/[#*_\x60]/g, '').slice(0, 700));
+    const u = new SpeechSynthesisUtterance(String(text).replace(/https?:\/\/\S+/g, '').replace(/[#*_\x60]/g, '').slice(0, 700));
     u.lang = speechLocale();
     const voice = chooseSpeechVoice(speechSynthesis.getVoices(), u.lang);
     if (voice) { u.voice = voice; u.lang = voice.lang; }
