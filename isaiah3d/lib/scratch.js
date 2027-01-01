@@ -402,6 +402,16 @@ function understand(text, lessons = []) {
       : place === 'mouth' ? 'mouth' : 'head';
     for (const accessory of bp.acc) accessory.position = position;
   }
+  const layerMatch = featureSource.match(/\b(?:over|on top of|on the outside of)\s+(?:(?:the|his|her|its)\s+)?(cape|backpack|scarf)\b/);
+  if (layerMatch) {
+    const target = layerMatch[1];
+    for (const accessory of bp.acc) {
+      if (accessory.kind !== (target === 'backpack' ? 'pack' : target)) {
+        accessory.layerOver = target;
+        accessory.position = target === 'scarf' ? 'neck' : 'back';
+      }
+    }
+  }
   // Distinguish the requested hand and route it to the matching anatomical anchor.
   const handMatch = featureSource.match(/\b(?:in|with|held in|holding in|gripped in)\s+(?:(?:the|his|her|its)\s+)?(left|right)\s+hand\b/);
   if (handMatch) {
@@ -770,7 +780,7 @@ function generate(text, lessons = []) {
   if (chasingLayout) bits.push('Scene layout: ' + (bp.subjects[0]?.word || bp.subjects[0]?.name) + ' chasing ' + (bp.subjects[1]?.word || bp.subjects[1]?.name));
   if (wantBase) bits.push('Added a flat base so it stands and prints well');
   if (bp.flags.articulated) bits.push('Articulated flexi style: a flat, 2D-like silhouette with 15 mm vertical print height (not a tall upright sculpture)');
-  return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subject: bp.subject && (bp.subject.word || bp.subject.name) || nm, subjects: bp.subjects.map((s) => s.word || s.name), subjectProfiles: subs.map((s) => ({ word: s.word || s.name || '', arch: s.arch || bp.arch, species: s.species || null, kind: s.preset && s.preset.kind || null })), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind), accPositions: bp.acc.map((a) => a.position || a.at || 'default'), features: bp.features, builtFeatures: featureNotes } };
+  return { parts, cuts, arch: bp.arch, subject: nm, known: bp.unknown.length === 0, unknown: bp.unknown, notes: notes.concat(applied.length ? [] : []), how: bits, applied: applied.map((l) => l.id), blueprint: { arch: bp.arch, relation: bp.relation, subject: bp.subject && (bp.subject.word || bp.subject.name) || nm, subjects: bp.subjects.map((s) => s.word || s.name), subjectProfiles: subs.map((s) => ({ word: s.word || s.name || '', arch: s.arch || bp.arch, species: s.species || null, kind: s.preset && s.preset.kind || null })), interactionScales, traits: T, p: bp.p, flags: bp.flags, acc: bp.acc.map((a) => a.kind), accPositions: bp.acc.map((a) => a.position || a.at || 'default'), accPlacements: bp.acc.map((a) => ({ kind: a.kind, at: a.at || null, handSide: a.handSide || null, position: a.position || null, layerOver: a.layerOver || null })), features: bp.features, builtFeatures: featureNotes } };
 }
 
 module.exports = { understand, generate, LEX, ACC, lookup, clamp, stem, catalogCount: MODEL_CATALOG.count };
