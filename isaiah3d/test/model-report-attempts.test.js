@@ -20,7 +20,7 @@ test('one flag creates three distinct, reviewable improvement strategies', () =>
   assert.equal(new Set(plans.map((plan) => plan.prompt)).size, 3, JSON.stringify(plans.map((plan) => ({ prompt: plan.prompt, directives: plan.directives }))));
   assert.match(plans[0].reason, /Added|Lengthened|wing|tail/i);
   assert.match(plans[1].reason, /Feature-emphasis attempt/i);
-  assert.match(plans[2].reason, /Silhouette-balance attempt/i);
+  assert.match(plans[2].reason, /Feature-balance attempt/i);
   assert.ok(plans[0].directives.some((directive) => /tail|wing/i.test(directive)));
   assert.ok(plans[1].directives.some((directive) => /wing/i.test(directive)));
   assert.ok(plans[2].directives.some((directive) => /balanced placement/i.test(directive)));
@@ -65,7 +65,7 @@ test('repeat flags still create three distinct candidate prompts', () => {
   );
   assert.equal(new Set(plans.map((plan) => plan.prompt)).size, 3, JSON.stringify(plans.map((plan) => ({ prompt: plan.prompt, directives: plan.directives }))));
   assert.ok(!plans[0].directives.some((directive) => /body/.test(directive)), 'A wing-only size complaint must not resize the whole body');
-  assert.ok(plans[2].directives.some((directive) => /body/.test(directive)), 'The silhouette candidate must still adjust overall proportions');
+  assert.ok(plans[2].directives.some((directive) => /balanced placement of the wings/i.test(directive)), 'The alternate candidate should improve the reported feature rather than resize the body');
 });
 
 test('the candidates stay different even when the direct correction already changes the silhouette', () => {
