@@ -217,7 +217,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--steps", type=int, default=3000)
     parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--block-size", type=int, default=128)
+    parser.add_argument("--block-size", type=int, default=256)
     parser.add_argument("--vocab-size", type=int, default=512)
     parser.add_argument("--min-token-frequency", type=int, default=2)
     parser.add_argument("--width", type=int, default=64)

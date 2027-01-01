@@ -19,6 +19,14 @@ class SmallLanguageModelTests(unittest.TestCase):
         self.assertFalse(prompts["train"] & prompts["test"])
         self.assertFalse(prompts["validation"] & prompts["test"])
 
+    def test_training_corpus_contains_multi_turn_context_examples(self):
+        rows = load_corpus()
+        multi_turn = [
+            row for row in rows
+            if row["split"] == "train" and row["prompt"].count("\nUser:") >= 2
+        ]
+        self.assertGreaterEqual(len(multi_turn), 8)
+
     def test_byte_pair_tokenizer_round_trips_unicode_and_compresses_repetition(self):
         texts = ["Assistant: hello there", "Assistant: hello again", "Assistant: hello there"]
         tokenizer = BytePairTokenizer.train(texts, vocab_size=300, min_frequency=2)
