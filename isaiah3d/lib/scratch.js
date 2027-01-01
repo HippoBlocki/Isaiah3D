@@ -188,6 +188,7 @@ flag|flag|hand
 flower|flower|hand
 balloon|balloon|hand
 bone|bone|mouth
+saddle|saddle|back
 heart|heart|hand
 star|star|hand
 guitar|guitar|hand
@@ -211,7 +212,7 @@ const GLOBAL_ADJ = [
 const SIZE_UP = /^(big|large|huge|giant|enormous|massive|oversized|gigantic|great|long|extra-long|thick|wide|broad|tall)$/, SIZE_DOWN = /^(small|tiny|little|mini|miniature|short|stubby|petite|thin|narrow|slim|stunted)$/;
 const FLAGS = [[/^(robotic|mechanical|blocky|boxy|pixel|pixelated|lego|minecraft|cubic|voxel|lowpoly|low-poly|angular|geometric)$/, 'boxy'], [/^(spiky|spikey|spiked|thorny|prickly)$/, 'spiky'], [/^(winged)$/, 'wings'], [/^(flying)$/, 'flying'], [/^(horned)$/, 'horns'], [/^(armored|armoured|armor|armour)$/, 'armor'], [/^(scary|evil|angry|fierce|mean|monstrous|menacing)$/, 'fierce'], [/^(hollow|open|empty)$/, 'hollow'], [/^(smooth|simple|minimal)$/, 'simple'], [/^(articulated|articulating|flexi|flexible|flexible-print-in-place|print-in-place|print-in-place)$/, 'articulated']];
 const NOBASE = /\b(no|without)\s+(a\s+)?(base|stand|plinth|pedestal)\b/, WANTBASE = /\b(with|on)\s+(a\s+)?(base|stand|plinth|pedestal|platform)\b/;
-const STOP = new Set('a an the of for to in at by is are be it its this that these those who whom whose which what whatever whichever my your our their his her me i you we they he she please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant can could would should will then next also still another other same each every both either neither separate visible together apart around from into onto off out up down over through across behind near far above front back middle center centre there here where when as than so because if but or not without has have had do does did been being sitting standing resting positioned located leaning facing walking running run runs sleeping asleep awake friendly gentle happy cheerful playful watching watches watch rounded'.split(' '));
+const STOP = new Set('a an the of for to in at by is are be it its this that these those who whom whose which what whatever whichever my your our their his her me i you we they he she please make create design build generate want need like some any one just really very quite super kind sort type style model print printed top shaped looking look looks version figure figurine statue sculpture miniature piece item thing object toy small tiny large big huge giant can could would should will then next also still another other same each every both either neither separate visible together apart around from into onto off out up down over through across behind near far above front back middle center centre there here where when as than so because if but or not without has have had do does did been being sitting standing resting positioned located leaning facing walking running run runs sleeping asleep awake friendly gentle happy cheerful playful watching watches watch rounded them'.split(' '));
 const COLORS = new Set('black white blue red green purple orange yellow pink grey gray silver gold golden teal brown cyan magenta navy maroon beige tan turquoise violet'.split(' '));
 const RELATION_WORDS = {
   holding: 'holding', hold: 'holding', holds: 'holding', held: 'holding', carry: 'holding', carries: 'holding', carrying: 'holding', carried: 'holding', grabbing: 'holding', gripping: 'holding', clutching: 'holding', grasping: 'holding',
@@ -333,7 +334,7 @@ function understand(text, lessons = []) {
     if (NUMW[w] && !(w === 'one' && ACC.has(tok[i + 1]))) { pendNum = NUMW[w]; globalPend.push(...pendAdj); pendAdj = []; continue; }
     if (CONNECT.has(w)) {
       connector = w;
-      if (RELATION_WORDS[w]) bp.relation = RELATION_WORDS[w];
+      if (RELATION_WORDS[w] && !bp.relation) bp.relation = RELATION_WORDS[w];
       else if (w === 'with' || w === 'beside' || w === 'alongside') { /* wait for a second subject before assigning a scene relation */ }
       pendAdj = []; globalPend = []; pendNum = 0; continue;
     }
