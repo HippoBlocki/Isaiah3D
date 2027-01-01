@@ -392,15 +392,26 @@ function understand(text, lessons = []) {
   }
   // Preserve explicit anatomical placement for accessories. The builder uses these
   // anchors instead of defaulting every handheld item to the palm.
-  const placementMatch = featureSource.match(/\\b(?:on|onto|attached to|fastened to|mounted on|across)\\s+(?:(?:the|his|her|its)\\s+)?(upper back|back|chest|front|left side|right side|side|head|left leg|right leg|leg|mouth)\\b/);
+  const placementMatch = featureSource.match(/\b(?:on|onto|attached to|fastened to|mounted on|across)\s+(?:(?:the|his|her|its)\s+)?(upper back|back|chest|front|left side|right side|side|head|left leg|right leg|leg|mouth)\b/);
   if (placementMatch) {
-    const place = placementMatch[1].replace(/\\s+/g, '');
+    const place = placementMatch[1].replace(/\s+/g, '');
     const position = place === 'upperback' || place === 'back' ? 'back'
       : place === 'chest' || place === 'front' ? 'front'
       : place === 'leftside' ? 'leftside' : place === 'rightside' ? 'rightside' : place === 'side' ? 'side'
       : place.includes('leg') ? 'leg'
       : place === 'mouth' ? 'mouth' : 'head';
     for (const accessory of bp.acc) accessory.position = position;
+  }
+  // Distinguish the requested hand and route it to the matching anatomical anchor.
+  const handMatch = featureSource.match(/\b(?:in|with|held in|holding in|gripped in)\s+(?:(?:the|his|her|its)\s+)?(left|right)\s+hand\b/);
+  if (handMatch) {
+    const handSide = handMatch[1];
+    for (const accessory of bp.acc) {
+      if (['hand', 'hand2'].includes(accessory.at)) {
+        accessory.handSide = handSide;
+        accessory.at = handSide === 'left' ? 'hand2' : 'hand';
+      }
+    }
   }
   /* In "A on top of B", B is the support and A is placed on its upper surface. */
   if (bp.relation === 'on' && bp.subjects.length >= 2) {
