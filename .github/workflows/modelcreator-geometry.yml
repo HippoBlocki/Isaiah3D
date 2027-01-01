@@ -9,6 +9,7 @@ on:
       - "isaiah3d/lib/scratch-build2.js"
       - "isaiah3d/lib/scratch.js"
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
+      - "isaiah3d/scripts/modelcreator-understanding-test.js"
   push:
     branches: [main, fix/model-creator-teaching-and-preview, fix/isaiah3d-model-admin-audit, fix/dragon-preview-cache-and-regression, fix/cloudflare-deploy-after-modelcreator-tests, fix/automatic-model-feedback-loop, fix/ensure-live-feedback-browser-assets, fix/held-object-composition, feat/expanded-character-and-scene-vocabulary, fix/species-specific-character-shapes, feature/expanded-model-catalog, fix/model-separation-and-human-poses]
     paths:
@@ -22,6 +23,7 @@ on:
       - "isaiah3d/lib/character-vocabulary.js"
       - "isaiah3d/lib/sdf.js"
       - "isaiah3d/scripts/modelcreator-geometry-test.js"
+      - "isaiah3d/scripts/modelcreator-understanding-test.js"
       - "isaiah3d/scripts/audit-smoke.js"
       - "isaiah3d/public/modelcreator-ui.js"
       - "isaiah3d/public/app.js"
@@ -98,6 +100,7 @@ jobs:
           node --check isaiah3d/public/modelcreator-ui-feedback.js
           node --check isaiah3d/scripts/build-feedback-assets.js
           node --check isaiah3d/scripts/modelcreator-geometry-test.js
+          node --check isaiah3d/scripts/modelcreator-understanding-test.js
           node --check isaiah3d/lib/shared-vocabulary.js
           node --check isaiah3d/lib/design-safety.js
           node --check isaiah3d/scripts/postinstall.js
@@ -105,6 +108,9 @@ jobs:
       - name: Check AI model attachments, scratch catalog behavior, and cat, castle, human, human-holding-dragon, dragon, and unknown-word previews
         working-directory: isaiah3d
         run: node scripts/modelcreator-geometry-test.js
+      - name: Test natural-language model understanding and scene relationships
+        working-directory: isaiah3d
+        run: node scripts/modelcreator-understanding-test.js
       - name: Test shared dictionary and slang behavior
         working-directory: isaiah3d
         run: node scripts/shared-vocabulary-test.js

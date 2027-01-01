@@ -68,5 +68,17 @@ res = result();
 assert.equal(assistant.smart('Are you an AI?', 'are you an ai?', res, {}, {}), true);
 assert.match(res.reply, /rule-based helper/i);
 assert.match(res.reply, /not a connected general-purpose AI model/i);
+for (const question of [
+  'Are you AI?',
+  'Are you a bot?',
+  'What kind of AI are you?',
+  'Are you a generative AI?',
+  'What type of assistant are you?'
+]) {
+  res = result();
+  assert.equal(assistant.smart(question, question.toLowerCase(), res, {}, {}), true, question);
+  assert.match(res.reply, /rule-based helper/i, question);
+  assert.match(res.reply, /not a connected general-purpose AI model/i, question);
+}
 
 console.log('Assistant quality regression tests passed.');

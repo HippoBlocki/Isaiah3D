@@ -1,0 +1,83 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const scratch = require('../lib/scratch');
+
+function parse(prompt) {
+  return scratch.understand(prompt).bp;
+}
+function check(prompt, expected) {
+  const bp = parse(prompt);
+  for (const [key, value] of Object.entries(expected)) {
+    const actual = key === 'subjects'
+      ? bp.subjects.map((subject) => subject.word || subject.name)
+      : bp[key];
+    assert.deepEqual(actual, value, prompt + ' -> ' + key);
+  }
+  assert.ok(bp.subjects.length >= 1, prompt + ' should retain its main subject');
+  return bp;
+}
+
+// Different everyday phrasings should resolve to the same scene relationships.
+check('Create a wizard carrying a wand', { relation: 'holding' });
+check('Create a person who is holding a small dragon', { relation: 'holding' });
+check('Create Yoshi munching on an apple', { relation: 'eating' });
+check('Create Yoshi ate an apple', { relation: 'eating' });
+check('Create a dragon that fought a robot', { relation: 'fighting' });
+check('Create a child riding on a horse', { relation: 'riding', subjects: ['horse', 'child'] });
+check('Create a fox chasing a rabbit', { relation: 'chasing', subjects: ['fox', 'rabbit'] });
+check('Create a dog looking at a cat', { relation: 'facing', subjects: ['dog', 'cat'] });
+check('Create a star perched on a tree', { relation: 'on', subjects: ['tree', 'star'] });
+check('Create a turtle beneath a tree', { relation: 'under', subjects: ['tree', 'turtle'] });
+check('Create a cat next to a mushroom', { relation: 'with', subjects: ['cat', 'mushroom'] });
+
+// Counts, parts, modifiers and negative instructions must survive parsing.
+const multiPart = check('Create a three-headed dragon with six legs and two wings', {});
+assert.equal(multiPart.t.heads, 3);
+assert.equal(multiPart.t.legs, 6);
+assert.equal(multiPart.t.wings, 2);
+
+const castle = check('Create a very tall castle with two towers', {});
+assert.equal(castle.arch, 'building');
+assert.equal(castle.t.towers, 2);
+assert.ok(castle.p.hgt > 1, 'tall should change the proportions');
+
+const animal = check('Create a tiny dog with floppy ears and a curled tail', {});
+assert.equal(animal.arch, 'quad');
+assert.equal(animal.t.ears, 'floppy');
+assert.equal(animal.t.tail, 'curl');
+assert.equal(animal.size, 'small');
+
+const missingPart = check('Create a turtle without a tail', {});
+assert.equal(missingPart.t.tail, 'none');
+
+const accessories = check('Create an owl wearing goggles and a cape', {});
+assert.ok(accessories.acc.some((item) => item.kind === 'glasses' || item.name === 'goggles'));
+assert.ok(accessories.acc.some((item) => item.kind === 'cape' || item.name === 'cape'));
+
+const unknown = parse('Create a blorpt');
+assert.ok(unknown.unknown.includes('blorpt'), 'Unknown concepts should be reported, not silently guessed');
+
+// Test generated scene plans as well as parser labels.
+const onTop = scratch.generate('Create a star on top of a tree');
+assert.equal(onTop.blueprint.relation, 'on');
+assert.deepEqual(onTop.blueprint.subjects, ['tree', 'star']);
+assert.ok(onTop.blueprint.interactionScales[1] > 0 && onTop.blueprint.interactionScales[1] <= 1);
+assert.ok(onTop.how.some((line) => /placed on top of/i.test(line)));
+
+const chasing = scratch.generate('Create a fox chasing a rabbit');
+assert.equal(chasing.blueprint.relation, 'chasing');
+assert.deepEqual(chasing.blueprint.subjects, ['fox', 'rabbit']);
+assert.ok(chasing.how.some((line) => /chasing/i.test(line)));
+
+const munching = scratch.generate('Create Yoshi munching on an apple');
+assert.equal(munching.blueprint.relation, 'eating', 'The eating action must take precedence over the word on');
+assert.deepEqual(munching.blueprint.subjects, ['yoshi', 'apple']);
+assert.equal(munching.unknown.length, 0);
+
+const eating = scratch.generate('Create Yoshi munched an apple');
+assert.equal(eating.blueprint.relation, 'eating');
+assert.deepEqual(eating.blueprint.subjects, ['yoshi', 'apple']);
+assert.equal(eating.unknown.length, 0);
+
+console.log('Model Creator natural-language understanding tests passed.');
