@@ -54,6 +54,18 @@ if (!appSource.includes('const safeSessionGet =')
     || storageAccessLines.some((line) => !line.includes('window.sessionStorage.'))) {
   throw new Error('Startup storage check failed: browser storage access must be guarded when privacy settings block sessionStorage.');
 }
+const editorSource = fs.readFileSync(path.join(pub, 'editor.js'), 'utf8');
+if (!editorSource.includes('const safeRemoveSession =')
+    || /(?<!window\\.)sessionStorage\\.removeItem\\(/.test(editorSource)) {
+  throw new Error('Site editor storage check failed: editor cleanup must not throw when browser storage is blocked.');
+}
+const computeSource = fs.readFileSync(path.join(pub, 'compute.js'), 'utf8');
+if (!computeSource.includes('const JOB_TIMEOUT_MS = 120000')
+    || !computeSource.includes('waiting.set(id, { res, rej, worker, timer })')
+    || !computeSource.includes('clearTimeout(job.timer)')
+    || !computeSource.includes('workers[index] = makeWorker(index)')) {
+  throw new Error('3D worker recovery check failed: jobs must time out and replace an unresponsive Worker.');
+}
 
 // Assert that versioned browser entry files are the exact products of the current
 // source files. Existing files alone are not enough: an old generated file can
