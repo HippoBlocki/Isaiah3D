@@ -2,7 +2,8 @@
 // Saved look of the site: theme (colors, sizes, background), text edits, and section layout. Undo history is kept.
 const { db, q, nowIso } = require('./core');
 const THEME = require('../public/theme-css.js');
-db.exec('CREATE TABLE IF NOT EXISTS site_history(id INTEGER PRIMARY KEY, at TEXT, admin TEXT, label TEXT, snapshot TEXT)');
+db.exec(`CREATE TABLE IF NOT EXISTS site_config(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS site_history(id INTEGER PRIMARY KEY, at TEXT, admin TEXT, label TEXT, snapshot TEXT);`);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const s = (v, n) => String(v ?? '').slice(0, n);
 const num = (v, lo, hi) => { v = Number(v); return isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : null; };

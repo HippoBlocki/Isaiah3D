@@ -87,7 +87,8 @@ if (!editorSource.includes('id="pdel"')
   throw new Error('Site editor text-edit check failed: text must be editable, explicitly deletable, and save empty text values.');
 }
 const siteConfigSource = fs.readFileSync(path.join(root, 'lib', 'siteconfig.js'), 'utf8');
-if (!siteConfigSource.includes("write('theme', next.theme)")
+if (!siteConfigSource.includes('CREATE TABLE IF NOT EXISTS site_config')
+    || !siteConfigSource.includes("write('theme', next.theme)")
     || !siteConfigSource.includes("write('edits', next.edits)")
     || !siteConfigSource.includes("write('layout', next.layout)")
     || !siteConfigSource.includes('INSERT INTO site_history')) {
