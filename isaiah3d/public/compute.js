@@ -3,7 +3,7 @@
    remembers the result on this device, and hands the page the finished file as if the server had made it. */
 (() => {
   const realFetch = window.fetch.bind(window);
-  const workers = []; let rr = 0, ra = 0; const waiting = new Map(); let seq = 0;
+  const workers = []; const workerRestarts = [0, 0, 0]; const workerUnavailable = [false, false, false]; let rr = 0, ra = 0; const waiting = new Map(); let seq = 0;
   /* three helpers: two draw the little shop pictures, one is kept free so a 3D preview you open is never stuck behind them */
   const JOB_TIMEOUT_MS = 120000;
   const failWorkerJobs = (w, message) => {
@@ -15,17 +15,39 @@
       }
     }
   };
+  const replaceWorker = (index, oldWorker) => {
+    if (index < 0 || workers[index] !== oldWorker) return;
+    if (workerRestarts[index] >= 1) {
+      workers[index] = null;
+      workerUnavailable[index] = true;
+      return;
+    }
+    workerRestarts[index]++;
+    try {
+      workers[index] = makeWorker(index);
+    } catch (error) {
+      workers[index] = null;
+      workerUnavailable[index] = true;
+      console.error('Isaiah 3D could not restart its 3D worker:', error?.message || error);
+    }
+  };
   const makeWorker = (index) => {
     const w = new Worker('/gen-worker.js');
     w.onmessage = (e) => {
       const job = waiting.get(e.data.id);
-      if (job) { clearTimeout(job.timer); waiting.delete(e.data.id); e.data.ok ? job.res(e.data) : job.rej(new Error(e.data.error || 'Could not build that.')); }
+      if (job) {
+        clearTimeout(job.timer);
+        waiting.delete(e.data.id);
+        workerRestarts[index] = 0;
+        workerUnavailable[index] = false;
+        e.data.ok ? job.res(e.data) : job.rej(new Error(e.data.error || 'Could not build that.'));
+      }
     };
     const crashed = (e) => {
       const message = e && e.message ? e.message : 'The 3D builder stopped unexpectedly. Please try again.';
       failWorkerJobs(w, message);
       w.terminate();
-      if (workers[index] === w) workers[index] = makeWorker(index);
+      replaceWorker(index, w);
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
     };
     w.onerror = crashed;
@@ -33,8 +55,11 @@
     return w;
   };
   const pool = (low) => {
-    if (!workers.length) for (let i = 0; i < 3; i++) workers.push(makeWorker(i));
-    return low ? workers[ra++ % 2] : workers[2];
+    if (!workers.length) for (let i = 0; i < 3; i++) workers.push(null);
+    const index = low ? ra++ % 2 : 2;
+    if (workerUnavailable[index]) throw new Error('The 3D builder could not start. Please reload the page and try again.');
+    if (!workers[index]) workers[index] = makeWorker(index);
+    return workers[index];
   };
   const compute = (file, data) => new Promise((res, rej) => {
     const id = ++seq, worker = pool(file === 'artworker.js');
@@ -44,7 +69,7 @@
       const index = workers.indexOf(worker);
       failWorkerJobs(worker, message);
       worker.terminate();
-      if (index >= 0 && workers[index] === worker) workers[index] = makeWorker(index);
+      replaceWorker(index, worker);
     }, JOB_TIMEOUT_MS);
     waiting.set(id, { res, rej, worker, timer });
     try { worker.postMessage({ id, file, data }); }
