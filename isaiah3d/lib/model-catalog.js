@@ -194,7 +194,7 @@ const SPECIES = {
   bear:'bear', panda:'bear', koala:'bear', grizzly:'bear', polarbear:'bear', blackbear:'bear', brownbear:'bear', sunbear:'bear', slothbear:'bear', cub:'bear',
   turtle:'turtle', tortoise:'turtle', terrapin:'turtle', pig:'pig', hog:'pig', boar:'pig', warthog:'pig', piglet:'pig', sow:'pig',
   deer:'deer', elk:'deer', moose:'deer', reindeer:'deer', caribou:'deer', stag:'deer', fawn:'deer', buck:'deer', doe:'deer',
-  fox:'fox', redfox:'fox', arcticfox:'fox', fennecfox:'fox', lynx:'cat', cougar:'lion', puma:'lion', panther:'lion', jaguar:'lion', cheetah:'lion', leopard:'lion', tiger:'lion', ocelot:'cat', serval:'cat', bobcat:'cat', housecat:'cat', kitten:'cat', tomcat:'cat', cat:'cat', lion:'lion', lioness:'lion', dragon:'dragon', wyvern:'dragon', drake:'dragon',
+  fox:'fox', redfox:'fox', arcticfox:'fox', fennecfox:'fox', lynx:'cat', cougar:'cougar', puma:'cougar', panther:'panther', jaguar:'jaguar', cheetah:'cheetah', leopard:'leopard', tiger:'tiger', ocelot:'cat', serval:'cat', bobcat:'cat', housecat:'cat', kitten:'cat', tomcat:'cat', cat:'cat', lion:'lion', lioness:'lion', dragon:'dragon', wyvern:'dragon', drake:'dragon',
   platypus:'platypus', sloth:'sloth', raccoon:'raccoon', otter:'otter', beaver:'beaver', capybara:'capybara',
   owl:'owl', penguin:'penguin', peacock:'peacock', flamingo:'flamingo', eagle:'eagle', hawk:'eagle', falcon:'eagle', parrot:'parrot', macaw:'parrot', cockatoo:'parrot', budgie:'parrot', duck:'duck', goose:'duck', swan:'duck',
   shark:'shark', hammerhead:'shark', thresher:'shark', sawfish:'shark', dolphin:'dolphin', whale:'whale', orca:'whale', narwhal:'whale', beluga:'whale', octopus:'octopus', squid:'squid', jellyfish:'jellyfish', seahorse:'seahorse', stingray:'stingray', manta:'stingray',
