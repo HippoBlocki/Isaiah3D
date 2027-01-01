@@ -227,6 +227,8 @@ const multiHeld = scratch.generate('Create a person holding a dragon and a cat',
 assert.deepEqual(multiHeld.blueprint.subjects, ['person', 'dragon', 'cat'], 'One generation must retain every requested held subject');
 assert.equal(multiHeld.blueprint.relation, 'holding', 'Multiple held subjects must retain their shared action');
 assert.equal(multiHeld.blueprint.interactionScales.length, 3, 'The interaction scale array must retain an entry for the primary subject and both held subjects');
+assert.equal(multiHeld.blueprint.interactionScales[0], 1, 'The primary subject must be recorded at its authored scale');
+assert.ok(multiHeld.blueprint.interactionScales.every((scale) => Number.isFinite(scale) && scale > 0), 'Every held subject must have a valid recorded interaction scale');
 assert.ok(multiHeld.parts.length > 45, 'Multiple held subjects must all contribute geometry');
 
 const threeWayGroup = scratch.generate('Create a person beside a dragon and a cat', []);
