@@ -310,6 +310,11 @@ function understand(text, lessons = []) {
   const traitKey = (w) => TRAIT_WORDS[w] || TRAIT_WORDS[stem(w)];
   const addSubject = (e, adj, cnt) => {
     const identity = String(e.word || e.name || '').toLowerCase();
+    // Resolve species from the canonical alias map at the point of use as a
+    // defensive fallback. Earlier lexicon entries can predate a later catalog
+    // expansion and otherwise mask the species metadata on a matching alias.
+    const resolvedSpecies = e.species || MODEL_CATALOG.speciesByWord[identity] || CHARACTER_VOCAB.speciesByWord[identity] || null;
+    if (resolvedSpecies && !e.species) e = { ...e, species: resolvedSpecies };
     // Later descriptive clauses repeat a character's name without adding
     // another character ("A fighting B, with A having long arms").
     const repeated = identity && connector !== 'fighting'
