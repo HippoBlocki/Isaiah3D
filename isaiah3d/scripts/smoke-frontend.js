@@ -44,7 +44,7 @@ if (!appSource.includes('async function safeNavigate()')
     || !appSource.includes('id="route-retry"')) {
   throw new Error('Route recovery check failed: lazy-loaded page errors must show a retry option.');
 }
-const storageAccessLines = appSource.split('\\n').filter((line) =>
+const storageAccessLines = appSource.split(String.fromCharCode(10)).filter((line) =>
   line.includes('sessionStorage.getItem(')
   || line.includes('sessionStorage.setItem(')
   || line.includes('sessionStorage.removeItem(')
