@@ -131,7 +131,11 @@ function trackUnknownWords(words) {
       WHERE model_unknown_words.status='unknown'`, word, now, now); } catch { /* never interrupt generation */ }
   }
 }
-const lessons = () => {
+const lessons = (refresh = false) => {
+  // Reload the persistent lesson store for each generation request. This keeps
+  // newly taught admin lessons and dictionary words visible across requests,
+  // workers, and long-lived processes without requiring a restart.
+  if (refresh) cache = null;
   if (cache) return cache;
   try {
     const saved = Q.all('SELECT * FROM model_lessons WHERE active=1 ORDER BY id').map((r) => ({ ...r, traits: J(r.traits, {}), p: J(r.p, {}) }));
@@ -268,9 +272,13 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
 /** Builds the parts for a description (from scratch). `draft` lets the owner preview an unsaved lesson. */
 function build(prompt, draft) {
   prompt = aiBrain.designPrompt(String(prompt || '').replace(/\bref:\S+/g, ' ').replace(/\s+/g, ' ').trim());
-  const key = ver + '|' + prompt + '|' + (draft ? JSON.stringify(draft) : '');
+  const learned = lessons(true);
+  const L = draft ? [{ ...draft, id: 0 }].concat(learned) : learned;
+  // Include the live lesson snapshot in the memo key so a newly approved
+  // correction cannot accidentally reuse geometry generated before it.
+  const lessonKey = crypto.createHash('sha1').update(JSON.stringify(L)).digest('hex');
+  const key = ver + '|' + lessonKey + '|' + prompt + '|' + (draft ? JSON.stringify(draft) : '');
   if (memo.has(key)) { const cached = memo.get(key); if (!draft) trackUnknownWords(cached.unknown); return cached; }
-  const L = draft ? [{ ...draft, id: 0 }].concat(lessons()) : lessons();
   const g = scratch.generate(String(prompt || ''), L);
   if (!draft) trackUnknownWords(g.unknown);
   g.key = crypto.createHash('sha1').update(JSON.stringify([g.parts, g.cuts])).digest('hex').slice(0, 16);
