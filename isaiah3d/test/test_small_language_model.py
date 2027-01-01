@@ -3,7 +3,9 @@ import unittest
 import torch
 
 from scripts.byte_pair_tokenizer import BytePairTokenizer
-from scripts.train_small_language_model import SmallLanguageModel, evaluate_responses, load_corpus
+from scripts.train_small_language_model import (
+    SmallLanguageModel, evaluate_responses, load_corpus, sample_response_batch,
+)
 
 
 class SmallLanguageModelTests(unittest.TestCase):
@@ -82,6 +84,41 @@ class SmallLanguageModelTests(unittest.TestCase):
                 [{"split": "train", "prompt": "question", "response": "answer"}],
                 "train", tokenizer, block_size=8, device="cpu"
             )
+
+    def test_training_batch_masks_prompt_tokens_and_keeps_response_targets(self):
+        examples = [(torch.tensor([11, 12, 13, 14, 15, 16]), 3)]
+        x, y = sample_response_batch(examples, 8, 1, "cpu", rng=__import__("random").Random(2))
+        self.assertEqual(tuple(x.shape), (1, 8))
+        self.assertEqual(tuple(y.shape), (1, 8))
+        valid_targets = y[y != -100].tolist()
+        self.assertTrue(valid_targets)
+        self.assertTrue(set(valid_targets).issubset({14, 15, 16}))
+        self.assertTrue(torch.all(y[0, :2] == -100).item())
+
+    def test_training_windows_never_join_separate_conversations(self):
+        examples = [
+            (torch.tensor([11, 12, 13, 14, 15]), 2),
+            (torch.tensor([31, 32, 33, 34, 35]), 2),
+        ]
+        rng = __import__("random").Random(7)
+        for _ in range(20):
+            x, y = sample_response_batch(examples, 4, 1, "cpu", rng=rng)
+            values = set(x[0].tolist()) - {0}
+            self.assertTrue(
+                values.issubset({11, 12, 13, 14, 15})
+                or values.issubset({31, 32, 33, 34, 35})
+            )
+            self.assertTrue(torch.any(y != -100).item())
+
+    def test_model_loss_ignores_masked_prompt_targets(self):
+        torch.manual_seed(12)
+        model = SmallLanguageModel(vocab_size=32, width=16, heads=2, layers=1, block_size=8, dropout=0)
+        x = torch.tensor([[1, 2, 3, 4]])
+        targets = torch.tensor([[-100, -100, 5, 6]])
+        _, loss = model(x, targets)
+        self.assertTrue(torch.isfinite(loss).item())
+        with self.assertRaisesRegex(ValueError, "non-masked target"):
+            model(x, torch.full_like(targets, -100))
 
     def test_output_shape_and_finite_loss(self):
         model = SmallLanguageModel(vocab_size=32, width=32, heads=4, layers=1, block_size=12, dropout=0)
