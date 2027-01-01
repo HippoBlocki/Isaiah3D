@@ -110,6 +110,12 @@ if (!worker.includes('retrying once')
     || !worker.includes('status: 503')) {
   throw new Error('Cloudflare asset recovery check failed: transient static-asset errors need a bounded retry and a clear 503 response.');
 }
+if (!worker.includes("const storeResponse = await env.STORE.get(env.STORE.idFromName('main')).fetch(request)")
+    || !worker.includes("new URL('/index.html', request.url)")
+    || !worker.includes('X-Isaiah3D-Static-Fallback')
+    || !worker.includes('Store temporarily unavailable')) {
+  throw new Error('Cloudflare homepage recovery check failed: a failed root request must fall back to the static startup shell when available.');
+}
 for (const route of ["app.get('/api/store'", "app.get('/api/home'"]) {
   if (!server.includes(route)) throw new Error('Store API route is missing: ' + route);
 }
