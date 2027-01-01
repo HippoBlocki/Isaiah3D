@@ -4,19 +4,61 @@
   "account_id": "31543cd943ab265525250f9c89491f68",
   "main": "cf/worker.js",
   "compatibility_date": "2025-11-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "define": { "__dirname": "\"/app\"", "__filename": "\"/app/server.js\"" },
-  "previews": {
-    "define": { "__dirname": "\"/app\"", "__filename": "\"/app/server.js\"" }
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "define": {
+    "__dirname": "\"/app\"",
+    "__filename": "\"/app/server.js\""
   },
-  "alias": { "iconv-lite": "./cf/iconv-stub.js" },
+  "previews": {
+    "define": {
+      "__dirname": "\"/app\"",
+      "__filename": "\"/app/server.js\""
+    }
+  },
+  "alias": {
+    "iconv-lite": "./cf/iconv-stub.js"
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/uploads/*", "/p/*", "/sitemap.xml", "/robots.txt", "/"]
+    "run_worker_first": [
+      "/api/*",
+      "/uploads/*",
+      "/p/*",
+      "/sitemap.xml",
+      "/robots.txt",
+      "/"
+    ]
   },
-  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
-  "rules": [{ "type": "Text", "globs": ["**/index.html"], "fallthrough": true }]
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "STORE",
+        "class_name": "Store"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Store"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/index.html"
+      ],
+      "fallthrough": true
+    }
+  ],
+  "build": {
+    "command": "npm run build:gen && npm run test:frontend"
+  }
 }
