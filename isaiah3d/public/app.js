@@ -1,4 +1,4 @@
-import { $, $$, esc, money, mins, fmtDate, api, store as ls, toast, silhouette, shrinkImage } from './util.js';
+import { $, $, esc, money, mins, fmtDate, api, store as ls, toast, silhouette, shrinkImage, fileToB64 } from './util.js';
 import * as fx from './sitefx.js';
 
 const app = $('#app');
@@ -557,11 +557,31 @@ async function about(page) {
 async function requests(page) {
   page.innerHTML = `<div class="narrow"><h1 class="ttl">${ic('msgplus', 28)} Product requests &amp; ideas</h1><p class="muted lead2">What should Isaiah 3D print next? Suggest a product for the shop, or describe a custom print you'd like. Requests are reviewed privately — your name and email are never shown publicly.</p>
   <div class="panel formcard"><label>What is this?</label><div class="seg2" role="tablist"><button type="button" class="on" data-rt="rq">Product request</button><button type="button" data-rt="sg">AI idea / suggestion</button></div>
-  <form id="rq"><label for="rt">What is it? <span class="req">*</span></label><input id="rt" required maxlength="100" placeholder="e.g. A glow-in-the-dark T-Rex skull"><label for="rd">Details</label><textarea id="rd" maxlength="1000" placeholder="Anything that helps — size, color, how you'd use it."></textarea><div class="form2"><div><label for="rl">Link (optional)</label><input id="rl" type="url" placeholder="https://"></div><div><label for="rc">Email (optional — so we can reply)</label><input id="rc" maxlength="120"></div></div><p class="err" id="rerr"></p><button class="btn primary big" style="width:100%">Send request</button></form>
+  <form id="rq"><label for="rt">Model name (optional with an attached file)</label><input id="rt" maxlength="100" placeholder="e.g. A glow-in-the-dark T-Rex skull"><label for="rd">Details</label><textarea id="rd" maxlength="1000" placeholder="Anything that helps — size, color, how you'd use it."></textarea><label class="btn sm" for="rf" style="display:inline-flex;margin-top:10px">📎 Attach an STL model file<input id="rf" type="file" accept=".stl,model/stl,application/sla" hidden></label><p class="hint">STL files only, up to 30 MB. You can attach a file instead of sending a link.</p><p class="small muted" id="rf_name" aria-live="polite">No file attached.</p><div class="form2"><div><label for="rl">Link (optional)</label><input id="rl" type="url" placeholder="https://"></div><div><label for="rc">Email (optional — so we can reply)</label><input id="rc" maxlength="120"></div></div><p class="err" id="rerr"></p><button class="btn primary big" style="width:100%">Send request</button></form>
   <form id="sg" hidden><label for="st">Your idea <span class="req">*</span></label><textarea id="st" required maxlength="500" placeholder="A set of chess pieces shaped like dragons…"></textarea><p class="hint">Please don't include personal details.</p><p class="err" id="serr"></p><button class="btn primary big" style="width:100%">Send idea</button></form></div></div>`;
   $$('[data-rt]').forEach((b) => b.addEventListener('click', () => { $$('[data-rt]').forEach((x) => x.classList.toggle('on', x === b)); $('#rq').hidden = b.dataset.rt !== 'rq'; $('#sg').hidden = b.dataset.rt !== 'sg'; }));
   const send = (id, url, fn, errId) => $(id).addEventListener('submit', async (e) => { e.preventDefault(); $(errId).textContent = ''; try { await api(url, { body: fn() }); toast('Thank you! Sent.'); e.target.reset(); } catch (er) { $(errId).textContent = er.message; } });
-  send('#rq', '/requests', () => ({ title: $('#rt').value, body: $('#rd').value, link: $('#rl').value, contact: $('#rc').value }), '#rerr'); send('#sg', '/suggestions', () => ({ text: $('#st').value }), '#serr');
+    const requestForm = $('#rq');
+  $('#rf').addEventListener('change', () => {
+    const file = $('#rf').files?.[0];
+    if (!file) { $('#rf_name').textContent = 'No file attached.'; return; }
+    if (!/\.stl$/i.test(file.name)) { toast('Please choose an STL (.stl) file.', 'bad'); $('#rf').value = ''; $('#rf_name').textContent = 'No file attached.'; return; }
+    if (file.size > 30 * 1048576) { toast('The STL file must be 30 MB or smaller.', 'bad'); $('#rf').value = ''; $('#rf_name').textContent = 'No file attached.'; return; }
+    $('#rf_name').textContent = 'Attached: ' + file.name + ' (' + (file.size / 1048576).toFixed(1) + ' MB)';
+    if (!$('#rt').value.trim()) $('#rt').value = file.name.replace(/\.stl$/i, '').replace(/[_-]+/g, ' ').slice(0, 100);
+  });
+  requestForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); $('#rerr').textContent = '';
+    const file = $('#rf').files?.[0];
+    try {
+      const body = { title: $('#rt').value, body: $('#rd').value, link: $('#rl').value, contact: $('#rc').value };
+      if (file) { body.fileName = file.name; body.fileData = await fileToB64(file); }
+      await api('/requests', { body });
+      toast('Thank you! Your request was sent.');
+      requestForm.reset(); $('#rf_name').textContent = 'No file attached.';
+    } catch (error) { $('#rerr').textContent = error.message || 'Your request could not be sent. Please try again.'; }
+  });
+  send('#sg', '/suggestions', () => ({ text: $('#st').value }), '#serr');
 }
 
 /* ---------------- AI assistant ---------------- */
