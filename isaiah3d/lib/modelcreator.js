@@ -231,7 +231,7 @@ function correctionPlan(prompt, note, attemptNo = 1, baseline = null, variant = 
     else add('clear defined head and recognizable details', 'Feature-emphasis attempt: strengthened the main recognizable features.');
   } else if (variant === 2) {
     const focusedPart = ['wing', 'tail', 'horn', 'leg', 'head', 'arm', 'ear', 'eye', 'claw']
-      .find((part) => new RegExp('\\\\b' + part + 's?\\\\b', 'i').test(t));
+      .find((part) => new RegExp('\\b' + part + 's?\\b', 'i').test(t));
     if (focusedPart && !explicitlyMentionsBody) {
       add('balanced placement of the ' + focusedPart + 's', 'Feature-balance attempt: adjusted the reported part while preserving the rest of the subject.');
     } else {
