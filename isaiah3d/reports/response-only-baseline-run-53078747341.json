@@ -1,0 +1,56 @@
+{
+  "run_id": 53078747341,
+  "run_url": "https://github.com/HippoBlocki/Isaiah3D/actions/runs/53078747341",
+  "training_commit": "eee85600e5eb136ff43f8ac67c5ffccb2a3f3519",
+  "branch": "ai/response-focused-training",
+  "recorded_at": "2027-01-01T02:56:42Z",
+  "corpus": {
+    "total_examples": 196,
+    "train_examples": 148,
+    "validation_examples": 24,
+    "held_out_test_examples": 24,
+    "sha256": "3494b00c0fd682396d2701f8e9165deb5832d99db9d779949b0bbcd6fb8ba146"
+  },
+  "model": {
+    "architecture": "decoder-only Transformer with UTF-8 byte-pair tokenizer",
+    "parameters": 191040,
+    "width": 64,
+    "layers": 3,
+    "heads": 4,
+    "context_tokens": 128,
+    "vocabulary_size": 512,
+    "tokenizer_merges": 256,
+    "optimizer": "AdamW",
+    "training_steps": 1200,
+    "batch_size": 8,
+    "best_validation_step": 1200,
+    "loss_objective": "assistant-response-only",
+    "training_tokens_including_prompt_context": 20212,
+    "training_response_tokens": 14659
+  },
+  "metrics": {
+    "assistant_response_validation_loss": 5.155440931049235,
+    "assistant_response_validation_perplexity": 173.3722351093654,
+    "assistant_response_validation_tokens": 2147,
+    "assistant_response_test_loss": 5.121956226719606,
+    "assistant_response_test_perplexity": 167.6630359325954,
+    "assistant_response_test_tokens": 2202,
+    "full_stream_validation_loss": 5.4903278804960705,
+    "full_stream_test_loss": 5.479258809770856,
+    "full_stream_test_perplexity": 239.66900120343135
+  },
+  "generation_check": {
+    "prompt": "Explain correlation and causation",
+    "generated_text": "the so acse se gthe e a ver . ticy vgos, atom , e. eatwinft t otubes es tatiey ararared e whs tigrecoynionud. rhaning itpora entthe itsourcthe aeraacicats ss he a mors e or relgsi",
+    "assessment": "Failed qualitative check: output is not a coherent or useful answer."
+  },
+  "artifact": {
+    "name": "isaiah3d-experimental-language-model",
+    "id": 18376223433,
+    "size_bytes": 837451,
+    "sha256_zip": "6eae158697d9651b24b3fb81290460f3bd9b1eb68bd18c150bde269f2b22b601",
+    "url": "https://github.com/HippoBlocki/Isaiah3D/actions/runs/53078747341/artifacts/18376223433",
+    "expires_at": "2027-01-15T02:56:38Z"
+  },
+  "conclusion": "Training and evaluation completed successfully, but generation quality is still inadequate. This checkpoint is research-only and must not serve customer conversations."
+}
