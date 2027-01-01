@@ -173,6 +173,14 @@ assert.equal(multiVerbScene.unknown.length, 0);
 
 // Only the two subjects named in the primary interaction should be moved into
 // the hand/chase layout; additional scenery remains a separate scene element.
+
+const multiHeldSubjects = scratch.generate('Create a person holding a dragon and a cat');
+assert.deepEqual(multiHeldSubjects.blueprint.subjects, ['person', 'dragon', 'cat']);
+assert.deepEqual(multiHeldSubjects.blueprint.subjectRelations, ['', 'holding', 'holding']);
+assert.equal(multiHeldSubjects.blueprint.interactionScales.length, 3);
+assert.ok(multiHeldSubjects.blueprint.interactionScales[1] > 0);
+assert.ok(multiHeldSubjects.blueprint.interactionScales[2] > 0);
+
 const holdingWithScenery = scratch.generate(
   'Make a friendly robot holding a small dragon while standing beside a tall castle with two towers'
 );
