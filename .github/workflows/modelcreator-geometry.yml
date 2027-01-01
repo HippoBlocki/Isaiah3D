@@ -42,6 +42,9 @@ jobs:
       - name: Test automatic model improvement candidates
         working-directory: isaiah3d
         run: npm run test:model-reports
+      - name: Test reviewed customer-assistant correction learning
+        working-directory: isaiah3d
+        run: npm run test:assistant-learning
       - name: Build cache-busted feedback UI assets
         working-directory: isaiah3d
         run: node scripts/build-feedback-assets.js

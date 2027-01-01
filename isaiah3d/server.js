@@ -238,7 +238,7 @@ app.get('/api/products/:slug/qr.svg', wrap(async (req, res) => {
   const svg = await QRCode.toString(`${BASE_URL()}/p/${p.slug}`, { type: 'svg', margin: 2, width: 320 });
   res.type('image/svg+xml'); if (req.query.download) res.set('Content-Disposition', `attachment; filename="${p.slug}-qr.svg"`); res.send(svg);
 }));
-app.post('/api/assistant/feedback', wrap((req, res) => { if (limited(req, res, 'aifb', 60, 600000)) return; const b = req.body || {}; require('./lib/learn').recordFeedback({ question: str(b.question, 200), answer: str(b.reply, 200), helpful: !!b.helpful, kb_id: Number(b.kb_id) || 0 }); res.json({ ok: true }); }));
+app.post('/api/assistant/feedback', wrap((req, res) => { if (limited(req, res, 'aifb', 60, 600000)) return; const b = req.body || {}; require('./lib/learn').recordFeedback({ question: str(b.question, 200), answer: str(b.reply, 1500), helpful: !!b.helpful, kb_id: Number(b.kb_id) || 0 }); res.json({ ok: true }); }));
 app.post('/api/assistant/click', wrap((req, res) => { if (limited(req, res, 'aick', 120, 600000)) return; const p = q.get("SELECT id FROM products WHERE slug=? AND status IN ('published','coming_soon')", str(req.body?.slug, 120)); if (p) require('./lib/learn').recordClick(str(req.body?.query, 200), p.id); res.json({ ok: true }); }));
 app.get('/api/admin/ai/learning', adminRoute('ai', (req, res) => res.json(require('./lib/learn').stats())));
 app.delete('/api/admin/ai/learning', adminRoute('ai', (req, res) => { require('./lib/learn').reset(); logActivity(req.admin.email, 'AI learning data reset', ''); res.json({ ok: true }); }));
@@ -1104,6 +1104,7 @@ app.post('/api/admin/site-upload', adminRoute('design', (req, res) => { res.json
 
 /* ---------- AI knowledge base ---------- */
 app.get('/api/admin/ai', adminRoute('aiteach', (req, res) => res.json({ config: aikb.getCfg(), kb: aikb.list(), unanswered: aikb.unanswered(), cats: aikb.CATS })));
+app.get('/api/admin/ai/corrections', adminRoute('owner', (req, res) => res.json({ corrections: require('./lib/learn').corrections() })));
 app.put('/api/admin/ai/config', adminRoute('ai', (req, res) => { const c = aikb.saveCfg(req.body || {}); logActivity(req.admin.email, 'AI settings saved', ''); res.json(c); }));
 const validateAiModelAttachment = (body) => {
   const url = String(body?.model_file || '');
@@ -1113,6 +1114,19 @@ const validateAiModelAttachment = (body) => {
 };
 
 app.post('/api/admin/ai/kb', adminRoute('aiteach', (req, res) => { validateAiModelAttachment(req.body || {}); const id = aikb.add(req.body || {}); if (req.body?.from_unanswered) q.run('DELETE FROM ai_unanswered WHERE id=?', +req.body.from_unanswered); logActivity(req.admin.email, 'AI knowledge added', String(id)); res.json({ id, kb: aikb.list(), unanswered: aikb.unanswered() }); }));
+app.post('/api/admin/ai/corrections/:id/approve', adminRoute('owner', (req, res) => {
+  validateAiModelAttachment(req.body || {});
+  const learn = require('./lib/learn');
+  const correctionId = Number(req.params.id);
+  if (!learn.getCorrection(correctionId)) throw bad('That correction is no longer waiting for review.', 404);
+  let id = 0;
+  tx(() => {
+    id = aikb.add(req.body || {});
+    if (!learn.markCorrectionTaught(correctionId, id)) throw bad('That correction changed before it could be approved. Please review it again.', 409);
+  });
+  logActivity(req.admin.email, 'AI correction approved', String(correctionId));
+  res.json({ id, kb: aikb.list(), corrections: learn.corrections() });
+}));
 app.post('/api/admin/ai/model-upload', adminRoute('aiteach', (req, res) => {
   const url = saveUpload(req.body?.data, 'any', 30 * 1048576);
   if (!/\.stl$/i.test(url)) { const m = /^\/uploads\/([a-f0-9]{24}\.[a-z0-9]+)$/i.exec(url); if (m) files.del(m[1]); throw bad('Please upload an STL 3D model file.'); }
